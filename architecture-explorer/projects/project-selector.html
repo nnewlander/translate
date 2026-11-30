@@ -10,14 +10,14 @@
     body {
       margin: 0; min-height: 100vh; display: grid; align-items: center; padding: clamp(24px, 7vw, 100px);
       background:
-        radial-gradient(ellipse at 8% 4%, #f5f8ef 0%, transparent 46%),
-        radial-gradient(ellipse at 80% 14%, #fff4f7 0%, transparent 38%),
-        radial-gradient(ellipse at 99% 87%, #f8f9f0 0%, transparent 50%),
-        radial-gradient(ellipse at 15% 92%, #fff7ee 0%, transparent 42%), #fffdf9;
+        radial-gradient(ellipse at 8% 4%, #fafbf6 0%, transparent 46%),
+        radial-gradient(ellipse at 80% 14%, #fff9fa 0%, transparent 38%),
+        radial-gradient(ellipse at 99% 87%, #fcfdf8 0%, transparent 50%),
+        radial-gradient(ellipse at 15% 92%, #fffbf5 0%, transparent 42%), #fffefa;
     }
     body::before, body::after {
       content: ""; position: fixed; width: clamp(120px, 28vw, 400px); aspect-ratio: 1;
-      pointer-events: none; opacity: .24; filter: blur(4px);
+      pointer-events: none; opacity: .14; filter: blur(4px);
       background:
         radial-gradient(ellipse at 50% 50%, #e5c379 0 6%, transparent 9%),
         radial-gradient(ellipse at 49% 36%, #e9a9ba 0 11%, transparent 18%),
@@ -37,10 +37,9 @@
     .projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     .project-card {
       color: inherit; text-decoration: none; display: grid; gap: 14px; padding: clamp(24px, 4vw, 42px);
-      background: #fffdf4d9; border: 2px solid #92983f; border-radius: 26px 32px 23px 30px;
+      background: #FFFFFF; border: 2px solid currentColor; border-radius: 26px 32px 23px 30px;
       box-shadow: 0 12px 36px #5d543c16; min-height: 190px;
     }
-    .project-card:nth-child(2) { border-color: #bb7a8d; background: #fff8f5df; }
     .project-card:hover, .project-card:focus-visible { outline: 3px solid #72505a; outline-offset: 4px; }
     .project-card h2 { font-size: clamp(1.35rem, 3.5vw, 2rem); }
     .project-card p { color: #41493b; line-height: 1.65; }

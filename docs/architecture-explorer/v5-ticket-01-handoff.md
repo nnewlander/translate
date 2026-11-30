@@ -2,13 +2,19 @@
 
 实施合同为 [Issue #106](https://github.com/nnewlander/translate/issues/106)，父合同为 [Spec #105](https://github.com/nnewlander/translate/issues/105)。固定实施基线是 `dbb1af0ff21541801940ccd6765487e09da64c8c`。分支为 `codex/architecture-explorer-v5-ticket-01`，Worktree 为 `D:/translate/worktrees/architecture-explorer-v5-ticket-01`。
 
+## 选择页最终配色复验
+
+Owner 已体验 `0fae516d096b15deed2f6f6c06a86cbdbb9cb1e3`，认可其功能和交互。本轮据此调浅选择页的暖白水彩，将两张项目卡片设为纯白，并以现有标题色作为默认边框色。复验入口为 `output/architecture-explorer/v5-t1-owner-palette/index.html`。
+
+最终产物复用 Owner 已体验的站点目录和选择入口，只从新版模板生成选择页。验证比对两个站点目录的文件哈希，并在 Chrome 检查桌面与窄屏的颜色、卡片几何、悬停与键盘焦点以及两张卡片的入口。记录位于 `output/architecture-explorer/v5-owner-palette-validation/`。最终配色待 Owner 确认。
+
 ## Owner 体验反馈与增量交付
 
 Owner 已实际体验 `073204682f0470e04bdaa4166f0b0db69238aa68` 的双项目产物，并认可端到端链路的开发方向。本轮以该提交为增量复审基线。复验页面从 `output/architecture-explorer/v5-t1-owner/index.html` 打开。translate 原命令独立生成的页面从 `output/architecture-explorer/v5-translate-owner-direct/index.html` 打开。
 
 - 选择页使用暖白底色和淡植物绿、樱花粉、暖杏色水彩。根 View 和局部 View 共用既有两侧浮动导航。左侧在有上一级时显示返回按钮，右侧从上到下为返回最高级、全局视野和返回项目选择。三个右侧控件共用固定定位的容器和既有圆形按钮样式。选择页入口为文档图标，悬停和键盘焦点显示用途。
 - “返回项目选择”仅在构建提供选择页地址时可用。translate 原直接入口沿用根 View 隐藏返回导航、局部 View 提供两侧旧返回按钮的行为。T1 基础全图保留当前标题、返回当前视图按钮和关系列表。打开全图时，文档按钮保持原位置。
-- 增量 Chrome 验证复用 `v5-offline-projects`，在 1440、960 和 480 CSS px 下走真实产物，覆盖两站根和局部 View、滚动后按钮对齐、悬停提示、键盘焦点、返回上一级和最高级、鼠标与键盘返回选择页，以及原 Evidence 路径。最终提交与生成输入记录见 `output/architecture-explorer/v5-owner-nav-validation/delivery.json`，同目录保留测试日志与截图。根 View 和局部 View 在内容区两侧预留按钮空间，使固定按钮避开计数和图例。新版 Owner 产品复验待完成。
+- 增量 Chrome 验证复用 `v5-offline-projects`，在 1440、960 和 480 CSS px 下走真实产物，覆盖两站根和局部 View、滚动后按钮对齐、悬停提示、键盘焦点、返回上一级和最高级、鼠标与键盘返回选择页，以及原 Evidence 路径。最终提交与生成输入记录见 `output/architecture-explorer/v5-owner-nav-validation/delivery.json`，同目录保留测试日志与截图。根 View 和局部 View 在内容区两侧预留按钮空间，使固定按钮避开计数和图例。Owner 已通过该版的功能和交互复验。
 - 本轮以 `git diff --no-ext-diff 073204682f0470e04bdaa4166f0b0db69238aa68...HEAD` 和 `git log --oneline 073204682f0470e04bdaa4166f0b0db69238aa68..HEAD` 提供独立增量复审范围。聚焦验证覆盖 `test_v5_projects.py`、`test_t4_navigation.py`、`test_top_level_explorer.py`、`test_recursive_views.py`、`test_v4_checkpoint_release_content.py`。本轮全套回归未重跑。
 
 ### 后续 Owner 验收要求
