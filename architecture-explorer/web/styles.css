@@ -975,9 +975,9 @@ h2 {
   height: 100%;
   border: 1px solid #edf1e9;
   border-radius: 45px;
-  background: radial-gradient(ellipse at 3% 6%, #fffe, transparent 61%),
-    radial-gradient(ellipse at 94% 89%, #deebd021, transparent 51%),
-    radial-gradient(ellipse at 88% 8%, #f9dce719, transparent 41%),
+  background: radial-gradient(ellipse at 3% 6%, #fffd, transparent 60%),
+    radial-gradient(ellipse at 94% 89%, color-mix(in srgb, #deebd0 13%, transparent), transparent 51%),
+    radial-gradient(ellipse at 88% 8%, color-mix(in srgb, #f9dce7 10%, transparent), transparent 41%),
     color-mix(in srgb, var(--zone-tint) 11%, #fffefa);
   box-shadow: inset 0 0 60px #fff9;
 }
@@ -991,11 +991,11 @@ h2 {
   opacity: .76;
   transform: rotate(-12deg);
   background:
-    radial-gradient(ellipse 13px 9px at 39px 29px, #efd0db 62%, transparent),
-    radial-gradient(ellipse 12px 15px at 51px 20px, #eed3df 62%, transparent),
-    radial-gradient(ellipse 13px 9px at 63px 33px, #ecc9d6 62%, transparent),
-    radial-gradient(ellipse 8px 13px at 49px 43px, #eed1e2 62%, transparent),
-    radial-gradient(ellipse 15px 7px at 31px 53px, #dceac9 62%, transparent);
+    radial-gradient(ellipse 13px 9px at 39px 29px, #f9d2df 2%, #efd0db 67%, transparent),
+    radial-gradient(ellipse 12px 15px at 51px 20px, #f5dce3 5%, #eed3df 66%, transparent),
+    radial-gradient(ellipse 13px 9px at 63px 33px, #f8dae4 8%, #ecc9d6 70%, transparent),
+    radial-gradient(ellipse 8px 13px at 49px 43px, #f4dce9 7%, #eed1e2 70%, transparent),
+    radial-gradient(ellipse 15px 7px at 31px 53px, #d0e0ba 6%, #dceac9 70%, transparent);
 }
 .global-node rect {
   fill: #fffefc;
@@ -1044,11 +1044,15 @@ h2 {
   text-anchor: middle;
   dominant-baseline: central;
   fill: var(--label-ink);
-  font-weight: 620;
+  font-weight: 650;
   pointer-events: none;
 }
 .global-edge:is(:hover, :focus-visible, .global-wire-hover) .global-wire { stroke-width: 4.5; }
-.global-edge:is(:hover, :focus-visible, .global-wire-hover) .global-relation-label { text-decoration: underline; }
+.global-edge:is(:hover, :focus-visible, .global-wire-hover) .global-relation-label {
+  fill: #2d1e23;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .global-arrow, .global-trunk-junction { fill: var(--wire); pointer-events: none; }
 #global-trunk-chooser {
   width: min(90vw, 440px);

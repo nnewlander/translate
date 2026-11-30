@@ -172,6 +172,9 @@ async function verifyOfflineProjects({
             return hit === owner.querySelector(".global-label-hit") ? [] : [owner.dataset.relationshipId];
           }));
         assert.deepEqual(blockedLabels, [], "Each visible relationship name must receive its own pointer hit");
+        assert.equal(await inPage(() => getComputedStyle(
+          document.querySelector("#global-view .global-relation-label"),
+        ).fontWeight), "650");
       }
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
