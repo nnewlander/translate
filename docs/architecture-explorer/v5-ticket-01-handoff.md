@@ -2,11 +2,26 @@
 
 实施合同为 [Issue #106](https://github.com/nnewlander/translate/issues/106)，父合同为 [Spec #105](https://github.com/nnewlander/translate/issues/105)。固定实施基线是 `dbb1af0ff21541801940ccd6765487e09da64c8c`。分支为 `codex/architecture-explorer-v5-ticket-01`，Worktree 为 `D:/translate/worktrees/architecture-explorer-v5-ticket-01`。
 
+## 正式独立审查后的 S1 增量
+
+复审固定点为 `71c231b79d60bddbab3cbd90c4ed07c49abe0662`。该版本的正式独立审查结论为 Standards FAIL、Spec PASS，Owner 产品验收通过。仅实施阻塞 Finding S1。S2 为非阻塞建议，留待 T2 按实际关系交互需求决定。
+
+S1 是 `build-candidate` CLI 缺少输出边界校验。入口以当前仓库目录为基准复用 `validate_cli_output_path`，在调用 `build_candidate_site` 前检查路径、输入重叠和产物目标。CLI 接收仓库相对路径，例如 `output/architecture-explorer/itsdangerous`。底层生成函数继续接受 pytest 临时目录等调用方指定的路径。
+
+| S1 复测 | 证据 |
+| --- | --- |
+| Red | 在隔离 pytest 目录内以真实 CLI 传入绝对路径、`output/` 外相对路径及含 `..` 的路径。三例均实际写入目标，断言失败。日志为 `output/architecture-explorer/v5-s1-validation/red.log`。 |
+| Green | 同一组三例全部通过。CLI 退出 1 并给出对应诊断，目标目录均未生成。日志为 `output/architecture-explorer/v5-s1-validation/green.log`。 |
+| 聚焦回归 | 使用真实 CLI 验证合法构建、保留现有文件、拒绝输入路径重叠，以及拒绝经输出根、子目录或产物名 Junction 越界。另直接调用底层生成函数验证 pytest 临时目录可用。Windows 宿主共 57 项通过，2 项未选入。宿主日志为 `output/architecture-explorer/v5-s1-validation/focused-host.log`。 |
+
+测试使用 `prepare_worktree.ps1` 核验后的项目解释器。完整候选 SHA、直接补丁、测试命令和结果见 `output/architecture-explorer/v5-s1-validation/`。独立增量复审待启动，Owner 产品验收保持通过。
+
+
 ## 选择页最终配色复验
 
 Owner 已体验 `0fae516d096b15deed2f6f6c06a86cbdbb9cb1e3`，认可其功能和交互。本轮据此调浅选择页的暖白水彩，将两张项目卡片设为纯白，并以现有标题色作为默认边框色。复验入口为 `output/architecture-explorer/v5-t1-owner-palette/index.html`。
 
-最终产物复用 Owner 已体验的站点目录和选择入口，只从新版模板生成选择页。验证比对两个站点目录的文件哈希，并在 Chrome 检查桌面与窄屏的颜色、卡片几何、悬停与键盘焦点以及两张卡片的入口。记录位于 `output/architecture-explorer/v5-owner-palette-validation/`。最终配色待 Owner 确认。
+最终产物复用 Owner 已体验的站点目录和选择入口，只从新版模板生成选择页。验证比对两个站点目录的文件哈希，并在 Chrome 检查桌面与窄屏的颜色、卡片几何、悬停与键盘焦点以及两张卡片的入口。记录位于 `output/architecture-explorer/v5-owner-palette-validation/`。Owner 产品验收已通过。
 
 ## Owner 体验反馈与增量交付
 
@@ -34,7 +49,7 @@ Owner 已实际体验 `073204682f0470e04bdaa4166f0b0db69238aa68` 的双项目产
 
 | 边界 | 调用方式 |
 | --- | --- |
-| 单项目生成 | `python -m booktrans.architecture_explorer.v5 build-candidate --project-directory <project> --output-directory <new-directory>`，通过原 Candidate Fragment、View 定义和 Evidence 引用校验，再通过 `write_site` 输出。实际执行时使用 Worktree 项目解释器。 |
+| 单项目生成 | `python -m booktrans.architecture_explorer.v5 build-candidate --project-directory <project> --output-directory output/architecture-explorer/<new-directory>`，先校验仓库相对输出路径，再通过原 Candidate Fragment、View 定义和 Evidence 引用校验，再通过 `write_site` 输出。实际执行时使用 Worktree 项目解释器。 |
 | 组合生成 | `python -m booktrans.architecture_explorer.v5 bundle --repository . --output-directory output/architecture-explorer/<new-directory> --translate-build-args <原 build 的参数>`。`--translate-build-args` 必须放在最后，传入原命令中 `build` 之后的输入选项。组合入口控制输出位置和共用资源，经原 reviewed relationship 生产入口构建 translate，再发布整个暂存目录。 |
 | 当前项目数据 | `window.ARCHITECTURE_EXPLORER_DATA.view_projection` 提供 `project`、`source_snapshot`、`root_view_id`、Node、Relationship、View 和 Evidence 索引。所有引用按当前页面的索引解析。组合页翻页后重新装载独立的 Projection。 |
 | T2 图面 | `window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW` 提供 `projection`、`canvas`、只读 `bounds`（`x, y, width, height`）、`fit()` 和 `openRelationship(id, opener?)`。关系详情复用当前项目的 Candidate 或正式详情入口。 |

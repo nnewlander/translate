@@ -230,8 +230,16 @@ def main() -> int:
     try:
         trusted_project = _document(ITS_DANGEROUS / "project.json")
         if args.command == "build-candidate":
+            output = validate_cli_output_path(
+                Path.cwd(), args.output_directory, directory=True,
+                inputs=(args.project_directory, args.web_assets),
+                output_files=(
+                    "explorer-data.json", "explorer-data.js", "index.html",
+                    "t4-state.js", "app.js", "styles.css",
+                ),
+            )
             build_candidate_site(
-                args.project_directory, args.output_directory, args.web_assets,
+                args.project_directory, output, args.web_assets,
                 trusted_project=trusted_project,
             )
         else:

@@ -10,8 +10,9 @@ from uuid import uuid4
 
 import pytest
 
-from booktrans.architecture_explorer.v5 import build_bundle
+from booktrans.architecture_explorer.v5 import build_bundle, build_candidate_site
 from tests.architecture_explorer.test_t7_top_level_graph import _desktop_browser
+from tests.architecture_explorer.test_top_level_explorer import _make_windows_junction_or_skip
 from tests.architecture_explorer.test_v4_checkpoint_release_content import reviewed_build_args
 
 
@@ -20,21 +21,100 @@ PROJECT = REPOSITORY / "architecture-explorer/projects/itsdangerous"
 REVISION = "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd"
 
 
-def test_itsdangerous_build_projects_candidate_navigation_and_pinned_evidence(tmp_path):
-    output = tmp_path / "itsdangerous"
-    build = subprocess.run(
+def run_candidate_cli(repository, project, output):
+    return subprocess.run(
         [
             sys.executable, "-m", "booktrans.architecture_explorer.v5",
-            "build-candidate", "--project-directory", str(PROJECT),
+            "build-candidate", "--project-directory", str(project),
+            "--web-assets", str(REPOSITORY / "architecture-explorer/web"),
             "--output-directory", str(output),
         ],
-        cwd=REPOSITORY,
+        cwd=repository,
         capture_output=True,
         text=True,
         encoding="utf-8",
         check=False,
     )
+
+
+@pytest.mark.parametrize(("requested", "reason"), [
+    ("absolute", "CLI output paths must be repository-relative"),
+    ("outside/site", "CLI output must be inside the repository output directory"),
+    ("output/../escaped/site", "CLI output paths cannot contain '..'"),
+])
+def test_candidate_cli_rejects_invalid_output_paths(tmp_path, requested, reason):
+    path = tmp_path / "output/site" if requested == "absolute" else Path(requested)
+    target = (tmp_path / path).resolve()
+
+    result = run_candidate_cli(tmp_path, PROJECT, path)
+
+    assert not target.exists(), f"CLI unexpectedly wrote to {target}"
+    assert result.returncode == 1, result.stderr
+    assert reason in result.stderr
+
+
+def test_candidate_cli_rejects_existing_file_as_output_directory(tmp_path):
+    path = Path("output/site")
+    target = tmp_path / path
+    target.parent.mkdir()
+    target.write_bytes(b"keep existing file")
+
+    result = run_candidate_cli(tmp_path, PROJECT, path)
+
+    assert result.returncode == 1, result.stderr
+    assert "CLI output directory target is an existing file" in result.stderr
+    assert target.read_bytes() == b"keep existing file"
+
+
+def test_candidate_cli_rejects_output_overlapping_project_inputs(tmp_path):
+    output = Path("output/site")
+    project = tmp_path / output / "materials"
+    shutil.copytree(PROJECT, project)
+    original = (project / "project.json").read_bytes()
+
+    result = run_candidate_cli(tmp_path, project, output)
+
+    assert result.returncode == 1, result.stderr
+    assert "CLI output directory overlaps an input path" in result.stderr
+    assert list((tmp_path / output).iterdir()) == [project]
+    assert (project / "project.json").read_bytes() == original
+
+
+@pytest.mark.parametrize(("link_path", "requested", "reason"), [
+    ("output", "output/site", "Repository output root cannot be a link, junction, or reparse point"),
+    ("output/escape", "output/escape/site", "CLI output must be inside the repository output directory"),
+    ("output/site/index.html", "output/site", "CLI output file escapes through a link or junction"),
+])
+def test_candidate_cli_rejects_junctions_to_paths_outside_output(tmp_path, link_path, requested, reason):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = tmp_path / link_path
+    link.parent.mkdir(parents=True, exist_ok=True)
+    _make_windows_junction_or_skip(link, outside)
+    try:
+        result = run_candidate_cli(tmp_path, PROJECT, Path(requested))
+
+        assert result.returncode == 1, result.stderr
+        assert reason in result.stderr
+        assert list(outside.iterdir()) == []
+    finally:
+        link.rmdir()
+
+
+def test_candidate_site_can_build_directly_into_pytest_temporary_directory(tmp_path):
+    output = tmp_path / "site"
+    build_candidate_site(
+        PROJECT, output, REPOSITORY / "architecture-explorer/web",
+        trusted_project=json.loads((PROJECT / "project.json").read_text(encoding="utf-8")),
+    )
+    assert (output / "index.html").is_file()
+
+
+def test_itsdangerous_build_projects_candidate_navigation_and_pinned_evidence(tmp_path):
+    output = Path("output/itsdangerous")
+    build = run_candidate_cli(tmp_path, PROJECT, output)
     assert build.returncode == 0, build.stderr
+    output = tmp_path / output
     data = json.loads((output / "explorer-data.json").read_text(encoding="utf-8"))
     projection = data["view_projection"]
     assert projection["project"] == {"id": "itsdangerous", "name": "ItsDangerous 2.2.0"}
@@ -110,19 +190,13 @@ def test_invalid_project_inputs_fail_before_writing_a_site(tmp_path, filename, m
     data = json.loads(document.read_text(encoding="utf-8"))
     mutate(data)
     document.write_text(json.dumps(data), encoding="utf-8")
-    output = tmp_path / "invalid-site"
+    output = Path("output/invalid-site")
 
-    result = subprocess.run(
-        [
-            sys.executable, "-m", "booktrans.architecture_explorer.v5", "build-candidate",
-            "--project-directory", str(project), "--output-directory", str(output),
-        ],
-        cwd=REPOSITORY, capture_output=True, text=True, encoding="utf-8", check=False,
-    )
+    result = run_candidate_cli(tmp_path, project, output)
 
     assert result.returncode == 1, result.stderr
     assert reason in result.stderr
-    assert not output.exists()
+    assert not (tmp_path / output).exists()
 
 
 
@@ -219,14 +293,8 @@ def test_shared_ids_resolve_locally_in_each_project(colliding_project, tmp_path)
 
 
 def test_official_itsdangerous_build_rejects_a_self_consistent_substitute_snapshot(colliding_project, tmp_path):
-    output = tmp_path / "untrusted-substitute"
-    result = subprocess.run(
-        [
-            sys.executable, "-m", "booktrans.architecture_explorer.v5", "build-candidate",
-            "--project-directory", str(colliding_project), "--output-directory", str(output),
-        ],
-        cwd=REPOSITORY, capture_output=True, text=True, encoding="utf-8", check=False,
-    )
+    output = Path("output/untrusted-substitute")
+    result = run_candidate_cli(tmp_path, colliding_project, output)
     assert result.returncode == 1
     assert "pinned source snapshot mismatch" in result.stderr
-    assert not output.exists()
+    assert not (tmp_path / output).exists()
