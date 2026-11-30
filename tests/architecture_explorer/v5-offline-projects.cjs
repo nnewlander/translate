@@ -1,0 +1,244 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+async function verifyOfflineProjects({
+  cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl, collidingIds,
+}) {
+  const inPage = (func, ...args) => evaluate(`(${func})(...${JSON.stringify(args)})`);
+  const activate = async (selector) => {
+    await inPage((selector) => {
+      const element = document.querySelector(selector);
+      if (!element || !element.getClientRects().length) throw new Error(`Hidden or missing: ${selector}`);
+      element.focus();
+    }, selector);
+    await pressKey("Enter");
+  };
+  const clickTarget = async (selector) => {
+    const { x, y } = await inPage((selector) => {
+      const label = document.querySelector(selector);
+      label.scrollIntoView({ block: "center" });
+      const { left, top, width, height } = label.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    }, selector);
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    }
+  };
+  const capture = async (name) => {
+    if (collidingIds) return;
+    const image = await cdp.send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(path.dirname(evidencePath), name), Buffer.from(image.data, "base64"));
+  };
+  const readyAt = async (url) => {
+    const expected = JSON.stringify(url);
+    await waitFor(`location.href === ${expected} && document.readyState === 'complete'`, `Navigation failed: ${url}`);
+  };
+  const isVisible = (selector) => inPage((selector) => Boolean(document.querySelector(selector)?.getClientRects().length), selector);
+  const detail = () => inPage(() => {
+    const panel = document.querySelector("#relationship-detail");
+    return panel.open ? panel.textContent : "";
+  });
+  const closeDetail = async () => {
+    await pressKey("Escape");
+    await waitFor("!document.querySelector('#relationship-detail').open", "Evidence detail did not close");
+    await waitForPaint();
+  };
+
+  const checkNavigation = async (root) => {
+    const right = ["#home-button", "#global-view-button", "#project-selector-button"];
+    const positions = (selectors) => inPage((selectors) => selectors.map((selector) => {
+      const button = document.querySelector(selector);
+      if (!button?.getClientRects().length) return null;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      return { x, y, width, height, color: style.color, radius: style.borderRadius };
+    }), selectors);
+    const selectors = [...right, "#back-button"];
+    const before = await positions(selectors);
+    const [home, eye, selector, back] = before;
+    assert.ok(home && eye && selector, "Home, global view and project selector must be visible together");
+    assert.equal(Boolean(back), !root);
+    assert.equal(home.x, eye.x);
+    assert.equal(eye.x, selector.x);
+    assert.ok(eye.y > home.y + home.height && selector.y > eye.y + eye.height);
+    for (const item of [eye, selector, ...(back ? [back] : [])]) {
+      assert.deepEqual([item.width, item.height, item.color, item.radius],
+        [home.width, home.height, home.color, home.radius]);
+    }
+    if (back) assert.ok(back.x < home.x && back.y === home.y);
+    const content = await inPage(() => {
+      const { left, right } = document.querySelector("main").getBoundingClientRect();
+      return { left, right };
+    });
+    assert.ok(content.right < home.x, "The right column must stay outside View content");
+    if (back) assert.ok(back.x + back.width < content.left);
+    await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+    assert.deepEqual(await positions(selectors), before, "Navigation must stay together while scrolling");
+    const scrolled = await evaluate("scrollY > 0");
+    await evaluate("window.scrollTo(0, 0)");
+    assert.equal(await inPage(() => {
+      const button = document.querySelector("#project-selector-button");
+      return button.tagName === "BUTTON" && button.innerText.trim() === ""
+        && button.getAttribute("aria-label") === "返回项目选择"
+        && Boolean(button.querySelector('svg[aria-hidden="true"]'));
+    }), true);
+    for (const id of right) {
+      assert.equal(await inPage((id) => {
+        const button = document.querySelector(id);
+        const tooltip = button.querySelector('[role="tooltip"]');
+        button.focus({ preventScroll: true });
+        const shown = getComputedStyle(tooltip).visibility === "visible";
+        button.blur();
+        return shown && tooltip.textContent === button.getAttribute("aria-label");
+      }, id), true, `${id} must show its accessible name on keyboard focus`);
+    }
+    await cdp.send("Input.dispatchMouseEvent", {
+      type: "mouseMoved", x: selector.x + selector.width / 2, y: selector.y + selector.height / 2,
+    });
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#project-selector-button [role=tooltip]")).visibility'), "visible");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+    return scrolled;
+  };
+
+  const requestedURLs = [];
+  cdp.on("Network.requestWillBeSent", ({ request }) => requestedURLs.push(request.url));
+  await cdp.send("Network.enable");
+  await cdp.send("Network.setBlockedURLs", { urls: ["http://*", "https://*"] });
+  await cdp.send("Network.emulateNetworkConditions", {
+    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+  });
+  await cdp.send("Page.navigate", { url: pageUrl });
+  await readyAt(pageUrl);
+  const projects = [];
+  const widths = collidingIds ? [1440, 480] : [1440, 960, 480];
+  for (const width of widths) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, mobile: false, deviceScaleFactor: 1 });
+    assert.equal(await evaluate("innerWidth"), width);
+    assert.equal(await evaluate("navigator.onLine"), false);
+    await capture(`selector-${width}.png`);
+    for (const project of ["translate", "itsdangerous"]) {
+      await activate(`[data-project-id="${project}"]`);
+      await readyAt(new URL(`${project}/index.html`, pageUrl).href);
+      assert.equal(await isVisible("#load-error"), false);
+      const rootScrolled = !collidingIds && await checkNavigation(true);
+      const selectorTop = () => evaluate('document.querySelector("#project-selector-button").getBoundingClientRect().top');
+      const selectorY = await selectorTop();
+      assert.equal(await isVisible("#global-view-button"), true);
+      await activate("#global-view-button");
+      assert.equal(await selectorTop(), selectorY, "Selector must stay at the same height when opening the full map");
+      assert.equal(await isVisible("#global-view"), true);
+      assert.ok(await inPage(() => {
+        const canvas = document.querySelector("#global-view-canvas");
+        const { width, height } = canvas.viewBox.baseVal;
+        const nodes = [...canvas.querySelectorAll("[data-node-id]")];
+        const count = new Set(nodes.map((entry) => entry.dataset.nodeId)).size;
+        return nodes.length > 0 && count === nodes.length && nodes.every((entry) => {
+          const box = entry.getBBox();
+          return box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height;
+        });
+      }), "Visible full map must fit the first viewBox and render each Node once");
+      await activate("#global-view-back");
+      if (collidingIds) {
+        await activate('[data-module-id="production-control"]');
+        if (project === "translate") {
+          assert.match(await evaluate('document.querySelector(".breadcrumb").textContent'), /生产调度与控制/);
+          await activate('[data-module-id="worker-launch-boundary"]');
+          await activate('[data-module-id="worker-launch-boundary"]');
+          assert.match(await detail(), /Worker 启动边界/);
+          assert.match(await detail(), /scripts\/production\/production_campaign_supervisor\.ps1/);
+        } else {
+          assert.match(await evaluate('document.querySelector(".breadcrumb").textContent'), /Collision destination/);
+          await activate('[data-module-id="worker-launch-boundary"]');
+          assert.match(await detail(), /Collision leaf/);
+          assert.match(await detail(), /fixture\/observations\.py:1[–-]2/);
+          assert.doesNotMatch(await detail(), /production_campaign_supervisor/);
+        }
+        assert.match(await detail(), /evidence:sha256:1eddc71f14cd226542bc4e6da258d6522db36cb9d5d2106052f10605022c851a/);
+        await closeDetail();
+        await activate("#global-view-button");
+        await activate('#global-view [data-relationship-id="relationship:production-control:launches:translation-execution"]');
+        if (project === "translate") {
+          assert.match(await detail(), /当前有效/);
+          assert.doesNotMatch(await detail(), /Collision/);
+        } else {
+          assert.match(await detail(), /Collision scope → Collision leaf/);
+          assert.match(await detail(), /未审核/);
+          assert.doesNotMatch(await detail(), /当前有效/);
+        }
+        await closeDetail();
+        await activate("#global-view-back");
+      } else if (project === "translate") {
+        assert.equal(await evaluate("document.querySelectorAll('#module-grid .module-card').length"), 7);
+        await activate('[data-module-id="production-control"]');
+        await activate('[data-module-id="worker-launch-boundary"]');
+        const relation = "relationship:production-control:launches:translation-execution";
+        await activate("#global-view-button");
+        assert.equal(await isVisible("#global-view"), true);
+        await activate(`#global-view [data-relationship-id="${relation}"]`);
+        assert.match(await detail(), /当前有效/);
+        assert.match(await detail(), /Supervisor/);
+        assert.match(await detail(), /批准范围/);
+        await closeDetail();
+        await activate("#global-view-back");
+        assert.equal(await isVisible('[data-module-id="worker-production-entry-guard"]'), true);
+      } else {
+        await activate('[data-module-id="serializer"]');
+        await activate('[data-module-id="signer"]');
+        await activate('[data-module-id="hmac-algorithm"]');
+        assert.match(await detail(), /Source Fact/);
+        assert.match(await detail(), /src\/itsdangerous\/signer\.py:62[–-]65/);
+        await closeDetail();
+        await activate("#global-view-button");
+        assert.equal(await isVisible("#global-view"), true);
+        await capture(`itsdangerous-full-map-${width}.png`);
+        await clickTarget('#global-view [data-relationship-id="serializer-signs-with-signer"] text');
+        assert.match(await detail(), /Serializer → Signer/);
+        assert.match(await detail(), /未审核/);
+        assert.match(await detail(), /src\/itsdangerous\/serializer\.py:311[–-]318/);
+        await closeDetail();
+        await activate("#global-view-back");
+        assert.equal(await isVisible('[data-module-id="hmac-algorithm"]'), true);
+      }
+      if (!collidingIds) {
+        const localScrolled = await checkNavigation(false);
+        assert.ok(rootScrolled || localScrolled, `${project} fixture must actually scroll at ${width}px`);
+        await capture(`${project}-navigation-${width}.png`);
+        const route = project === "translate"
+          ? ['[data-module-id="production-control"]', '[data-module-id="worker-launch-boundary"]']
+          : ['[data-module-id="serializer"]', '[data-module-id="signer"]'];
+        const breadcrumbCount = () => evaluate('document.querySelectorAll(".breadcrumb .crumb").length');
+        const depth = await breadcrumbCount();
+        await activate("#back-button");
+        await waitForPaint();
+        assert.equal(await breadcrumbCount(), depth - 1);
+        await activate("#home-button");
+        assert.equal(await breadcrumbCount(), 1);
+        for (const node of route) await activate(node);
+      }
+      const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
+        .map((element) => new URL(element.src || element.href).protocol));
+      assert.deepEqual(assets, ["file:", "file:", "file:", "file:"]);
+      await activate("#project-selector-button");
+      await readyAt(pageUrl);
+      if (!collidingIds) {
+        await activate(`[data-project-id="${project}"]`);
+        await readyAt(new URL(`${project}/index.html`, pageUrl).href);
+        await clickTarget("#project-selector-button");
+        await readyAt(pageUrl);
+      }
+      projects.push({ project, width });
+    }
+  }
+  assert.ok(requestedURLs.some((url) => url.endsWith("/translate/explorer-data.js")));
+  assert.ok(requestedURLs.some((url) => url.endsWith("/itsdangerous/explorer-data.js")));
+  const networkRequests = requestedURLs.filter((url) => /^https?:/.test(url));
+  assert.deepEqual(networkRequests, []);
+  fs.writeFileSync(evidencePath, JSON.stringify({
+    offline: true, browser: await cdp.send("Browser.getVersion"), projects, networkRequests,
+  }, null, 2));
+}
+
+module.exports = { verifyOfflineProjects };

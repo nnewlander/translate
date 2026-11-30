@@ -1,0 +1,41 @@
+{
+  "project_id": "itsdangerous",
+  "revision": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+  "records": [
+    {
+      "id": "serializer-dumps",
+      "path": "src/itsdangerous/serializer.py",
+      "symbol": "Serializer.dumps",
+      "line_start": 311,
+      "line_end": 318
+    },
+    {
+      "id": "serializer-make-signer",
+      "path": "src/itsdangerous/serializer.py",
+      "symbol": "Serializer.make_signer",
+      "line_start": 280,
+      "line_end": 287
+    },
+    {
+      "id": "signer-signature",
+      "path": "src/itsdangerous/signer.py",
+      "symbol": "Signer.get_signature",
+      "line_start": 215,
+      "line_end": 220
+    },
+    {
+      "id": "signer-default-algorithm",
+      "path": "src/itsdangerous/signer.py",
+      "symbol": "Signer.__init__",
+      "line_start": 168,
+      "line_end": 173
+    },
+    {
+      "id": "hmac-signature",
+      "path": "src/itsdangerous/signer.py",
+      "symbol": "HMACAlgorithm.get_signature",
+      "line_start": 62,
+      "line_end": 65
+    }
+  ]
+}

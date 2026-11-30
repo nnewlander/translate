@@ -84,11 +84,45 @@
           <span class="floating-nav-icon" aria-hidden="true">←</span>
           <span class="floating-nav-tooltip" role="tooltip">返回上一级</span>
         </button>
-        <button id="home-button" class="floating-nav-button" type="button" aria-label="返回最高层">
-          <span class="floating-nav-icon" aria-hidden="true">⌂</span>
-          <span class="floating-nav-tooltip" role="tooltip">返回最高层</span>
-        </button>
+        <div class="floating-nav-right">
+          <button id="home-button" class="floating-nav-button" type="button" aria-label="返回最高层">
+            <span class="floating-nav-icon" aria-hidden="true">⌂</span>
+            <span class="floating-nav-tooltip" role="tooltip">返回最高层</span>
+          </button>
+          <button id="global-view-button" class="floating-nav-button" type="button" aria-controls="global-view" aria-expanded="false" aria-label="全局视野" hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M2 12C5 7.5 8 5.5 12 5.5S19 7.5 22 12C19 16.5 16 18.5 12 18.5S5 16.5 2 12Z"></path>
+              <circle cx="12" cy="12" r="2.5"></circle>
+            </svg>
+            <span class="floating-nav-tooltip" role="tooltip">全局视野</span>
+          </button>
+          <button id="project-selector-button" class="floating-nav-button" type="button" aria-label="返回项目选择" hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 16h6"></path>
+            </svg>
+            <span class="floating-nav-tooltip" role="tooltip">返回项目选择</span>
+          </button>
+        </div>
       </nav>
+      <section id="global-view" aria-label="全局视野" hidden>
+        <header class="global-view-header">
+          <h2>全局视野</h2>
+          <button id="global-view-back" type="button">返回当前视图</button>
+        </header>
+        <svg id="global-view-canvas" aria-label="当前项目的全局架构图" role="group" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="global-arrow" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M0 0 L9 4 L0 8 Z" fill="#596343"></path>
+            </marker>
+          </defs>
+          <g id="global-view-edges"></g>
+          <g id="global-view-nodes"></g>
+        </svg>
+        <details id="global-view-relation-index">
+          <summary>查看全图关系列表</summary>
+          <ul id="global-view-relations"></ul>
+        </details>
+      </section>
       <p id="load-error" class="load-error" role="alert" hidden></p>
     </main>
     <div id="module-context-menu" class="context-menu" role="menu" hidden>

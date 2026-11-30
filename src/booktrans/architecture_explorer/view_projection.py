@@ -776,7 +776,7 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
         )
 
     view_index: dict[str, dict[str, Any]] = {}
-    view_index[root_view_id] = {
+    legacy_root_view = {
         "id": root_view_id,
         "display_name": root_name,
         "perspective": "logical-architecture",
@@ -805,6 +805,9 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
             for relationship in relationships
         ],
     }
+
+    if root.get("explicit") is not True:
+        view_index[root_view_id] = legacy_root_view
 
     for module_id in module_ids:
         if module_id not in drilldown_by_parent:
@@ -852,11 +855,17 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
                 "id": view_id,
                 "display_name": _text(raw_view.get("display_name"), "View display name"),
                 "perspective": _text(raw_view.get("perspective"), "View Perspective"),
-                "scope_node_id": _text(raw_view.get("scope_node_id"), "scope Node id"),
+                "scope_node_id": (
+                    None if view_id == root_view_id and "scope_node_id" not in raw_view
+                    else _text(raw_view.get("scope_node_id"), "scope Node id")
+                ),
                 "coverage_note": _text(raw_view.get("coverage_note"), "coverage note"),
                 "appearances": deepcopy(appearances),
                 "relationship_ids": list(relationship_ids),
             }
+
+    if root_view_id not in view_index:
+        raise ExplorerInputError(f"View Projection requires an explicit root View: {root_view_id}")
 
     for entry_action in entry_actions:
         if not isinstance(entry_action, dict):
@@ -997,6 +1006,9 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
         "source_catalog": source_catalog,
         "view_index": view_index,
     }
+    if "project" in result:
+        projection["project"] = deepcopy(result["project"])
+        projection["source_snapshot"] = deepcopy(source_facts["source_snapshot"])
     canonical = json.dumps(
         projection, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")

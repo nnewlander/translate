@@ -1,0 +1,20 @@
+{
+  "projects": [
+    {
+      "id": "translate",
+      "name": "translate",
+      "presentation": {
+        "root_title": "顶层架构",
+        "root_heading": "七个顶层模块",
+        "workflow": true,
+        "production_layout_scope": "production-control"
+      },
+      "description": "从七个顶层模块探索图书翻译系统，查看源码和已审核的架构关系。"
+    },
+    {
+      "id": "itsdangerous",
+      "name": "ItsDangerous 2.2.0",
+      "description": "沿固定源码快照追踪序列化与签名，核对候选架构的源码证据。"
+    }
+  ]
+}

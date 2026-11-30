@@ -22,12 +22,8 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 EXPLORER = REPOSITORY / "architecture-explorer"
 
 
-@pytest.fixture(scope="module")
-def generated_site(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict]:
-    suffix = tmp_path_factory.mktemp("checkpoint-release").parent.name
-    site = Path("output/architecture-explorer/v4-ticket-08-tests") / suffix
+def reviewed_build_args() -> list[str]:
     args = [
-        "build",
         "--repository", str(REPOSITORY),
         "--snapshot", str(REPOSITORY / "output/architecture-explorer/t1-delivery-4be1c19/snapshot.json"),
         "--mapping", str(EXPLORER / "modules.json"),
@@ -37,8 +33,6 @@ def generated_site(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict
         "--review-state", str(REPOSITORY / "output/architecture-explorer/t5-lite/review-state.v1.json"),
         "--navigation", str(EXPLORER / "navigation.v1.json"),
         "--legacy-node-review-v1",
-        "--web-assets", str(EXPLORER / "web"),
-        "--output-directory", str(site),
     ]
     fragments = authoritative_candidate_fragment_paths(tuple(
         path.relative_to(REPOSITORY).as_posix()
@@ -48,7 +42,18 @@ def generated_site(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict
     for fragment in fragments:
         args.extend(("--candidate-fragment", str(REPOSITORY / fragment)))
 
-    assert main(args) == 0
+    return args
+
+
+@pytest.fixture(scope="module")
+def generated_site(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict]:
+    suffix = tmp_path_factory.mktemp("checkpoint-release").parent.name
+    site = Path("output/architecture-explorer/v4-ticket-08-tests") / suffix
+    assert main([
+        "build", *reviewed_build_args(),
+        "--web-assets", str(EXPLORER / "web"),
+        "--output-directory", str(site),
+    ]) == 0
     site = REPOSITORY / site
     return site, json.loads((site / "explorer-data.json").read_text(encoding="utf-8"))
 

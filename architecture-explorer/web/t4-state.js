@@ -5,16 +5,23 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const initialState = () => ({
-    levelId: "top-level",
-    navigationPath: [{ viewId: "top-level", originNodeId: null }],
-    parentModuleId: null,
-    detailModuleId: null,
-    relationshipId: null,
-    contextMenu: null,
-    expandedNodeIds: [],
-    focusNodeId: null,
-  });
+  const initialState = (rootViewId) => {
+    const state = {
+      levelId: "top-level",
+      navigationPath: [{ viewId: "top-level", originNodeId: null }],
+      parentModuleId: null,
+      detailModuleId: null,
+      relationshipId: null,
+      contextMenu: null,
+      expandedNodeIds: [],
+      focusNodeId: null,
+    };
+    if (rootViewId) {
+      state.levelId = rootViewId;
+      state.navigationPath[0].viewId = rootViewId;
+    }
+    return state;
+  };
 
   const navigationState = (state, navigationPath) => {
     const levelId = navigationPath[navigationPath.length - 1].viewId;
@@ -22,7 +29,7 @@
       ...state,
       levelId,
       navigationPath,
-      parentModuleId: levelId === "top-level" ? null : levelId,
+      parentModuleId: levelId === navigationPath[0].viewId ? null : levelId,
       detailModuleId: null,
       relationshipId: null,
       contextMenu: null,
@@ -79,10 +86,10 @@
         : returnToFrame(state, index);
     }
     if (action.type === "BACK") {
-      if (state.navigationPath.length <= 1) return navigationState(state, initialState().navigationPath);
+      if (state.navigationPath.length <= 1) return navigationState(state, state.navigationPath.slice(0, 1));
       return returnToFrame(state, state.navigationPath.length - 2);
     }
-    if (action.type === "HOME") return navigationState(state, initialState().navigationPath);
+    if (action.type === "HOME") return navigationState(state, state.navigationPath.slice(0, 1));
     if (action.type === "FOCUS_RESTORED") return { ...state, focusNodeId: null };
     if (action.type === "MENU_EVIDENCE") {
       return { ...state, contextMenu: null, relationshipId: action.relationshipId || null };

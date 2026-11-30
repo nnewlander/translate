@@ -52,6 +52,15 @@
     history_and_auxiliary: { title: "历史与辅助区", description: "暂无导航数据。", default_expanded: false, items: [] },
   };
   const projection = data.view_projection;
+  const project = projection.project;
+  const projectPage = data.project_page || {};
+  const candidateOnly = projectPage.candidate_only === true;
+  const presentation = projectPage.presentation || {
+    root_title: "顶层架构",
+    root_heading: "七个顶层模块",
+    workflow: true,
+    production_layout_scope: "production-control",
+  };
   const nodeReviewFor = (module) => module.review_detail || null;
   const viewById = projection.view_index || {};
   const rootView = viewById[projection.root_view_id];
@@ -104,7 +113,7 @@
       (callsByDefinitionEvidenceId[record.call.enclosing_definition_evidence_id] ||= []).push(record.call);
     }
   }
-  let state = stateApi.initialState();
+  let state = stateApi.initialState(projection.root_view_id);
   let suppressNextClick = false;
   let dialogOpener = null;
 
@@ -146,7 +155,7 @@
   };
 
   const viewTitle = (view) => view.id === projection.root_view_id
-    ? "顶层架构"
+    ? presentation.root_title || view.display_name
     : moduleById[view.scope_node_id]?.name || view.display_name;
 
   const crossNodeDestination = (nodeId, action) => {
@@ -159,11 +168,14 @@
   const metadata = document.querySelector("#snapshot-metadata");
   for (const [term, description] of [
     ["Revision", data.snapshot.revision],
-    ["工作区", data.snapshot.worktree.state === "clean" ? "干净" : "有未提交变更"],
+    ["Evidence 源码版本", projection.source_snapshot?.revision !== data.snapshot.revision ? projection.source_snapshot?.revision : null],
+    ["工作区", data.snapshot.worktree ? (data.snapshot.worktree.state === "clean" ? "干净" : "有未提交变更") : null],
     ["扫描器", data.snapshot.scanner_version],
     ["扫描时间", data.snapshot.scanned_at],
     ["确定性摘要", data.deterministic_content_sha256],
-  ]) metadata.append(text("dt", term), text("dd", description));
+  ]) {
+    if (description != null) metadata.append(text("dt", term), text("dd", description));
+  }
   const hasSelectedSnapshotText = () => {
     const selection = window.getSelection?.();
     if (!selection || selection.isCollapsed || selection.rangeCount === 0) return false;
@@ -263,6 +275,19 @@
     const { fact, language, definition, call, file } = record;
     const sourceModule = file;
     const evidence = fact?.evidence || definition?.evidence || call?.evidence;
+    if (evidence.evidence_kind === "source_excerpt") {
+      const { line_start, line_end } = evidence.current_location;
+      const card = text("article", "", "candidate-evidence-card");
+      card.append(
+        text("p", "源码事实 · Source Fact", "evidence-role"),
+        text("h4", evidence.symbol),
+        text("p", `${evidence.path}:${line_start}–${line_end}`, "candidate-evidence-location"),
+        text("p", evidence.revision, "candidate-evidence-revision"),
+        text("p", `Evidence ID ${evidence.evidence_id}`),
+        text("pre", evidence.snippet),
+      );
+      return card;
+    }
     const location = `${evidence.path}:${evidence.current_location.line_start} · symbol: ${evidence.symbol}`;
     const label = language === "powershell"
       ? `${fact.kind} · ${fact.symbol || `$${fact.variable}`}`
@@ -666,7 +691,7 @@
   };
 
   const initializeSourceFacts = () => {
-    if (!sourceModules.length) { sourceFactsDetails.hidden = true; return; }
+    if (candidateOnly || !sourceModules.length) { sourceFactsDetails.hidden = true; return; }
     const supervisorCount = Number(sourceCatalog.powershell_files_scanned || 0);
     sourceFactsCount.textContent = `${Number(sourceCatalog.python_files_scanned || sourceModules.length)} 个 Python 文件 · ${supervisorCount} 个 Supervisor · 默认收起`;
     sourceModules.forEach((module, index) => {
@@ -795,7 +820,8 @@
     detailContent.dataset.relationshipId = relation.id;
     const title = text("h2", `${guide.source_module_name} → ${guide.target_module_name}`, "detail-title"); title.id = "detail-title";
     detailContent.append(
-      text("p", "架构关系解读", "eyebrow"),
+      text("p", project && relation.review.result === "APPROVED"
+        ? "已审核架构主张 · Reviewed Architecture Claim" : "架构关系解读", "eyebrow"),
       title,
       text("p", guide.relationship_name, "plain-relation-name"), text("p", guide.summary, "relationship-summary")
     );
@@ -845,8 +871,8 @@
     .filter((item) => item.source_node_id === nodeId || item.target_node_id === nodeId);
 
   const showCandidateRelationship = (collaboration) => {
-    const source = childById[collaboration.source_node_id];
-    const target = childById[collaboration.target_node_id];
+    const source = moduleById[collaboration.source_node_id];
+    const target = moduleById[collaboration.target_node_id];
     const isDecomposition = collaboration.semantic === "decomposition";
     const semanticLabel = isDecomposition ? "候选分解" : "候选协作";
     detailContent.replaceChildren(); clearDefinitionFileState(); delete detailContent.dataset.relationshipId; delete detailContent.dataset.evidenceId;
@@ -1479,7 +1505,8 @@
       if (index) breadcrumb.append(text("span", "›", "crumb-separator"));
       breadcrumb.append(text("span", viewById[frame.viewId].display_name, index === state.navigationPath.length - 1 ? "crumb current" : "crumb"));
     });
-    bottomNavigation.hidden = atTop;
+    bottomNavigation.hidden = atTop && !project;
+    backButton.hidden = atTop;
     const title = viewTitle(view);
     heroTitle.textContent = title;
     heroSubtitle.hidden = atTop || title === view.display_name;
@@ -1493,7 +1520,7 @@
     heroStatus.hidden = !reviewLabels.length;
     heroStatus.textContent = reviewLabels.length ? `对象可信状态：${reviewLabels.join(" / ")}` : "";
     heroLede.textContent = view.coverage_note;
-    modulesHeading.textContent = atTop ? "七个顶层模块" : "候选职责与组件";
+    modulesHeading.textContent = (atTop && presentation.root_heading) || "候选职责与组件";
   };
 
   const cardFor = (module, appearance, isChild, isScopeNode = false) => {
@@ -1581,12 +1608,13 @@
     const decompositionScope = includesScopeNode
       && nonScopeNodeIds.length > 0
       && nonScopeNodeIds.every((nodeId) => decomposedTargets.has(nodeId));
-    grid.classList.toggle("top-level-grid", atTop);
-    grid.classList.toggle("candidate-graph-grid", !atTop);
-    grid.classList.toggle("production-candidate-grid", view.scope_node_id === "production-control");
+    grid.classList.toggle("top-level-grid", atTop && !candidateOnly);
+    grid.classList.toggle("candidate-graph-grid", !atTop || candidateOnly);
+    grid.classList.toggle("production-candidate-grid", Boolean(presentation.production_layout_scope)
+      && view.scope_node_id === presentation.production_layout_scope);
     grid.classList.toggle("decomposition-scope-grid", decompositionScope);
     grid.replaceChildren(); visible.forEach(({ appearance, module }) => (
-      grid.append(cardFor(module, appearance, !atTop, module.id === view.scope_node_id))
+      grid.append(cardFor(module, appearance, candidateOnly || !atTop, module.id === view.scope_node_id))
     ));
     moduleCount.textContent = includesScopeNode
       ? `1 个当前范围 · ${visible.length - 1} 个候选节点`
@@ -1707,13 +1735,135 @@
   window.addEventListener("scroll", scheduleRelationshipGraph, { passive: true });
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleRelationshipGraph).observe(graphSurface);
 
+
+  const initializeGlobalView = () => {
+    const main = document.querySelector("main");
+    const toggle = document.querySelector("#global-view-button");
+    const panel = document.querySelector("#global-view");
+    const back = document.querySelector("#global-view-back");
+    const canvas = document.querySelector("#global-view-canvas");
+    const edgeLayer = document.querySelector("#global-view-edges");
+    const nodeLayer = document.querySelector("#global-view-nodes");
+    const relationList = document.querySelector("#global-view-relations");
+    const svgElement = (tag, attributes) => {
+      const element = document.createElementNS(canvas.namespaceURI, tag);
+      for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+      return element;
+    };
+
+    const nodeIds = [...new Set(Object.values(viewById).flatMap(
+      (view) => view.appearances.map(({ node_id }) => node_id),
+    ))];
+    const columns = Math.max(1, Math.ceil(Math.sqrt(nodeIds.length * 1.5)));
+    const cardWidth = 182;
+    const cardHeight = 46;
+    const cells = new Map(nodeIds.map((id, index) => {
+      const left = 26 + (index % columns) * 226;
+      const top = 26 + Math.floor(index / columns) * 106;
+      return [id, { left, top, right: left + cardWidth, bottom: top + cardHeight, width: cardWidth, height: cardHeight }];
+    }));
+    const bounds = Object.freeze({
+      x: 0,
+      y: 0,
+      width: 52 + (columns - 1) * 226 + cardWidth,
+      height: 52 + (Math.max(1, Math.ceil(nodeIds.length / columns)) - 1) * 106 + cardHeight,
+    });
+    const boundsAsRect = { left: bounds.x, top: bounds.y };
+    const fit = () => canvas.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
+
+    for (const [id, cell] of cells) {
+      const node = moduleById[id];
+      const group = svgElement("g", { "data-node-id": id, class: "global-node" });
+      const name = svgElement("text", { x: cell.left + cardWidth / 2, y: cell.top + cardHeight / 2 });
+      name.textContent = node.name;
+      group.append(svgElement("rect", {
+        x: cell.left, y: cell.top, width: cardWidth, height: cardHeight, rx: 9,
+      }), name);
+      nodeLayer.append(group);
+    }
+
+    const openRelationship = (id, opener = document.activeElement) => {
+      const relationship = relationshipRecordById[id];
+      if (!Object.hasOwn(relationshipRecordById, id) || !relationship) return false;
+      dialogOpener = opener;
+      if (relationship.object_key) showCandidateRelationship(relationship);
+      else activateRelationship(id);
+      return true;
+    };
+
+    for (const relation of Object.values(relationshipRecordById)) {
+      const source = cells.get(relation.source_node_id);
+      const target = cells.get(relation.target_node_id);
+      if (!source || !target) continue;
+      const name = relation.presentation_zh?.relationship_name || relation.name;
+      const direction = `${moduleById[relation.source_node_id].name} → ${moduleById[relation.target_node_id].name}`;
+      const trusted = relation.review.result === "APPROVED" && relation.review.state === "current";
+      const group = svgElement("g", {
+        class: `global-edge ${trusted ? "reviewed" : "candidate"} ${relation.semantic}`,
+        tabindex: 0, role: "button", "aria-label": `${name}，${direction}，打开关系证据`,
+        "data-relationship-id": relation.id,
+      });
+      const { start, end } = edgeEndpoints(source, target, boundsAsRect);
+      const line = svgElement("path", {
+        d: `M ${start.x} ${start.y} L ${end.x} ${end.y}`, "marker-end": "url(#global-arrow)",
+      });
+      const horizontal = start.y === end.y;
+      const label = svgElement("text", {
+        x: (start.x + end.x) / 2,
+        y: horizontal ? start.y - cardHeight / 2 - 10 : (start.y + end.y) / 2 - 6,
+      });
+      label.textContent = name;
+      group.append(line, label);
+      group.addEventListener("click", () => openRelationship(relation.id, group));
+      group.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openRelationship(relation.id, group);
+      });
+      edgeLayer.append(group);
+
+      const row = text("li", "");
+      const button = text("button", `${name} · ${direction}`);
+      button.type = "button";
+      button.addEventListener("click", () => openRelationship(relation.id, button));
+      row.append(button);
+      relationList.append(row);
+    }
+
+    const open = () => {
+      panel.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+      main.classList.add("show-global-view");
+      fit();
+      back.focus();
+    };
+    const close = () => {
+      panel.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      main.classList.remove("show-global-view");
+      toggle.focus();
+    };
+    toggle.hidden = false;
+    toggle.addEventListener("click", open);
+    back.addEventListener("click", close);
+    window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW = Object.freeze({
+      projection, canvas, bounds, fit, open, close, openRelationship,
+    });
+  };
+
   const history = navigation.history_and_auxiliary;
-  const historyDetails = document.querySelector("#history-and-auxiliary"); historyDetails.open = Boolean(history.default_expanded);
-  document.querySelector("#history-title").textContent = history.title;
-  const historyContent = document.querySelector("#history-content"); historyContent.append(text("p", history.description, "history-description"));
-  for (const item of history.items) {
-    const card = document.createElement("article"); card.className = "history-item";
-    card.append(text("span", item.classification === "unclassified" ? "待归类" : item.classification, "status unclassified"), text("h3", item.name), text("p", item.note)); historyContent.append(card);
+  const historyDetails = document.querySelector("#history-and-auxiliary");
+  if (history) {
+    historyDetails.open = Boolean(history.default_expanded);
+    document.querySelector("#history-title").textContent = history.title;
+    const historyContent = document.querySelector("#history-content");
+    historyContent.append(text("p", history.description, "history-description"));
+    for (const item of history.items) {
+      const card = document.createElement("article"); card.className = "history-item";
+      card.append(text("span", item.classification === "unclassified" ? "待归类" : item.classification, "status unclassified"), text("h3", item.name), text("p", item.note)); historyContent.append(card);
+    }
+  } else {
+    historyDetails.hidden = true;
   }
 
   const workflowToggle = document.querySelector("#workflow-toggle");
@@ -1723,5 +1873,18 @@
     workflowToggle.textContent = active ? "取消流程高亮" : "高亮最小生产流程";
   });
 
+  if (project) {
+    document.querySelector("main").classList.add("has-project-navigation");
+    document.querySelector(".hero .eyebrow").textContent = `${project.name} · Architecture Explorer`;
+    document.title = `${project.name} · Architecture Explorer`;
+    if (projectPage.selector_href) {
+      const selector = document.querySelector("#project-selector-button");
+      selector.hidden = false;
+      selector.addEventListener("click", () => window.location.assign(projectPage.selector_href));
+    }
+    workflowToggle.hidden = !presentation.workflow;
+    if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
+    initializeGlobalView();
+  }
   initializeSourceFacts(); renderRelationships(); render();
 })();

@@ -331,10 +331,12 @@ def main(
     argv: list[str] | None = None,
     *,
     github_api: Callable[[str], dict[str, Any]] = _gh_api,
+    site_metadata: dict[str, Any] | None = None,
 ) -> int:
     return _main(
         argv,
         github_api=github_api,
+        site_metadata=site_metadata,
         node_review_trust_policy=_PRODUCTION_NODE_REVIEW_TRUST_POLICY,
         relationship_review_trust_policy=(
             production_relationship_review_trust_policy()
@@ -348,6 +350,7 @@ def _main(
     github_api: Callable[[str], dict[str, Any]] = _gh_api,
     node_review_trust_policy: _NodeReviewTrustPolicy,
     relationship_review_trust_policy: _NodeReviewTrustPolicy | None = None,
+    site_metadata: dict[str, Any] | None = None,
 ) -> int:
     args = _parser().parse_args(argv)
     relationship_review_trust_policy = (
@@ -992,9 +995,13 @@ def _main(
             data["generation_inputs"]["relationship_reviews"] = (
                 material_generation_inputs
             )
+    if site_metadata is not None:
+        data["project"] = site_metadata["project"]
+        data["project_page"] = site_metadata["project_page"]
     write_site(data, output, args.web_assets)
     relation = data["architecture"]["relationships"][0]
-    print(f"site={output / 'index.html'}")
+    if site_metadata is None:
+        print(f"site={output / 'index.html'}")
     print(f"review_status={relation['review_status']}")
     print(f"source_continuity={relation['source_continuity']['status']}")
     print(f"implementation_revision={data['implementation']['revision']}")
