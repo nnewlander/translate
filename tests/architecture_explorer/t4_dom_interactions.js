@@ -19,6 +19,8 @@
 
   try {
     assert(floatingNavigation.hidden, "return navigation must stay hidden at the top level");
+    const selectorButton = document.querySelector("#project-selector-button");
+    assert(!selectorButton.getClientRects().length, "standalone root offers a project selector");
     const topCards = Array.from(document.querySelectorAll("#module-grid .module-card"));
     assert(topCards.length === 7, "seven top-level module cards missing");
     const plainModuleExplanations = topCards.map((item) => item.querySelector(".module-plain-explanation")?.textContent || "");
@@ -44,6 +46,7 @@
     assert(title() === "生产调度与控制", "next normal click after outside dismissal was suppressed");
 
     assert(!floatingNavigation.hidden, "floating return navigation did not appear after drilldown");
+    assert(!selectorButton.getClientRects().length, "standalone drilldown offers a project selector");
     assert(getComputedStyle(floatingNavigation).position === "fixed", "return navigation is not viewport-fixed");
     assert(backButton.getAttribute("aria-label") === "返回上一级", "back button accessible hint is inaccurate");
     assert(homeButton.getAttribute("aria-label") === "返回最高层", "home button accessible hint is inaccurate");

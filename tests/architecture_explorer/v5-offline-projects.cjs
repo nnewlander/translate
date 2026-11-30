@@ -16,7 +16,7 @@ async function verifyOfflineProjects({
     }, selector);
     await pressKey("Enter");
   };
-  const clickLabel = async (selector) => {
+  const clickTarget = async (selector) => {
     const { x, y } = await inPage((selector) => {
       const label = document.querySelector(selector);
       label.scrollIntoView({ block: "center" });
@@ -47,6 +47,62 @@ async function verifyOfflineProjects({
     await waitForPaint();
   };
 
+  const checkNavigation = async (root) => {
+    const right = ["#home-button", "#global-view-button", "#project-selector-button"];
+    const positions = (selectors) => inPage((selectors) => selectors.map((selector) => {
+      const button = document.querySelector(selector);
+      if (!button?.getClientRects().length) return null;
+      const { x, y, width, height } = button.getBoundingClientRect();
+      const style = getComputedStyle(button);
+      return { x, y, width, height, color: style.color, radius: style.borderRadius };
+    }), selectors);
+    const selectors = [...right, "#back-button"];
+    const before = await positions(selectors);
+    const [home, eye, selector, back] = before;
+    assert.ok(home && eye && selector, "Home, global view and project selector must be visible together");
+    assert.equal(Boolean(back), !root);
+    assert.equal(home.x, eye.x);
+    assert.equal(eye.x, selector.x);
+    assert.ok(eye.y > home.y + home.height && selector.y > eye.y + eye.height);
+    for (const item of [eye, selector, ...(back ? [back] : [])]) {
+      assert.deepEqual([item.width, item.height, item.color, item.radius],
+        [home.width, home.height, home.color, home.radius]);
+    }
+    if (back) assert.ok(back.x < home.x && back.y === home.y);
+    const content = await inPage(() => {
+      const { left, right } = document.querySelector("main").getBoundingClientRect();
+      return { left, right };
+    });
+    assert.ok(content.right < home.x, "The right column must stay outside View content");
+    if (back) assert.ok(back.x + back.width < content.left);
+    await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+    assert.deepEqual(await positions(selectors), before, "Navigation must stay together while scrolling");
+    const scrolled = await evaluate("scrollY > 0");
+    await evaluate("window.scrollTo(0, 0)");
+    assert.equal(await inPage(() => {
+      const button = document.querySelector("#project-selector-button");
+      return button.tagName === "BUTTON" && button.innerText.trim() === ""
+        && button.getAttribute("aria-label") === "返回项目选择"
+        && Boolean(button.querySelector('svg[aria-hidden="true"]'));
+    }), true);
+    for (const id of right) {
+      assert.equal(await inPage((id) => {
+        const button = document.querySelector(id);
+        const tooltip = button.querySelector('[role="tooltip"]');
+        button.focus({ preventScroll: true });
+        const shown = getComputedStyle(tooltip).visibility === "visible";
+        button.blur();
+        return shown && tooltip.textContent === button.getAttribute("aria-label");
+      }, id), true, `${id} must show its accessible name on keyboard focus`);
+    }
+    await cdp.send("Input.dispatchMouseEvent", {
+      type: "mouseMoved", x: selector.x + selector.width / 2, y: selector.y + selector.height / 2,
+    });
+    assert.equal(await evaluate('getComputedStyle(document.querySelector("#project-selector-button [role=tooltip]")).visibility'), "visible");
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
+    return scrolled;
+  };
+
   const requestedURLs = [];
   cdp.on("Network.requestWillBeSent", ({ request }) => requestedURLs.push(request.url));
   await cdp.send("Network.enable");
@@ -57,7 +113,8 @@ async function verifyOfflineProjects({
   await cdp.send("Page.navigate", { url: pageUrl });
   await readyAt(pageUrl);
   const projects = [];
-  for (const width of [1440, 480]) {
+  const widths = collidingIds ? [1440, 480] : [1440, 960, 480];
+  for (const width of widths) {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, mobile: false, deviceScaleFactor: 1 });
     assert.equal(await evaluate("innerWidth"), width);
     assert.equal(await evaluate("navigator.onLine"), false);
@@ -66,8 +123,12 @@ async function verifyOfflineProjects({
       await activate(`[data-project-id="${project}"]`);
       await readyAt(new URL(`${project}/index.html`, pageUrl).href);
       assert.equal(await isVisible("#load-error"), false);
+      const rootScrolled = !collidingIds && await checkNavigation(true);
+      const selectorTop = () => evaluate('document.querySelector("#project-selector-button").getBoundingClientRect().top');
+      const selectorY = await selectorTop();
       assert.equal(await isVisible("#global-view-button"), true);
       await activate("#global-view-button");
+      assert.equal(await selectorTop(), selectorY, "Selector must stay at the same height when opening the full map");
       assert.equal(await isVisible("#global-view"), true);
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
@@ -133,7 +194,7 @@ async function verifyOfflineProjects({
         await activate("#global-view-button");
         assert.equal(await isVisible("#global-view"), true);
         await capture(`itsdangerous-full-map-${width}.png`);
-        await clickLabel('#global-view [data-relationship-id="serializer-signs-with-signer"] text');
+        await clickTarget('#global-view [data-relationship-id="serializer-signs-with-signer"] text');
         assert.match(await detail(), /Serializer → Signer/);
         assert.match(await detail(), /未审核/);
         assert.match(await detail(), /src\/itsdangerous\/serializer\.py:311[–-]318/);
@@ -141,11 +202,33 @@ async function verifyOfflineProjects({
         await activate("#global-view-back");
         assert.equal(await isVisible('[data-module-id="hmac-algorithm"]'), true);
       }
+      if (!collidingIds) {
+        const localScrolled = await checkNavigation(false);
+        assert.ok(rootScrolled || localScrolled, `${project} fixture must actually scroll at ${width}px`);
+        await capture(`${project}-navigation-${width}.png`);
+        const route = project === "translate"
+          ? ['[data-module-id="production-control"]', '[data-module-id="worker-launch-boundary"]']
+          : ['[data-module-id="serializer"]', '[data-module-id="signer"]'];
+        const breadcrumbCount = () => evaluate('document.querySelectorAll(".breadcrumb .crumb").length');
+        const depth = await breadcrumbCount();
+        await activate("#back-button");
+        await waitForPaint();
+        assert.equal(await breadcrumbCount(), depth - 1);
+        await activate("#home-button");
+        assert.equal(await breadcrumbCount(), 1);
+        for (const node of route) await activate(node);
+      }
       const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
         .map((element) => new URL(element.src || element.href).protocol));
       assert.deepEqual(assets, ["file:", "file:", "file:", "file:"]);
-      await activate("#project-selector-link");
+      await activate("#project-selector-button");
       await readyAt(pageUrl);
+      if (!collidingIds) {
+        await activate(`[data-project-id="${project}"]`);
+        await readyAt(new URL(`${project}/index.html`, pageUrl).href);
+        await clickTarget("#project-selector-button");
+        await readyAt(pageUrl);
+      }
       projects.push({ project, width });
     }
   }

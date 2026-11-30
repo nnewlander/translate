@@ -226,11 +226,12 @@ def test_return_navigation_uses_fixed_edge_icons_and_top_level_visibility() -> N
     assert 'role="tooltip">返回上一级</span>' in navigation_markup
     assert 'role="tooltip">返回最高层</span>' in navigation_markup
     assert "position: fixed" in styles
-    assert "top: 50%" in styles
-    assert ".floating-navigation #back-button { left: 12px; }" in styles
-    assert ".floating-navigation #home-button { right: 12px; }" in styles
+    assert "top: calc(50% - var(--nav-size) / 2)" in styles
+    assert ".floating-navigation #back-button { left: var(--nav-edge); }" in styles
+    assert ".floating-nav-right {" in styles
+    assert "right: var(--nav-edge)" in styles
     assert ".floating-navigation[hidden] { display: none; }" in styles
-    assert "bottomNavigation.hidden = atTop" in app
+    assert "bottomNavigation.hidden = atTop && !project" in app
 
 
 def test_workflow_toggle_uses_warm_led_glow_and_restores_by_class_toggle() -> None:

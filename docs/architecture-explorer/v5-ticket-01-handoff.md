@@ -2,13 +2,27 @@
 
 实施合同为 [Issue #106](https://github.com/nnewlander/translate/issues/106)，父合同为 [Spec #105](https://github.com/nnewlander/translate/issues/105)。固定实施基线是 `dbb1af0ff21541801940ccd6765487e09da64c8c`。分支为 `codex/architecture-explorer-v5-ticket-01`，Worktree 为 `D:/translate/worktrees/architecture-explorer-v5-ticket-01`。
 
-## 产物与体验
+## Owner 体验反馈与增量交付
+
+Owner 已实际体验 `073204682f0470e04bdaa4166f0b0db69238aa68` 的双项目产物，并认可端到端链路的开发方向。本轮以该提交为增量复审基线。复验页面从 `output/architecture-explorer/v5-t1-owner/index.html` 打开。translate 原命令独立生成的页面从 `output/architecture-explorer/v5-translate-owner-direct/index.html` 打开。
+
+- 选择页使用暖白底色和淡植物绿、樱花粉、暖杏色水彩。根 View 和局部 View 共用既有两侧浮动导航。左侧在有上一级时显示返回按钮，右侧从上到下为返回最高级、全局视野和返回项目选择。三个右侧控件共用固定定位的容器和既有圆形按钮样式。选择页入口为文档图标，悬停和键盘焦点显示用途。
+- “返回项目选择”仅在构建提供选择页地址时可用。translate 原直接入口沿用根 View 隐藏返回导航、局部 View 提供两侧旧返回按钮的行为。T1 基础全图保留当前标题、返回当前视图按钮和关系列表。打开全图时，文档按钮保持原位置。
+- 增量 Chrome 验证复用 `v5-offline-projects`，在 1440、960 和 480 CSS px 下走真实产物，覆盖两站根和局部 View、滚动后按钮对齐、悬停提示、键盘焦点、返回上一级和最高级、鼠标与键盘返回选择页，以及原 Evidence 路径。最终提交与生成输入记录见 `output/architecture-explorer/v5-owner-nav-validation/delivery.json`，同目录保留测试日志与截图。根 View 和局部 View 在内容区两侧预留按钮空间，使固定按钮避开计数和图例。新版 Owner 产品复验待完成。
+- 本轮以 `git diff --no-ext-diff 073204682f0470e04bdaa4166f0b0db69238aa68...HEAD` 和 `git log --oneline 073204682f0470e04bdaa4166f0b0db69238aa68..HEAD` 提供独立增量复审范围。聚焦验证覆盖 `test_v5_projects.py`、`test_t4_navigation.py`、`test_top_level_explorer.py`、`test_recursive_views.py`、`test_v4_checkpoint_release_content.py`。本轮全套回归未重跑。
+
+### 后续 Owner 验收要求
+
+- **T2** 严格继承 [#105 已验收的「临近花园」原型](https://github.com/nnewlander/translate/issues/105)。正式图面采用该原型的布局和关系呈现。移除 T1 的基础网格与「查看全图关系列表」，保留从关系线、线内文字及共享主干准确打开 Evidence 的能力。
+- **T3** 完整继承已验收的沉浸式全局视野。全局图仅保留统一的左右圆形导航按钮，移除可见标题栏、面包屑、「返回当前视图」及「返回项目选择」文字按钮。完整实现已确认的缩放、拖拽、下钻和返回恢复行为。
+
+## 初版产物与体验
 
 - 首次联调在 `output/architecture-explorer/v5-t1-preview/index.html`。当时 Git HEAD 为固定基线，renderer 和构建器来自 T1 工作区。生产者使用原 translate reviewed relationship 构建，以及 ItsDangerous 2.2.0 固定快照。当时的 Chrome 记录存为同目录的 `offline-browser.json`，覆盖 1440 和 480 CSS px、真实局部 View、全图、Evidence 及返回选择页，记录的 HTTP(S) 请求数为零。
-- 当前交付从 `output/architecture-explorer/v5-t1-final/index.html` 打开，两个项目各有一个站点子目录、自己的 `explorer-data.json` 和等字节的共享浏览器文件。最终构建输入、Chrome 记录、截图和官方验证日志保存在 `output/architecture-explorer/v5-validation/`。
+- 初版交付从 `output/architecture-explorer/v5-t1-final/index.html` 打开，两个项目各有一个站点子目录、自己的 `explorer-data.json` 和等字节的共享浏览器文件。最终构建输入、Chrome 记录、截图和官方验证日志保存在 `output/architecture-explorer/v5-validation/`。
 - translate 原直接入口保存在 `output/architecture-explorer/v5-translate-direct/index.html`。原构建命令成功，正式 Supervisor → Worker 关系为 `APPROVED/current`、`exact-match`，批准范围为 `current-source-snapshot`，含 13 条生产 Evidence。T1 组合产物保留七个顶层模块、63 个 Node、66 条 Relationship、31 个 View 和既有 Source Trail。
 - ItsDangerous 的 3 个 Node、2 条关系、3 个 View 和 5 个 Evidence 均来自提交 `096c8d42545d3b68ea21a4f890fb2b2d8979c0bd`。随附两份原始源码文件及 BSD-3-Clause 许可证。正式 CLI 将项目 ID、名称、版本和 Git blob 清单与受信项目清单逐项匹配，随后按原始字节核验 blob 并切出行范围。Candidate 详情显示未审核状态，Source Fact 显示固定提交、仓库相对路径、行范围和源码片段。
-- Owner 体验反馈待记录。可从 ItsDangerous 的 Serializer 进入 Signer，再打开 HMACAlgorithm 的源码依据。从任一 View 打开眼睛按钮，再选关系和返回项目选择。translate 可从「生产调度与控制」进入 Worker 启动边界，打开全图中的正式关系并核对批准范围。
+- 初版体验路线可从 ItsDangerous 的 Serializer 进入 Signer，再打开 HMACAlgorithm 的源码依据。从任一 View 打开眼睛按钮，再选关系和返回项目选择。translate 可从「生产调度与控制」进入 Worker 启动边界，打开全图中的正式关系并核对批准范围。
 
 ## 公共入口
 

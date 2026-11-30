@@ -1505,7 +1505,8 @@
       if (index) breadcrumb.append(text("span", "›", "crumb-separator"));
       breadcrumb.append(text("span", viewById[frame.viewId].display_name, index === state.navigationPath.length - 1 ? "crumb current" : "crumb"));
     });
-    bottomNavigation.hidden = atTop;
+    bottomNavigation.hidden = atTop && !project;
+    backButton.hidden = atTop;
     const title = viewTitle(view);
     heroTitle.textContent = title;
     heroSubtitle.hidden = atTop || title === view.display_name;
@@ -1842,6 +1843,7 @@
       main.classList.remove("show-global-view");
       toggle.focus();
     };
+    toggle.hidden = false;
     toggle.addEventListener("click", open);
     back.addEventListener("click", close);
     window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW = Object.freeze({
@@ -1872,15 +1874,13 @@
   });
 
   if (project) {
+    document.querySelector("main").classList.add("has-project-navigation");
     document.querySelector(".hero .eyebrow").textContent = `${project.name} · Architecture Explorer`;
     document.title = `${project.name} · Architecture Explorer`;
-    const actions = document.querySelector("#project-actions");
-    actions.hidden = false;
     if (projectPage.selector_href) {
-      const selector = text("a", "返回项目选择");
-      selector.id = "project-selector-link";
-      selector.href = projectPage.selector_href;
-      actions.prepend(selector);
+      const selector = document.querySelector("#project-selector-button");
+      selector.hidden = false;
+      selector.addEventListener("click", () => window.location.assign(projectPage.selector_href));
     }
     workflowToggle.hidden = !presentation.workflow;
     if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
