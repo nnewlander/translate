@@ -8,7 +8,9 @@ from pathlib import Path, PurePosixPath
 import re
 import sys
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, ValidationError
 
 from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
 from .generator import ExplorerInputError, validate_cli_output_path, write_site
@@ -21,6 +23,54 @@ def _document(path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ExplorerInputError(f"{path.name} must contain a JSON object")
     return data
+
+
+_Coordinate = Annotated[float, Field(ge=0)]
+_Point = tuple[_Coordinate, _Coordinate]
+_Polyline = Annotated[list[_Point], Field(min_length=2)]
+
+
+class _GardenGeometry(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
+
+
+class _GardenZone(_GardenGeometry):
+    x: _Coordinate
+    y: _Coordinate
+    width: PositiveFloat
+    height: PositiveFloat
+    tint: Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+class _GardenRoute(_GardenGeometry):
+    points: _Polyline
+    label: _Point
+    wrap: PositiveInt | None = None
+    font_size: PositiveInt | None = None
+
+
+class _GardenTrunk(_GardenGeometry):
+    points: _Polyline
+    relationships: Annotated[list[str], Field(min_length=2)]
+
+
+class _GardenLayout(_GardenGeometry):
+    size: tuple[PositiveFloat, PositiveFloat] | None = None
+    zones: list[_GardenZone] = Field(default_factory=list)
+    nodes: list[tuple[str, _Point]] = Field(default_factory=list)
+    routes: list[tuple[str, _GardenRoute]] = Field(default_factory=list)
+    trunks: list[_GardenTrunk] = Field(default_factory=list)
+
+
+def _garden_layout(directory: Path) -> dict[str, Any]:
+    path = directory / "garden.json"
+    if not path.is_file():
+        return {}
+    try:
+        layout = _GardenLayout.model_validate_json(path.read_text(encoding="utf-8"), strict=True)
+    except ValidationError as error:
+        raise ExplorerInputError(f"{path.name}: {error}") from error
+    return layout.model_dump(mode="json", exclude_unset=True, exclude_none=True)
 
 
 ITS_DANGEROUS = Path(__file__).resolve().parents[3] / "architecture-explorer/projects/itsdangerous"
@@ -140,6 +190,7 @@ def build_candidate_site(
         "project_page": {
             "candidate_only": True,
             "presentation": {},
+            "garden_layout": _garden_layout(directory),
             **({"selector_href": "../index.html"} if selector else {}),
         },
         "snapshot": {"revision": project["revision"]},
@@ -202,6 +253,7 @@ def build_bundle(
                 "project_page": {
                     "selector_href": "../index.html",
                     "presentation": translate["presentation"],
+                    "garden_layout": _garden_layout(manifest_path.parent / "translate"),
                 },
             },
         ) != 0:

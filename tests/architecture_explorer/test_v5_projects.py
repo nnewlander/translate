@@ -171,8 +171,21 @@ def test_both_real_sites_open_global_evidence_offline(tmp_path):
         ("translate", 1440), ("itsdangerous", 1440),
         ("translate", 960), ("itsdangerous", 960),
         ("translate", 480), ("itsdangerous", 480),
+        ("translate", 428), ("itsdangerous", 428),
     ]
 
+
+def test_malformed_garden_layout_fails_before_publishing_a_candidate_site(tmp_path):
+    project = tmp_path / "project"
+    shutil.copytree(PROJECT, project)
+    (project / "garden.json").write_text('{"nodes": [["serializer", [158]]]}', encoding="utf-8")
+    output = Path("output/invalid-garden")
+
+    result = run_candidate_cli(tmp_path, project, output)
+
+    assert result.returncode == 1, result.stderr
+    assert "garden.json" in result.stderr
+    assert not (tmp_path / output).exists()
 
 
 @pytest.mark.parametrize(("filename", "mutate", "reason"), [
