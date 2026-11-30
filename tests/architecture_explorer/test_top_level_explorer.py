@@ -206,10 +206,10 @@ def test_generated_site_has_only_local_assets_and_no_runtime_fetch(
                 assets.append(target)
 
     PageResources().feed((site / "index.html").read_text(encoding="utf-8"))
-    assert assets == ["styles.css", "explorer-data.js", "t4-state.js", "app.js"]
+    assert assets == ["project-ink.css", "styles.css", "explorer-data.js", "t4-state.js", "app.js"]
     assert all((site / asset).is_file() for asset in assets)
 
-    for name in ("app.js", "t4-state.js", "styles.css"):
+    for name in ("app.js", "t4-state.js", "project-ink.css", "styles.css"):
         runtime = (site / name).read_text(encoding="utf-8")
         urls = re.findall(r"https?://[^\s\"'`<>]+", runtime, re.IGNORECASE)
         assert all(name == "app.js" and url == "https://github.com/" for url in urls)
@@ -218,7 +218,7 @@ def test_generated_site_has_only_local_assets_and_no_runtime_fetch(
             r"\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts)\b",
             runtime,
         )
-        if name == "styles.css":
+        if name.endswith(".css"):
             assert not re.search(r"\burl\s*\(", runtime, re.IGNORECASE)
 
     data_script = (site / "explorer-data.js").read_text(encoding="utf-8")

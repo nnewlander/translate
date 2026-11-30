@@ -985,7 +985,7 @@ h2 {
   place-items: center;
   height: 100%;
   padding: 5px 9px;
-  color: #356e28;
+  color: var(--project-title-ink);
   font-size: 22px;
   font-weight: 650;
   line-height: 1.22;
@@ -995,9 +995,9 @@ h2 {
 .global-root-node rect { fill: #f1f7e9; stroke-width: 2; }
 .global-root-node .global-node-name { font-weight: 750; }
 .global-node:hover rect, .global-node:focus-visible rect { fill: #fff0f5; stroke: #bd7f97; }
-.global-edge { --wire: #796125; --label-ink: #926019; --dash: 3 6; }
-.global-edge.decomposition { --wire: #578049; --label-ink: #3b7029; --dash: 10 5; }
-.global-edge.collaboration { --wire: #965772; --label-ink: #a03963; }
+.global-edge { --wire: #796125; --dash: 3 6; }
+.global-edge.decomposition { --wire: #578049; --dash: 10 5; }
+.global-edge.collaboration { --wire: #965772; }
 .global-wire {
   fill: none;
   stroke: var(--wire);
@@ -1020,13 +1020,12 @@ h2 {
 .global-relation-label {
   text-anchor: middle;
   dominant-baseline: central;
-  fill: var(--label-ink);
+  fill: var(--project-title-ink);
   font-weight: 650;
   pointer-events: none;
 }
 .global-edge:is(:hover, :focus-visible, .global-wire-hover) .global-wire { stroke-width: 4.5; }
 .global-edge:is(:hover, :focus-visible, .global-wire-hover) .global-relation-label {
-  fill: #2d1e23;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1037,7 +1036,7 @@ h2 {
   border: 1px solid #bed0b6;
   border-radius: 16px;
   background: #fffefd;
-  color: #2f4630;
+  color: var(--project-title-ink);
 }
 #global-trunk-chooser::backdrop { background: #27322366; }
 #global-trunk-chooser h2 { margin: 0; font-size: 1.1rem; }
@@ -1054,5 +1053,5 @@ h2 {
 }
 #global-trunk-chooser button:is(:hover, :focus-visible) { background: #fff0f5; border-color: #bd7f97; }
 #global-trunk-chooser li button { width: 100%; }
-.global-trunk-direction { display: block; margin-top: 3px; color: #52694c; font-size: .8em; }
+.global-trunk-direction { display: block; margin-top: 3px; font-size: .8em; }
 .candidate-evidence-revision { overflow-wrap: anywhere; }

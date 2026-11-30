@@ -117,6 +117,8 @@ async function verifyOfflineProjects({
   });
   await cdp.send("Page.navigate", { url: pageUrl });
   await readyAt(pageUrl);
+  const selectorInk = await inPage(() => getComputedStyle(document.querySelector("h1")).color);
+  assert.equal(selectorInk, "rgb(40, 51, 38)");
   const projects = [];
   const widths = collidingIds ? [1440, 480] : [1440, 960, 480, 428];
   for (const width of widths) {
@@ -152,6 +154,15 @@ async function verifyOfflineProjects({
         assert.deepEqual(graph.nodes, graph.expectedNodes);
         assert.deepEqual(graph.relationships, graph.expectedRelationships);
         assert.equal(graph.hasIndex, false);
+        const graphInk = await inPage(() => {
+          const canvas = document.querySelector("#global-view-canvas");
+          return [...new Set([
+            ...[...canvas.querySelectorAll(".global-node-name")].map((node) => getComputedStyle(node).color),
+            ...[...canvas.querySelectorAll(".global-relation-label, .global-relation-label tspan")]
+              .map((label) => getComputedStyle(label).fill),
+          ])];
+        });
+        assert.deepEqual(graphInk, [selectorInk]);
         const surface = await inPage(() => {
           const canvasStyle = getComputedStyle(document.querySelector("#global-view-canvas"));
           return {
@@ -345,7 +356,7 @@ async function verifyOfflineProjects({
       }
       const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
         .map((element) => new URL(element.src || element.href).protocol));
-      assert.deepEqual(assets, ["file:", "file:", "file:", "file:"]);
+      assert.deepEqual(assets, ["file:", "file:", "file:", "file:", "file:"]);
       await activate("#project-selector-button");
       await readyAt(pageUrl);
       if (!collidingIds) {
