@@ -117,13 +117,14 @@ async function verifyOfflineProjects({
     await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
     const originScroll = await evaluate("scrollY");
     if (translate && !collidingIds) {
-      await inPage(() => document.querySelector("#module-grid .module-card").focus({ preventScroll: true }));
+      const originNode = "#module-grid > .module-card:first-child";
+      await inPage((selector) => document.querySelector(selector).focus({ preventScroll: true }), originNode);
       await pressKey("ContextMenu");
       assert.equal(await isVisible("#module-context-menu"), true);
       await evaluate("window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW.open()");
       assert.equal(await isVisible("#module-context-menu"), false, "Opening the map clears the local context menu");
       await evaluate("window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW.close()");
-      assert.equal(await focused("#global-view-button"), true, "Public close restores a visible focus target");
+      assert.equal(await focused(originNode), true, "Public close restores the Node that opened the local menu");
       assert.equal(await evaluate("scrollY"), originScroll);
     }
     await activate("#global-view-button");
