@@ -2022,7 +2022,7 @@
     const restoreLocalOrigin = (frame) => {
       const { x, y, opener, nodeId } = visitState.get(frame);
       const originNode = nodeId && grid.querySelector(`[data-module-id="${CSS.escape(nodeId)}"]`);
-      const focusTarget = opener?.isConnected && opener !== document.body ? opener : originNode || toggle;
+      const focusTarget = opener?.getClientRects().length && opener !== document.body ? opener : originNode || toggle;
       focusTarget.focus({ preventScroll: true });
       window.scrollTo(x, y);
     };
