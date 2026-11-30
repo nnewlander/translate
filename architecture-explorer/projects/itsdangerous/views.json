@@ -1,0 +1,82 @@
+{
+  "project_id": "itsdangerous",
+  "revision": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+  "schema": "architecture-explorer.view-definitions.v1",
+  "views": [
+    {
+      "id": "overview",
+      "display_name": "ItsDangerous 架构概览",
+      "perspective": "responsibility",
+      "coverage_note": "固定发布快照支持的候选解释。",
+      "appearances": [
+        {
+          "node_id": "serializer"
+        },
+        {
+          "node_id": "signer"
+        }
+      ],
+      "relationship_ids": [
+        "serializer-signs-with-signer"
+      ]
+    },
+    {
+      "id": "serializer-internals",
+      "display_name": "序列化与签名",
+      "perspective": "responsibility",
+      "coverage_note": "固定发布快照支持的候选解释。",
+      "appearances": [
+        {
+          "node_id": "serializer"
+        },
+        {
+          "node_id": "signer"
+        }
+      ],
+      "relationship_ids": [
+        "serializer-signs-with-signer"
+      ],
+      "scope_node_id": "serializer"
+    },
+    {
+      "id": "signer-internals",
+      "display_name": "签名算法",
+      "perspective": "responsibility",
+      "coverage_note": "固定发布快照支持的候选解释。",
+      "appearances": [
+        {
+          "node_id": "signer"
+        },
+        {
+          "node_id": "hmac-algorithm"
+        }
+      ],
+      "relationship_ids": [
+        "signer-delegates-to-hmac"
+      ],
+      "scope_node_id": "signer"
+    }
+  ],
+  "entry_actions": [
+    {
+      "view_id": "overview",
+      "node_id": "serializer",
+      "primary_action": {
+        "kind": "open-view",
+        "target_view_id": "serializer-internals",
+        "transition_kind": "decomposition",
+        "destination_label": "序列化与签名"
+      }
+    },
+    {
+      "view_id": "serializer-internals",
+      "node_id": "signer",
+      "primary_action": {
+        "kind": "open-view",
+        "target_view_id": "signer-internals",
+        "transition_kind": "decomposition",
+        "destination_label": "签名算法"
+      }
+    }
+  ]
+}

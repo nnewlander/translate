@@ -45,6 +45,7 @@ function connect(webSocketDebuggerUrl) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(webSocketDebuggerUrl);
     const pending = new Map();
+    const listeners = new Map();
     let nextId = 1;
     socket.addEventListener("open", () => {
       resolve({
@@ -54,12 +55,17 @@ function connect(webSocketDebuggerUrl) {
           socket.send(JSON.stringify({ id, method, params }));
           return new Promise((resolveCommand, rejectCommand) => pending.set(id, { resolveCommand, rejectCommand }));
         },
+        on(method, listener) { listeners.set(method, listener); },
         close() { socket.close(); },
       });
     });
     socket.addEventListener("message", (event) => {
       const message = JSON.parse(event.data);
-      if (!message.id || !pending.has(message.id)) return;
+      if (!message.id) {
+        listeners.get(message.method)?.(message.params);
+        return;
+      }
+      if (!pending.has(message.id)) return;
       const { resolveCommand, rejectCommand } = pending.get(message.id);
       pending.delete(message.id);
       if (message.error) rejectCommand(new Error(`${message.error.code}: ${message.error.message}`));
@@ -111,6 +117,15 @@ async function main() {
   };
 
   try {
+    if (scenario === "v5-offline-projects" || scenario === "v5-colliding-project-ids") {
+      const { verifyOfflineProjects } = require("./v5-offline-projects.cjs");
+      await verifyOfflineProjects({
+        cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl,
+        collidingIds: scenario === "v5-colliding-project-ids",
+      });
+      cdp.close();
+      return;
+    }
     for (let attempt = 0; attempt < 100; attempt += 1) {
       if (await evaluate("document.readyState === 'complete' && document.querySelectorAll('#module-grid .module-card').length === 7")) break;
       await delay(50);

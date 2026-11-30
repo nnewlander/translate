@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>选择项目 · Architecture Explorer</title>
+  <style>
+    :root { color-scheme: light; font-family: "Microsoft YaHei", system-ui, sans-serif; color: #283326; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; align-items: center; padding: clamp(24px, 7vw, 100px);
+      background:
+        radial-gradient(ellipse at 8% 4%, #dce6bd 0%, transparent 46%),
+        radial-gradient(ellipse at 80% 14%, #f6dfe6 0%, transparent 38%),
+        radial-gradient(ellipse at 99% 87%, #e7e9be 0%, transparent 50%),
+        radial-gradient(ellipse at 15% 92%, #f4e0c8 0%, transparent 42%), #fffaf1;
+    }
+    body::before, body::after {
+      content: ""; position: fixed; width: clamp(120px, 28vw, 400px); aspect-ratio: 1;
+      pointer-events: none; opacity: .62; filter: blur(4px);
+      background:
+        radial-gradient(ellipse at 50% 50%, #e5c379 0 6%, transparent 9%),
+        radial-gradient(ellipse at 49% 36%, #e9a9ba 0 11%, transparent 18%),
+        radial-gradient(ellipse at 64% 47%, #edb4c5 0 11%, transparent 18%),
+        radial-gradient(ellipse at 57% 61%, #ebadc5 0 12%, transparent 18%),
+        radial-gradient(ellipse at 36% 56%, #f3c8ce 0 11%, transparent 18%),
+        radial-gradient(ellipse at 39% 40%, #efb8ca 0 11%, transparent 18%),
+        radial-gradient(ellipse at 69% 68%, #c6cf9c 0 6%, transparent 13%);
+    }
+    body::before { top: -5vw; right: -4vw; transform: rotate(18deg); }
+    body::after { left: -8vw; bottom: -7vw; transform: rotate(-40deg); }
+    main { position: relative; width: min(100%, 960px); margin: auto; }
+    header { margin-bottom: clamp(24px, 5vw, 56px); }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(2.4rem, 7vw, 5rem); line-height: 1.12; font-weight: 650; letter-spacing: -.04em; }
+    header p { margin-top: 16px; font-size: 1.1rem; }
+    .projects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .project-card {
+      color: inherit; text-decoration: none; display: grid; gap: 14px; padding: clamp(24px, 4vw, 42px);
+      background: #fffdf4d9; border: 2px solid #92983f; border-radius: 26px 32px 23px 30px;
+      box-shadow: 0 12px 36px #5d543c16; min-height: 190px;
+    }
+    .project-card:nth-child(2) { border-color: #bb7a8d; background: #fff8f5df; }
+    .project-card:hover, .project-card:focus-visible { outline: 3px solid #72505a; outline-offset: 4px; }
+    .project-card h2 { font-size: clamp(1.35rem, 3.5vw, 2rem); }
+    .project-card p { color: #41493b; line-height: 1.65; }
+    .project-card span { justify-self: end; align-self: end; font-size: 1.4rem; }
+    @media (max-width: 620px) { .projects { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>Architecture Explorer</h1><p>选择要离线浏览的项目</p></header>
+    <nav class="projects" aria-label="选择项目">{{projects}}</nav>
+  </main>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "project_id": "itsdangerous",
+  "revision": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+  "schema": "architecture-explorer.candidate-fragment.v2",
+  "nodes": [
+    {
+      "id": "serializer",
+      "name": "Serializer",
+      "node_type": "component",
+      "professional_description": "将对象编码为载荷，再通过配置的签名器生成签名值。",
+      "plain_explanation": "从对象得到已签名的载荷。",
+      "evidence_ids": [
+        "serializer-dumps"
+      ],
+      "review_status": "candidate"
+    },
+    {
+      "id": "signer",
+      "name": "Signer",
+      "node_type": "component",
+      "professional_description": "派生密钥，并委托配置的算法计算签名。",
+      "plain_explanation": "准备参与签名的值和派生密钥。",
+      "evidence_ids": [
+        "signer-signature"
+      ],
+      "review_status": "candidate"
+    },
+    {
+      "id": "hmac-algorithm",
+      "name": "HMACAlgorithm",
+      "node_type": "component",
+      "professional_description": "使用给定的密钥、字节和摘要算法计算 HMAC。",
+      "plain_explanation": "按照配置的摘要方法计算消息认证码。",
+      "evidence_ids": [
+        "hmac-signature"
+      ],
+      "review_status": "candidate"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "serializer-signs-with-signer",
+      "name": "Serializer 委托签名",
+      "source_node_id": "serializer",
+      "target_node_id": "signer",
+      "semantic_family": "candidate-collaboration",
+      "professional_description": "Serializer.dumps 将编码后的载荷传给 make_signer 返回对象的 sign 方法。",
+      "plain_explanation": "序列化器通过签名器处理载荷，具体签名器可配置。",
+      "evidence_ids": [
+        "serializer-dumps",
+        "serializer-make-signer"
+      ],
+      "review_status": "candidate"
+    },
+    {
+      "id": "signer-delegates-to-hmac",
+      "name": "Signer 委托签名算法",
+      "source_node_id": "signer",
+      "target_node_id": "hmac-algorithm",
+      "semantic_family": "candidate-collaboration",
+      "professional_description": "Signer.get_signature 调用配置的算法，构造器在未提供算法时选用 HMACAlgorithm。",
+      "plain_explanation": "默认用 HMAC 计算签名，也允许调用方选择其他算法。",
+      "evidence_ids": [
+        "signer-signature",
+        "signer-default-algorithm"
+      ],
+      "review_status": "candidate"
+    }
+  ]
+}

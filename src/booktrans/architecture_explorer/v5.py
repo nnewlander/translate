@@ -1,0 +1,249 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+from html import escape
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from tempfile import TemporaryDirectory
+from typing import Any
+
+from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
+from .generator import ExplorerInputError, validate_cli_output_path, write_site
+from .review_cli import main as build_reviewed_site
+from .view_definitions import apply_view_definitions
+
+
+def _document(path: Path) -> dict[str, Any]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ExplorerInputError(f"{path.name} must contain a JSON object")
+    return data
+
+
+ITS_DANGEROUS = Path(__file__).resolve().parents[3] / "architecture-explorer/projects/itsdangerous"
+
+
+_REVIEW_FIELDS = frozenset({
+    "review", "review_detail", "review_decision", "review_projection",
+    "node_review_projection", "approved_scope",
+})
+
+
+def _check_candidate_scope(value: Any, project: dict[str, Any], location: str) -> None:
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _check_candidate_scope(item, project, f"{location}[{index}]")
+    if not isinstance(value, dict):
+        return
+    if "project_id" in value and value["project_id"] != project["id"]:
+        raise ExplorerInputError(f"{location}: project ownership mismatch (expected {project['id']})")
+    if "revision" in value and value["revision"] != project["revision"]:
+        raise ExplorerInputError(f"{location}: source snapshot mismatch (expected {project['revision']})")
+    review_fields = _REVIEW_FIELDS.intersection(value)
+    if review_fields:
+        raise ExplorerInputError(f"{location}: self-reported review field {min(review_fields)}")
+    if "review_status" in value and value["review_status"] != "candidate":
+        raise ExplorerInputError(f"{location}: self-reported review status; objects must remain candidate")
+    for field, item in value.items():
+        _check_candidate_scope(item, project, f"{location}.{field}")
+
+
+def _scoped_document(directory: Path, name: str, project: dict[str, Any]) -> dict[str, Any]:
+    data = _document(directory / name)
+    if data.get("project_id") != project["id"]:
+        raise ExplorerInputError(f"{name}: project ownership mismatch (expected {project['id']})")
+    if data.get("revision") != project["revision"]:
+        raise ExplorerInputError(f"{name}: source snapshot mismatch (expected {project['revision']})")
+    _check_candidate_scope(data, project, name)
+    return data
+
+
+def _source_facts(directory: Path, project: dict[str, Any], evidence: dict[str, Any]) -> dict[str, Any]:
+    files: dict[str, tuple[list[str], dict[str, Any]]] = {}
+    snapshot = (directory / "snapshot").resolve()
+    if not snapshot.is_relative_to(directory.resolve()):
+        raise ExplorerInputError("Source snapshot must stay inside its project directory")
+    for path, expected_blob in project["source_files"].items():
+        relative = PurePosixPath(path)
+        if (
+            relative.is_absolute() or ".." in relative.parts or relative.as_posix() != path
+            or "\\" in path or ":" in path
+        ):
+            raise ExplorerInputError(f"Invalid repository-relative Evidence path: {path}")
+        file = (snapshot / path).resolve()
+        if not file.is_relative_to(snapshot):
+            raise ExplorerInputError(f"Evidence path escapes its project snapshot: {path}")
+        raw = file.read_bytes()
+        actual_blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+        if actual_blob != expected_blob:
+            raise ExplorerInputError(f"Source snapshot blob mismatch: {path}")
+        files[path] = (
+            raw.decode("utf-8").splitlines(),
+            {"path": path, "direct_imports": [], "entries": []},
+        )
+    for item in evidence["records"]:
+        identity = item["id"]
+        path = item["path"]
+        if path not in files:
+            raise ExplorerInputError(f"Evidence {identity} has no source in this project snapshot: {path}")
+        lines, module = files[path]
+        start, end = item["line_start"], item["line_end"]
+        if type(start) is not int or type(end) is not int or not 1 <= start <= end <= len(lines):
+            raise ExplorerInputError(f"Evidence {identity} has an invalid source line range: {path}")
+        module["entries"].append({
+            "kind": "source_excerpt",
+            "evidence": {
+                "evidence_id": identity,
+                "evidence_kind": "source_excerpt",
+                "path": path,
+                "symbol": item["symbol"],
+                "current_location": {"line_start": start, "line_end": end},
+                "snippet": "\n".join(lines[start - 1:end]),
+                "project_id": project["id"],
+                "revision": project["revision"],
+            },
+        })
+    return {
+        "source_snapshot": {"revision": project["revision"]},
+        "modules": [module for _, module in files.values()],
+        "powershell_scripts": [],
+        "python_definition_index": {"files": []},
+        "python_call_facts": {"files": []},
+    }
+
+
+def build_candidate_site(
+    directory: Path, output: Path, web_assets: Path,
+    *, trusted_project: dict[str, Any], selector: bool = False,
+) -> None:
+    """Build one candidate-only project with Evidence bound to its source snapshot."""
+    project = _document(directory / "project.json")
+    for field in ("id", "name", "revision", "root_view_id"):
+        if not isinstance(project.get(field), str) or not project[field].strip():
+            raise ExplorerInputError(f"Project needs a non-empty {field}")
+    if any(project[field] != trusted_project[field] for field in ("id", "name")):
+        raise ExplorerInputError(f"Project ownership mismatch (expected {trusted_project['id']})")
+    if any(project.get(field) != trusted_project[field] for field in ("revision", "source_files")):
+        raise ExplorerInputError(f"{project['id']}: pinned source snapshot mismatch")
+    if not re.fullmatch(r"[0-9a-f]{40}", project["revision"]):
+        raise ExplorerInputError("Project source snapshot requires a full commit SHA")
+    fragment = _scoped_document(directory, "candidate.json", project)
+    views = _scoped_document(directory, "views.json", project)
+    evidence = _scoped_document(directory, "evidence.json", project)
+    if fragment.get("schema") != RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA or "scope_node_id" in fragment:
+        raise ExplorerInputError("Candidate project requires a root Candidate Fragment")
+    data = {
+        "project": {"id": project["id"], "name": project["name"]},
+        "project_page": {
+            "candidate_only": True,
+            "presentation": {},
+            **({"selector_href": "../index.html"} if selector else {}),
+        },
+        "snapshot": {"revision": project["revision"]},
+        "architecture": {"modules": [], "relationships": []},
+        "navigation": {
+            "root": {"id": project["root_view_id"], "name": project["name"], "explicit": True},
+            "drilldowns": [],
+        },
+        "source_facts": _source_facts(directory, project, evidence),
+    }
+    data = apply_candidate_fragments(data, [fragment], allow_root_fragment=True)
+    data = apply_view_definitions(data, views)
+    if output.exists() or output.is_symlink():
+        raise ExplorerInputError(f"Candidate site requires a fresh output directory: {output}")
+    write_site(data, output, web_assets)
+
+
+def build_bundle(
+    repository: Path, manifest_path: Path, candidate_project: Path, output: Path, web_assets: Path,
+    *, translate_build_args: list[str], trusted_project: dict[str, Any],
+) -> None:
+    """Generate each project through its authoritative build entry point."""
+    entries = _document(manifest_path)["projects"]
+    by_id = {entry["id"]: entry for entry in entries}
+    if len(entries) != 2 or set(by_id) != {"translate", "itsdangerous"}:
+        raise ExplorerInputError("Project selector needs exactly translate and itsdangerous")
+    for field in ("id", "name"):
+        if trusted_project.get(field) != by_id["itsdangerous"][field]:
+            raise ExplorerInputError(f"itsdangerous selector project {field} mismatch")
+    repository = repository.resolve()
+    output = validate_cli_output_path(
+        repository, output, directory=True, inputs=(manifest_path, candidate_project, web_assets),
+    )
+    if output.exists() or output.is_symlink():
+        raise ExplorerInputError(f"Bundle requires a fresh output directory: {output}")
+
+    cards = "\n".join(
+        f'<a class="project-card" href="{entry["id"]}/index.html" data-project-id="{entry["id"]}">'
+        f'<h2>{escape(entry["name"])}</h2><p>{escape(entry["description"])}</p>'
+        '<span aria-hidden="true">→</span></a>'
+        for entry in entries
+    )
+    template = (manifest_path.parent / "project-selector.html").read_text(encoding="utf-8")
+    translate = by_id["translate"]
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".v5-", dir=output.parent) as temporary:
+        staged = Path(temporary) / "site"
+        build_candidate_site(
+            candidate_project, staged / "itsdangerous", web_assets,
+            trusted_project=trusted_project, selector=True,
+        )
+        if build_reviewed_site(
+            [
+                "build", *translate_build_args, "--repository", str(repository),
+                "--web-assets", str(web_assets),
+                "--output-directory", str((staged / "translate").relative_to(repository)),
+            ],
+            site_metadata={
+                "project": {field: translate[field] for field in ("id", "name")},
+                "project_page": {
+                    "selector_href": "../index.html",
+                    "presentation": translate["presentation"],
+                },
+            },
+        ) != 0:
+            raise ExplorerInputError("Original translate reviewed relationship build failed")
+        (staged / "index.html").write_text(template.replace("{{projects}}", cards), encoding="utf-8")
+        staged.rename(output)
+    print(f"site={output / 'index.html'}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Build Architecture Explorer V5 offline sites")
+    subcommands = parser.add_subparsers(dest="command", required=True)
+    candidate = subcommands.add_parser("build-candidate")
+    candidate.add_argument("--project-directory", type=Path, required=True)
+    candidate.add_argument("--output-directory", type=Path, required=True)
+    candidate.add_argument("--web-assets", type=Path, default=Path("architecture-explorer/web"))
+    bundle = subcommands.add_parser("bundle")
+    bundle.add_argument("--repository", type=Path, default=Path.cwd())
+    bundle.add_argument("--output-directory", type=Path, required=True)
+    bundle.add_argument("--manifest", type=Path, default=Path("architecture-explorer/projects/selector.json"))
+    bundle.add_argument("--candidate-project", type=Path, default=ITS_DANGEROUS)
+    bundle.add_argument("--web-assets", type=Path, default=Path("architecture-explorer/web"))
+    bundle.add_argument("--translate-build-args", nargs=argparse.REMAINDER, required=True,
+                        help="original reviewed build options after this flag")
+    args = parser.parse_args()
+    try:
+        trusted_project = _document(ITS_DANGEROUS / "project.json")
+        if args.command == "build-candidate":
+            build_candidate_site(
+                args.project_directory, args.output_directory, args.web_assets,
+                trusted_project=trusted_project,
+            )
+        else:
+            build_bundle(
+                args.repository, args.manifest, args.candidate_project, args.output_directory, args.web_assets,
+                translate_build_args=args.translate_build_args, trusted_project=trusted_project,
+            )
+    except (ExplorerInputError, OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"Architecture Explorer V5: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

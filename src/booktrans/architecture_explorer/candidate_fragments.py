@@ -83,13 +83,17 @@ def _apply_recursive_candidate_fragments(
     known_evidence_ids: set[str],
     global_node_ids: set[object],
     global_relationship_ids: set[object],
+    *,
+    allow_root_fragment: bool,
 ) -> list[dict[str, Any]]:
     validated_fragments: list[dict[str, Any]] = []
     all_relationships: list[dict[str, Any]] = []
-    scope_ids: set[str] = set()
+    scope_ids: set[str | None] = set()
     for fragment in fragments:
-        scope_node_id = _text(fragment.get("scope_node_id"), "scope node id")
-        if scope_node_id not in global_node_ids:
+        scope_node_id = None
+        if not allow_root_fragment or "scope_node_id" in fragment:
+            scope_node_id = _text(fragment.get("scope_node_id"), "scope node id")
+        if scope_node_id is not None and scope_node_id not in global_node_ids:
             raise ExplorerInputError(
                 f"Recursive candidate fragment references unknown scope Node: {scope_node_id}"
             )
@@ -229,7 +233,10 @@ def _apply_recursive_candidate_fragments(
 
 
 def apply_candidate_fragments(
-    explorer: dict[str, Any], fragments: list[dict[str, Any]]
+    explorer: dict[str, Any],
+    fragments: list[dict[str, Any]],
+    *,
+    allow_root_fragment: bool = False,
 ) -> dict[str, Any]:
     """Attach evidence-backed, explicitly unreviewed candidate drilldowns."""
 
@@ -442,6 +449,7 @@ def apply_candidate_fragments(
         known_evidence_ids,
         global_node_ids,
         global_collaboration_ids,
+        allow_root_fragment=allow_root_fragment,
     )
     canonical = json.dumps(
         [*validated_fragments, *validated_recursive],

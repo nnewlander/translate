@@ -1,0 +1,10 @@
+{
+  "id": "itsdangerous",
+  "name": "ItsDangerous 2.2.0",
+  "revision": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
+  "root_view_id": "overview",
+  "source_files": {
+    "src/itsdangerous/serializer.py": "5ddf3871d8898c90fabd5bddd8299404e6e7e2f3",
+    "src/itsdangerous/signer.py": "e324dc03da90d9002200b68088f501df62777cd6"
+  }
+}

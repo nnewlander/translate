@@ -15,6 +15,14 @@
         <p id="view-status" class="view-status" hidden></p>
         <p class="lede">已批准的逻辑职责，与源码覆盖核验分别呈现。</p>
       </header>
+      <nav id="project-actions" class="project-actions" aria-label="项目导航" hidden>
+        <button id="global-view-button" type="button" aria-controls="global-view" aria-expanded="false" aria-label="全局视野" title="全局视野">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M2 12C5 7.5 8 5.5 12 5.5S19 7.5 22 12C19 16.5 16 18.5 12 18.5S5 16.5 2 12Z"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+        </button>
+      </nav>
       <nav class="architecture-navigation" aria-label="架构层级导航">
         <div id="breadcrumb" class="breadcrumb" aria-label="当前位置"></div>
       </nav>
@@ -89,6 +97,25 @@
           <span class="floating-nav-tooltip" role="tooltip">返回最高层</span>
         </button>
       </nav>
+      <section id="global-view" aria-label="全局视野" hidden>
+        <header class="global-view-header">
+          <h2>全局视野</h2>
+          <button id="global-view-back" type="button">返回当前视图</button>
+        </header>
+        <svg id="global-view-canvas" aria-label="当前项目的全局架构图" role="group" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <marker id="global-arrow" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+              <path d="M0 0 L9 4 L0 8 Z" fill="#596343"></path>
+            </marker>
+          </defs>
+          <g id="global-view-edges"></g>
+          <g id="global-view-nodes"></g>
+        </svg>
+        <details id="global-view-relation-index">
+          <summary>查看全图关系列表</summary>
+          <ul id="global-view-relations"></ul>
+        </details>
+      </section>
       <p id="load-error" class="load-error" role="alert" hidden></p>
     </main>
     <div id="module-context-menu" class="context-menu" role="menu" hidden>
