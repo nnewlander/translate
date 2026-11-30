@@ -5,16 +5,23 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const initialState = (rootViewId = "top-level") => ({
-    levelId: rootViewId,
-    navigationPath: [{ viewId: rootViewId, originNodeId: null }],
-    parentModuleId: null,
-    detailModuleId: null,
-    relationshipId: null,
-    contextMenu: null,
-    expandedNodeIds: [],
-    focusNodeId: null,
-  });
+  const initialState = (rootViewId) => {
+    const state = {
+      levelId: "top-level",
+      navigationPath: [{ viewId: "top-level", originNodeId: null }],
+      parentModuleId: null,
+      detailModuleId: null,
+      relationshipId: null,
+      contextMenu: null,
+      expandedNodeIds: [],
+      focusNodeId: null,
+    };
+    if (rootViewId) {
+      state.levelId = rootViewId;
+      state.navigationPath[0].viewId = rootViewId;
+    }
+    return state;
+  };
 
   const navigationState = (state, navigationPath) => {
     const levelId = navigationPath[navigationPath.length - 1].viewId;

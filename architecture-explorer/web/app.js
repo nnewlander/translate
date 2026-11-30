@@ -1745,7 +1745,7 @@
     const nodeLayer = document.querySelector("#global-view-nodes");
     const relationList = document.querySelector("#global-view-relations");
     const svgElement = (tag, attributes) => {
-      const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      const element = document.createElementNS(canvas.namespaceURI, tag);
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
       return element;
     };
