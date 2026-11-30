@@ -152,20 +152,23 @@ async function verifyOfflineProjects({
         assert.deepEqual(graph.nodes, graph.expectedNodes);
         assert.deepEqual(graph.relationships, graph.expectedRelationships);
         assert.equal(graph.hasIndex, false);
-        const surface = await inPage(() => ({
-          perimeter: getComputedStyle(document.querySelector("#global-view-canvas")).backgroundImage,
-          zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
-            const style = getComputedStyle(zone);
-            return {
-              background: style.backgroundColor,
-              gradients: style.backgroundImage,
-              shadow: style.boxShadow,
-              decoration: getComputedStyle(zone, "::after").content,
-              border: style.borderTopColor,
-            };
-          }),
-        }));
-        assert.match(surface.perimeter, /radial-gradient/);
+        const surface = await inPage(() => {
+          const canvasStyle = getComputedStyle(document.querySelector("#global-view-canvas"));
+          return {
+            perimeter: { color: canvasStyle.backgroundColor, image: canvasStyle.backgroundImage },
+            zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
+              const style = getComputedStyle(zone);
+              return {
+                background: style.backgroundColor,
+                gradients: style.backgroundImage,
+                shadow: style.boxShadow,
+                decoration: getComputedStyle(zone, "::after").content,
+                border: style.borderTopColor,
+              };
+            }),
+          };
+        });
+        assert.deepEqual(surface.perimeter, { color: "rgb(255, 254, 252)", image: "none" });
         assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
         for (const zone of surface.zones) {
           assert.deepEqual(zone, {
