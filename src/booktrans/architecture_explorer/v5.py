@@ -3,14 +3,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 from html import escape
+from itertools import pairwise
 import json
+from math import hypot
 from pathlib import Path, PurePosixPath
 import re
 import sys
 from tempfile import TemporaryDirectory
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, ValidationError, model_validator
 
 from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
 from .generator import ExplorerInputError, validate_cli_output_path, write_site
@@ -48,6 +50,21 @@ class _GardenRoute(_GardenGeometry):
     wrap: PositiveInt | None = None
     font_size: PositiveInt | None = None
 
+    @model_validator(mode="after")
+    def validate_label_anchor(self) -> Self:
+        x, y = self.label
+        tolerance = 0.01  # The approved coordinates are rounded to .001 board units.
+        for (x0, y0), (x1, y1) in pairwise(self.points):
+            length = hypot(x1 - x0, y1 - y0)
+            if not length:
+                continue
+            ux, uy = (x1 - x0) / length, (y1 - y0) / length
+            along = (x - x0) * ux + (y - y0) * uy
+            distance = abs((x - x0) * uy - (y - y0) * ux)
+            if -tolerance <= along <= length + tolerance and distance <= tolerance:
+                return self
+        raise ValueError("label must lie on its relationship route")
+
 
 class _GardenTrunk(_GardenGeometry):
     points: _Polyline
@@ -55,11 +72,25 @@ class _GardenTrunk(_GardenGeometry):
 
 
 class _GardenLayout(_GardenGeometry):
-    size: tuple[PositiveFloat, PositiveFloat] | None = None
+    size: tuple[PositiveFloat, PositiveFloat]
     zones: list[_GardenZone] = Field(default_factory=list)
     nodes: list[tuple[str, _Point]] = Field(default_factory=list)
     routes: list[tuple[str, _GardenRoute]] = Field(default_factory=list)
     trunks: list[_GardenTrunk] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_board_extents(self) -> Self:
+        width, height = self.size
+        geometry = [
+            *((node_id, [position]) for node_id, position in self.nodes),
+            *((relation_id, [route.label, *route.points]) for relation_id, route in self.routes),
+            *(("shared trunk", trunk.points) for trunk in self.trunks),
+            *(("zone", [(zone.x + zone.width, zone.y + zone.height)]) for zone in self.zones),
+        ]
+        for name, points in geometry:
+            if any(x > width or y > height for x, y in points):
+                raise ValueError(f"{name} geometry lies outside the declared garden size")
+        return self
 
 
 def _garden_layout(directory: Path) -> dict[str, Any]:

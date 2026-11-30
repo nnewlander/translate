@@ -1816,7 +1816,7 @@
     chooser.showModal();
   };
 
-  const drawGardenRelationships = (canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship) => {
+  const drawGardenRelationships = ({ canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship }) => {
     const defs = canvas.querySelector("defs");
     const measurements = [];
     const wires = [];
@@ -2034,7 +2034,9 @@
       return true;
     };
 
-    const measureGardenLabels = drawGardenRelationships(canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship);
+    const measureGardenLabels = drawGardenRelationships({
+      canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship,
+    });
 
     const open = () => {
       panel.hidden = false;

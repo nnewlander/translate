@@ -175,16 +175,31 @@ def test_both_real_sites_open_global_evidence_offline(tmp_path):
     ]
 
 
-def test_malformed_garden_layout_fails_before_publishing_a_candidate_site(tmp_path):
+@pytest.mark.parametrize(("geometry", "reason"), [
+    ({"nodes": [["serializer", [158]]]}, "nodes.0.1"),
+    ({"routes": [["serializer-signs-with-signer", {
+        "points": [[276, 144], [3000, 200], [276, 338]], "label": [3000, 200],
+    }]]}, "outside the declared garden size"),
+    ({"routes": [["serializer-signs-with-signer", {
+        "points": [[276, 144], [276, 338]], "label": [310, 241],
+    }]]}, "label must lie on its relationship route"),
+    ({"zones": [{
+        "x": 40, "y": 25, "width": 600, "height": 702, "tint": "#edf5e9",
+    }]}, "outside the declared garden size"),
+])
+def test_invalid_garden_layout_fails_before_publishing_a_candidate_site(tmp_path, geometry, reason):
     project = tmp_path / "project"
     shutil.copytree(PROJECT, project)
-    (project / "garden.json").write_text('{"nodes": [["serializer", [158]]]}', encoding="utf-8")
+    (project / "garden.json").write_text(
+        json.dumps({"size": [552, 752], **geometry}), encoding="utf-8",
+    )
     output = Path("output/invalid-garden")
 
     result = run_candidate_cli(tmp_path, project, output)
 
     assert result.returncode == 1, result.stderr
     assert "garden.json" in result.stderr
+    assert reason in result.stderr
     assert not (tmp_path / output).exists()
 
 
