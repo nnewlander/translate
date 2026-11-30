@@ -51,6 +51,21 @@ async function verifyOfflineProjects({
     const { x, y, width, height } = document.querySelector("#global-view-canvas").viewBox.baseVal;
     return { x, y, width, height };
   });
+  const verifyFittedBounds = async () => {
+    const clearance = await inPage(() => {
+      const { canvas, bounds } = window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW;
+      const matrix = canvas.getScreenCTM();
+      const start = new DOMPoint(bounds.x, bounds.y).matrixTransform(matrix);
+      const end = new DOMPoint(bounds.x + bounds.width, bounds.y + bounds.height).matrixTransform(matrix);
+      const left = document.querySelector("#back-button").getBoundingClientRect();
+      const right = [...document.querySelectorAll(".floating-nav-right button")]
+        .filter((button) => button.getClientRects().length)
+        .map((button) => button.getBoundingClientRect().left);
+      return { left: start.x - left.right, right: Math.min(...right) - end.x, top: start.y, bottom: innerHeight - end.y };
+    });
+    assert.ok(clearance.left >= 4 && clearance.right >= 4 && clearance.top >= -0.01 && clearance.bottom >= -0.01,
+      `The fitted map must clear both navigation gutters: ${JSON.stringify(clearance)}`);
+  };
   const verifyGestures = async (width) => {
     const start = await viewBox();
     const x = Math.round(width * 0.55);
@@ -82,6 +97,7 @@ async function verifyOfflineProjects({
     assert.ok(Math.abs((await viewBox()).width - keyboardPan.width) < 0.01);
     await pressKey("0");
     assert.deepEqual(await viewBox(), start);
+    await verifyFittedBounds();
 
     await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
     const touch = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
@@ -130,7 +146,7 @@ async function verifyOfflineProjects({
     await activate("#global-view-button");
     assert.equal(await isVisible("#module-context-menu"), false, "Opening the map clears the local context menu");
     const fit = await viewBox();
-    assert.deepEqual(fit, await evaluate("window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW.bounds"));
+    await verifyFittedBounds();
     await pressKey("+");
     await pressKey("ArrowLeft");
     await pressKey("ArrowDown");
@@ -294,7 +310,7 @@ async function verifyOfflineProjects({
   await cdp.send("Page.navigate", { url: pageUrl });
   await readyAt(pageUrl);
   const projects = [];
-  const widths = collidingIds ? [1440, 480] : [1440, 960, 480];
+  const widths = collidingIds ? [1440, 480] : [1440, 960, 480, 428];
   for (const width of widths) {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, mobile: false, deviceScaleFactor: 1 });
     assert.equal(await evaluate("innerWidth"), width);
@@ -325,6 +341,19 @@ async function verifyOfflineProjects({
           && getComputedStyle(document.querySelector("#home-button")).visibility === "visible"
           && getComputedStyle(document.querySelector("#global-view-button")).visibility === "visible";
       }), "The immersive canvas must fill the viewport under the shared navigation");
+      await verifyFittedBounds();
+      const canvasFocus = await inPage(() => {
+        const canvas = document.querySelector("#global-view-canvas");
+        const eye = document.querySelector("#global-view-button");
+        const { outlineStyle, outlineWidth } = getComputedStyle(eye);
+        return {
+          active: canvas.matches(":focus-visible"),
+          canvasOutline: getComputedStyle(canvas).outlineStyle,
+          eyeOutline: outlineStyle !== "none" && parseFloat(outlineWidth) > 0,
+        };
+      });
+      assert.deepEqual(canvasFocus, { active: true, canvasOutline: "none", eyeOutline: true },
+        "Keyboard focus on the canvas must be visible at the eye control");
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
         const { x, y, width, height } = canvas.viewBox.baseVal;

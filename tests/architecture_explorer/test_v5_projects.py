@@ -171,6 +171,7 @@ def test_both_real_sites_open_global_evidence_offline(tmp_path):
         ("translate", 1440), ("itsdangerous", 1440),
         ("translate", 960), ("itsdangerous", 960),
         ("translate", 480), ("itsdangerous", 480),
+        ("translate", 428), ("itsdangerous", 428),
     ]
 
 

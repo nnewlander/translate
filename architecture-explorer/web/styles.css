@@ -94,7 +94,11 @@ main.has-project-navigation:not(.show-global-view) {
 #back-button .floating-nav-tooltip { left: calc(100% + 9px); transform: translateY(-50%); }
 .floating-nav-right .floating-nav-tooltip { right: calc(100% + 9px); transform: translateY(-50%); }
 .floating-navigation button:hover { border-color: #c8869e; background: #fbe8ef; color: #813f57; }
-.floating-navigation button:focus-visible { outline: 3px solid rgba(214, 161, 180, 0.42); outline-offset: 2px; }
+.floating-navigation button:focus-visible,
+main:has(#global-view-canvas:focus-visible) #global-view-button {
+  outline: 3px solid rgba(214, 161, 180, 0.42);
+  outline-offset: 2px;
+}
 .floating-navigation button:hover .floating-nav-tooltip,
 .floating-navigation button:focus-visible .floating-nav-tooltip { visibility: visible; opacity: 1; }
 .evidence-link { border: 1px solid #b7c8af; background: #fff; color: #2f4630; }
@@ -966,7 +970,7 @@ html:has(.show-global-view) { overflow: hidden; overscroll-behavior: none; }
   background: radial-gradient(ellipse at 18% 12%, #f1f3dc, transparent 60%), #fffaf2;
 }
 #global-view-canvas:active { cursor: grabbing; }
-#global-view-canvas:focus-visible { outline: 2px solid #99546d; outline-offset: -2px; }
+#global-view-canvas:focus-visible { outline: none; }
 #global-view-relation-index {
   position: absolute;
   bottom: 12px;

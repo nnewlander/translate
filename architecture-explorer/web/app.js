@@ -1754,17 +1754,37 @@
 
 
   const bindGlobalViewport = (canvas, bounds) => {
+    const rightNavigation = bottomNavigation.querySelector(".floating-nav-right");
     const read = () => {
       const { x, y, width, height } = canvas.viewBox.baseVal;
       return { x, y, width, height };
     };
     const restore = ({ x, y, width, height }) => canvas.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
-    const fit = () => restore(bounds);
     const center = () => {
       const { left, top, width, height } = canvas.getBoundingClientRect();
       return { x: left + width / 2, y: top + height / 2 };
     };
     const screenScale = (box) => Math.min(canvas.clientWidth / box.width, canvas.clientHeight / box.height);
+    const fit = () => {
+      const canvasRect = canvas.getBoundingClientRect();
+      if (!canvasRect.width || !canvasRect.height) {
+        restore(bounds);
+        return;
+      }
+      const left = backButton.getBoundingClientRect().right - canvasRect.left;
+      const right = canvasRect.right - rightNavigation.getBoundingClientRect().left;
+      const gutter = Math.min(Math.max(left, right) + 8, (canvasRect.width - 1) / 2);
+      const scale = Math.min((canvasRect.width - 2 * gutter) / bounds.width, canvasRect.height / bounds.height);
+      const expansion = screenScale(bounds) / scale;
+      const width = bounds.width * expansion;
+      const height = bounds.height * expansion;
+      restore({
+        x: bounds.x - (width - bounds.width) / 2,
+        y: bounds.y - (height - bounds.height) / 2,
+        width,
+        height,
+      });
+    };
     const pan = (dx, dy) => {
       const box = read();
       const scale = screenScale(box);
