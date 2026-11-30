@@ -116,10 +116,15 @@ async function verifyOfflineProjects({
     const origin = await currentView();
     await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
     const originScroll = await evaluate("scrollY");
+    if (translate && !collidingIds) {
+      await inPage(() => document.querySelector("#module-grid .module-card").focus({ preventScroll: true }));
+      await pressKey("ContextMenu");
+      assert.equal(await isVisible("#module-context-menu"), true);
+    }
     await activate("#global-view-button");
+    assert.equal(await isVisible("#module-context-menu"), false, "Opening the map clears the local context menu");
     const fit = await viewBox();
-    assert.equal(fit.x, 0);
-    assert.equal(fit.y, 0);
+    assert.deepEqual(fit, await evaluate("window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW.bounds"));
     await pressKey("+");
     await pressKey("ArrowLeft");
     await pressKey("ArrowDown");
@@ -183,6 +188,38 @@ async function verifyOfflineProjects({
     assert.equal(await isVisible("#global-view"), false);
     assert.equal(await isVisible("#back-button"), false);
     assert.equal(await evaluate('document.querySelectorAll("#breadcrumb .crumb").length'), 1);
+  };
+
+  const verifyNearestAncestor = async () => {
+    const extraction = '[data-module-id="document-package-extraction"]';
+    const locatedIR = '[data-module-id="v4-t07-located-document-ir"]';
+    await activate('[data-module-id="document-understanding"]');
+    await activate(extraction);
+    const extractionTitle = await currentView();
+    await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+    const extractionScroll = await evaluate("scrollY");
+    await activate("#global-view-button");
+    await pressKey("+");
+    const viewport = await viewBox();
+    await activate(globalNode("document-package-extraction"));
+    await activate(locatedIR);
+    await activate(locatedIR);
+    assert.match(await detail(), /回看 DOCX 定位的来源/);
+    await activate(".view-navigation-link");
+    await waitForPaint();
+    assert.equal(await currentView(), extractionTitle);
+    assert.equal(await focused(locatedIR), true, "The nearest repeated ancestor receives the local return focus");
+    await activate("#back-button");
+    assert.equal(await isVisible("#global-view"), true);
+    assert.deepEqual(await viewBox(), viewport);
+    assert.equal(await focused(globalNode("document-package-extraction")), true);
+    await activate(globalNode("document-translation-view"));
+    await activate(locatedIR);
+    await activate(".view-navigation-link");
+    assert.equal(await currentView(), extractionTitle);
+    assert.equal(await evaluate("scrollY"), extractionScroll);
+    assert.equal(await focused("#global-view-button"), true);
+    await activate("#home-button");
   };
 
   const checkNavigation = async (root) => {
@@ -284,12 +321,12 @@ async function verifyOfflineProjects({
       }), "The immersive canvas must fill the viewport under the shared navigation");
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
-        const { width, height } = canvas.viewBox.baseVal;
+        const { x, y, width, height } = canvas.viewBox.baseVal;
         const nodes = [...canvas.querySelectorAll("[data-node-id]")];
         const count = new Set(nodes.map((entry) => entry.dataset.nodeId)).size;
         return nodes.length > 0 && count === nodes.length && nodes.every((entry) => {
           const box = entry.getBBox();
-          return box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height;
+          return box.x >= x && box.y >= y && box.x + box.width <= x + width && box.y + box.height <= y + height;
         });
       }), "Visible full map must fit the first viewBox and render each Node once");
       if (!collidingIds) {
@@ -376,6 +413,7 @@ async function verifyOfflineProjects({
         for (const node of route) await activate(node);
       }
       await verifyGlobalNavigation(project);
+      if (!collidingIds && project === "translate") await verifyNearestAncestor();
       const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
         .map((element) => new URL(element.src || element.href).protocol));
       assert.deepEqual(assets, ["file:", "file:", "file:", "file:"]);

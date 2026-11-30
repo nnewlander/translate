@@ -93,7 +93,7 @@
     }
     if (action.type === "APPEARANCE_EXPLICIT_VIEW") {
       if (action.targetViewId === state.levelId) return state;
-      const index = state.navigationPath.findIndex(({ viewId }) => viewId === action.targetViewId);
+      const index = state.navigationPath.findLastIndex(({ viewId }) => viewId === action.targetViewId);
       return index < 0
         ? enterView(state, action.targetViewId, action.nodeId)
         : returnToFrame(state, index);

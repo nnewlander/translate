@@ -1025,8 +1025,7 @@
           return;
         }
         closeDetailDialog();
-        dispatch({ type: "APPEARANCE_EXPLICIT_VIEW", nodeId: module.id, targetViewId: declared.target_view_id });
-        render();
+        navigate({ type: "APPEARANCE_EXPLICIT_VIEW", nodeId: module.id, targetViewId: declared.target_view_id });
       });
       detailContent.append(button);
       const destination = crossNodeDestination(module.id, declared);
@@ -1677,11 +1676,12 @@
     contextDetailToggle.focus({ preventScroll: true });
   };
   const render = () => {
+    renderContextMenu();
     if (globalView?.render(currentFrame(), state.focusNodeId)) {
       if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
       return;
     }
-    renderNavigation(); renderModules(); renderContextMenu(); scheduleRelationshipGraph();
+    renderNavigation(); renderModules(); scheduleRelationshipGraph();
     if (state.focusNodeId) {
       const focusNodeId = state.focusNodeId;
       window.setTimeout(() => grid.querySelector(`[data-module-id="${CSS.escape(focusNodeId)}"]`)?.focus({ preventScroll: true }), 0);
@@ -1689,11 +1689,14 @@
     }
   };
 
-  const goBack = () => {
-    const departed = currentFrame();
-    dispatch({ type: "BACK" }); render();
-    if (departed.kind === "global") globalView.restoreLocalOrigin(departed);
+  const navigate = (action) => {
+    const previousPath = state.navigationPath;
+    dispatch(action);
+    render();
+    const departed = previousPath[state.navigationPath.length];
+    if (departed?.kind === "global") globalView.restoreLocalOrigin(departed);
   };
+  const goBack = () => navigate({ type: "BACK" });
   backButton.addEventListener("click", goBack);
   homeButton.addEventListener("click", () => {
     dispatch({ type: "HOME" }); render();
