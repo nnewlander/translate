@@ -152,6 +152,27 @@ async function verifyOfflineProjects({
         assert.deepEqual(graph.nodes, graph.expectedNodes);
         assert.deepEqual(graph.relationships, graph.expectedRelationships);
         assert.equal(graph.hasIndex, false);
+        const surface = await inPage(() => ({
+          perimeter: getComputedStyle(document.querySelector("#global-view-canvas")).backgroundImage,
+          zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
+            const style = getComputedStyle(zone);
+            return {
+              background: style.backgroundColor,
+              gradients: style.backgroundImage,
+              shadow: style.boxShadow,
+              decoration: getComputedStyle(zone, "::after").content,
+              border: style.borderTopColor,
+            };
+          }),
+        }));
+        assert.match(surface.perimeter, /radial-gradient/);
+        assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
+        for (const zone of surface.zones) {
+          assert.deepEqual(zone, {
+            background: "rgb(255, 255, 255)", gradients: "none", shadow: "none",
+            decoration: "none", border: "rgb(237, 241, 233)",
+          });
+        }
         const card = await inPage((id) => {
           const node = document.querySelector(`#global-view [data-node-id="${id}"]`);
           const box = node.getBBox();
