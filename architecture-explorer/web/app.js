@@ -116,6 +116,7 @@
   let state = stateApi.initialState(projection.root_view_id);
   let suppressNextClick = false;
   let dialogOpener = null;
+  let globalView;
 
   const grid = document.querySelector("#module-grid");
   const moduleCount = document.querySelector("#module-count");
@@ -742,7 +743,7 @@
   const openDialog = () => {
     if (!dialog.open) {
       const opener = dialogOpener || document.activeElement;
-      dialogOpener = opener instanceof HTMLElement ? opener : null;
+      dialogOpener = typeof opener?.focus === "function" ? opener : null;
     }
     if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
   };
@@ -1006,9 +1007,9 @@
     detailContent.replaceChildren(); clearDefinitionFileState(); delete detailContent.dataset.relationshipId; delete detailContent.dataset.collaborationId; delete detailContent.dataset.evidenceId;
     const title = text("h2", module.name, "detail-title"); title.id = "detail-title";
     detailContent.append(text("p", isCandidate ? `候选${candidateKind}` : "模块详情", "eyebrow"), title, text("p", module.responsibility, "relationship-summary"));
-    const view = currentView();
-    const declared = view.appearances.find(({ node_id }) => node_id === module.id)?.primary_action;
-    const primary = stateApi.appearancePrimaryAction(state, declared, view.scope_node_id === module.id);
+    const view = currentFrame().kind === "global" ? null : currentView();
+    const declared = view?.appearances.find(({ node_id }) => node_id === module.id)?.primary_action;
+    const primary = stateApi.appearancePrimaryAction(state, declared, view?.scope_node_id === module.id);
     const opensOtherView = declared?.kind === "open-view" && declared.target_view_id !== view.id
       && viewById[declared.target_view_id];
     if (!primary && (opensOtherView || declared?.kind === "open-source-trail")) {
@@ -1057,7 +1058,7 @@
       if (!progressive) statuses.append(text("span", assignmentLabels[module.source_assignment.status], `status coverage-${module.source_assignment.status}`));
       detailContent.append(statuses, text("p", module.source_assignment.note, "candidate-warning"));
       if (progressive) detailContent.append(text("p", "这些是静态源码事实和审核结论：它们不证明该职责在真实运行中被到达，也不证明运行成功、凭据或外部依赖可用。", "candidate-warning node-review-runtime-limit"));
-      const visibleDecomposition = currentView().relationship_ids.some((relationshipId) => {
+      const visibleDecomposition = view?.relationship_ids.some((relationshipId) => {
         const reference = projection.relationship_index[relationshipId];
         const record = relationshipRecordById[relationshipId];
         return reference?.semantic === "decomposition"
@@ -1098,6 +1099,7 @@
 
   const dispatch = (action) => { state = stateApi.reduce(state, action); };
   const currentView = () => viewById[state.levelId] || rootView;
+  const currentFrame = () => state.navigationPath.at(-1);
   let edgeFrame = 0;
   let edgeTimer = 0;
 
@@ -1503,10 +1505,11 @@
     breadcrumb.replaceChildren();
     state.navigationPath.forEach((frame, index) => {
       if (index) breadcrumb.append(text("span", "›", "crumb-separator"));
-      breadcrumb.append(text("span", viewById[frame.viewId].display_name, index === state.navigationPath.length - 1 ? "crumb current" : "crumb"));
+      const name = frame.kind === "global" ? "全局视野" : viewById[frame.viewId].display_name;
+      breadcrumb.append(text("span", name, frame === currentFrame() ? "crumb current" : "crumb"));
     });
+    backButton.hidden = state.navigationPath.length === 1;
     bottomNavigation.hidden = atTop && !project;
-    backButton.hidden = atTop;
     const title = viewTitle(view);
     heroTitle.textContent = title;
     heroSubtitle.hidden = atTop || title === view.display_name;
@@ -1674,6 +1677,10 @@
     contextDetailToggle.focus({ preventScroll: true });
   };
   const render = () => {
+    if (globalView?.render(currentFrame(), state.focusNodeId)) {
+      if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
+      return;
+    }
     renderNavigation(); renderModules(); renderContextMenu(); scheduleRelationshipGraph();
     if (state.focusNodeId) {
       const focusNodeId = state.focusNodeId;
@@ -1682,8 +1689,15 @@
     }
   };
 
-  backButton.addEventListener("click", () => { dispatch({ type: "BACK" }); render(); });
-  homeButton.addEventListener("click", () => { dispatch({ type: "HOME" }); render(); });
+  const goBack = () => {
+    const departed = currentFrame();
+    dispatch({ type: "BACK" }); render();
+    if (departed.kind === "global") globalView.restoreLocalOrigin(departed);
+  };
+  backButton.addEventListener("click", goBack);
+  homeButton.addEventListener("click", () => {
+    dispatch({ type: "HOME" }); render();
+  });
   contextDetailToggle.addEventListener("click", () => {
     const moduleId = state.contextMenu?.moduleId; if (!moduleId) return;
     dispatch({ type: "NODE_DETAIL_TOGGLE", moduleId }); render();
@@ -1736,15 +1750,111 @@
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleRelationshipGraph).observe(graphSurface);
 
 
+  const bindGlobalViewport = (canvas, bounds) => {
+    const read = () => {
+      const { x, y, width, height } = canvas.viewBox.baseVal;
+      return { x, y, width, height };
+    };
+    const restore = ({ x, y, width, height }) => canvas.setAttribute("viewBox", `${x} ${y} ${width} ${height}`);
+    const fit = () => restore(bounds);
+    const center = () => {
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      return { x: left + width / 2, y: top + height / 2 };
+    };
+    const screenScale = (box) => Math.min(canvas.clientWidth / box.width, canvas.clientHeight / box.height);
+    const pan = (dx, dy) => {
+      const box = read();
+      const scale = screenScale(box);
+      restore({ ...box, x: box.x - dx / scale, y: box.y - dy / scale });
+    };
+    const zoom = (factor, anchor = center()) => {
+      const box = read();
+      const scale = screenScale(box);
+      const middle = center();
+      const width = Math.min(bounds.width * 8, Math.max(bounds.width / 32, box.width / factor));
+      const ratio = width / box.width;
+      restore({
+        width,
+        height: box.height * ratio,
+        x: box.x + (1 - ratio) * (box.width / 2 + (anchor.x - middle.x) / scale),
+        y: box.y + (1 - ratio) * (box.height / 2 + (anchor.y - middle.y) / scale),
+      });
+    };
+    canvas.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1;
+      zoom(Math.exp(-event.deltaY * unit * 0.002), { x: event.clientX, y: event.clientY });
+    }, { passive: false });
+
+    const keyboardPan = {
+      ArrowLeft: [48, 0], ArrowRight: [-48, 0], ArrowUp: [0, 48], ArrowDown: [0, -48],
+    };
+    canvas.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (Object.hasOwn(keyboardPan, event.key)) pan(...keyboardPan[event.key]);
+      else if (event.key === "+" || event.key === "=") zoom(1.25);
+      else if (event.key === "-") zoom(1 / 1.25);
+      else if (event.key === "0") fit();
+      else return;
+      event.preventDefault();
+    });
+
+    const pointers = new Map();
+    let dragging = false;
+    const position = ({ clientX, clientY }) => ({ x: clientX, y: clientY });
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || pointers.size >= 2) return;
+      if (!pointers.size) dragging = false;
+      pointers.set(event.pointerId, position(event));
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      const previous = pointers.get(event.pointerId);
+      if (!previous) return;
+      const next = position(event);
+      const dx = next.x - previous.x;
+      const dy = next.y - previous.y;
+      if (!dragging && pointers.size === 1 && Math.hypot(dx, dy) < 4) return;
+      if (!dragging) {
+        dragging = true;
+        for (const id of pointers.keys()) canvas.setPointerCapture(id);
+      }
+      if (pointers.size === 2) {
+        const other = [...pointers].find(([id]) => id !== event.pointerId)[1];
+        const distance = Math.hypot(previous.x - other.x, previous.y - other.y);
+        if (distance > 0) {
+          zoom(Math.hypot(next.x - other.x, next.y - other.y) / distance, {
+            x: (previous.x + other.x) / 2, y: (previous.y + other.y) / 2,
+          });
+        }
+        pan(dx / 2, dy / 2);
+      } else {
+        pan(dx, dy);
+      }
+      pointers.set(event.pointerId, next);
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      window.addEventListener(type, (event) => pointers.delete(event.pointerId));
+    }
+    window.addEventListener("blur", () => pointers.clear());
+    canvas.addEventListener("click", (event) => {
+      if (!dragging || event.detail === 0) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    return { fit, read, restore };
+  };
+
   const initializeGlobalView = () => {
     const main = document.querySelector("main");
     const toggle = document.querySelector("#global-view-button");
     const panel = document.querySelector("#global-view");
-    const back = document.querySelector("#global-view-back");
     const canvas = document.querySelector("#global-view-canvas");
     const edgeLayer = document.querySelector("#global-view-edges");
     const nodeLayer = document.querySelector("#global-view-nodes");
     const relationList = document.querySelector("#global-view-relations");
+    const chooser = document.querySelector("#global-view-chooser");
+    const chooserTitle = document.querySelector("#global-view-chooser-title");
+    const destinations = document.querySelector("#global-view-destinations");
     const svgElement = (tag, attributes) => {
       const element = document.createElementNS(canvas.namespaceURI, tag);
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -1769,16 +1879,64 @@
       height: 52 + (Math.max(1, Math.ceil(nodeIds.length / columns)) - 1) * 106 + cardHeight,
     });
     const boundsAsRect = { left: bounds.x, top: bounds.y };
-    const fit = () => canvas.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
+    const viewport = bindGlobalViewport(canvas, bounds);
+    const { fit } = viewport;
+    const visitState = new WeakMap();
+    const internalViews = new Map();
+    for (const view of Object.values(viewById)) {
+      if (!view.scope_node_id) continue;
+      if (!internalViews.has(view.scope_node_id)) internalViews.set(view.scope_node_id, []);
+      internalViews.get(view.scope_node_id).push(view);
+    }
+    const enter = (nodeId, viewId) => {
+      visitState.get(currentFrame()).viewport = viewport.read();
+      dispatch({ type: "GLOBAL_ENTER_VIEW", nodeId, targetViewId: viewId });
+      render();
+      window.scrollTo(0, 0);
+    };
+    const openNode = (node, opener) => {
+      opener.focus({ preventScroll: true });
+      const options = internalViews.get(node.id) || [];
+      if (!options.length) {
+        dialogOpener = opener;
+        showModuleDetail(node);
+      } else if (options.length === 1) {
+        enter(node.id, options[0].id);
+      } else {
+        chooserTitle.textContent = node.name;
+        destinations.replaceChildren(...options.map((view) => {
+          const button = text("button", view.display_name, "evidence-link");
+          button.type = "button";
+          button.dataset.viewId = view.id;
+          button.addEventListener("click", () => {
+            chooser.close();
+            enter(node.id, view.id);
+          });
+          return button;
+        }));
+        chooser.showModal();
+      }
+    };
+    const bindActivation = (element, activate) => {
+      element.addEventListener("click", activate);
+      element.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        activate();
+      });
+    };
 
     for (const [id, cell] of cells) {
       const node = moduleById[id];
-      const group = svgElement("g", { "data-node-id": id, class: "global-node" });
+      const group = svgElement("g", {
+        "data-node-id": id, class: "global-node", tabindex: 0, role: "button", "aria-label": node.name,
+      });
       const name = svgElement("text", { x: cell.left + cardWidth / 2, y: cell.top + cardHeight / 2 });
       name.textContent = node.name;
       group.append(svgElement("rect", {
         x: cell.left, y: cell.top, width: cardWidth, height: cardHeight, rx: 9,
       }), name);
+      bindActivation(group, () => openNode(node, group));
       nodeLayer.append(group);
     }
 
@@ -1814,12 +1972,7 @@
       });
       label.textContent = name;
       group.append(line, label);
-      group.addEventListener("click", () => openRelationship(relation.id, group));
-      group.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        openRelationship(relation.id, group);
-      });
+      bindActivation(group, () => openRelationship(relation.id, group));
       edgeLayer.append(group);
 
       const row = text("li", "");
@@ -1830,25 +1983,52 @@
       relationList.append(row);
     }
 
-    const open = () => {
-      panel.hidden = false;
-      toggle.setAttribute("aria-expanded", "true");
-      main.classList.add("show-global-view");
-      fit();
-      back.focus();
+    const renderGlobal = (frame, focusNodeId) => {
+      const showing = frame.kind === "global";
+      if (panel.hidden === !showing) return showing;
+      panel.hidden = !showing;
+      toggle.setAttribute("aria-expanded", String(showing));
+      main.classList.toggle("show-global-view", showing);
+      if (!showing) return false;
+      bottomNavigation.hidden = false;
+      backButton.hidden = false;
+      const savedViewport = visitState.get(frame).viewport;
+      if (savedViewport) viewport.restore(savedViewport);
+      else fit();
+      const focusedNode = focusNodeId && nodeLayer.querySelector(`[data-node-id="${CSS.escape(focusNodeId)}"]`);
+      (focusedNode || canvas).focus({ preventScroll: true });
+      return true;
     };
-    const close = () => {
-      panel.hidden = true;
-      toggle.setAttribute("aria-expanded", "false");
-      main.classList.remove("show-global-view");
-      toggle.focus();
+    const open = () => {
+      if (currentFrame().kind === "global") {
+        canvas.focus({ preventScroll: true });
+        return;
+      }
+      const opener = document.activeElement;
+      const origin = {
+        x: window.scrollX,
+        y: window.scrollY,
+        opener,
+        nodeId: opener?.closest("[data-module-id]")?.dataset.moduleId,
+      };
+      dispatch({ type: "GLOBAL_OPEN" });
+      visitState.set(currentFrame(), origin);
+      render();
+    };
+    const close = () => { if (currentFrame().kind === "global") goBack(); };
+    const restoreLocalOrigin = (frame) => {
+      const { x, y, opener, nodeId } = visitState.get(frame);
+      const originNode = nodeId && grid.querySelector(`[data-module-id="${CSS.escape(nodeId)}"]`);
+      const focusTarget = opener?.isConnected && opener !== document.body ? opener : originNode || toggle;
+      focusTarget.focus({ preventScroll: true });
+      window.scrollTo(x, y);
     };
     toggle.hidden = false;
     toggle.addEventListener("click", open);
-    back.addEventListener("click", close);
     window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW = Object.freeze({
       projection, canvas, bounds, fit, open, close, openRelationship,
     });
+    return { render: renderGlobal, restoreLocalOrigin };
   };
 
   const history = navigation.history_and_auxiliary;
@@ -1884,7 +2064,7 @@
     }
     workflowToggle.hidden = !presentation.workflow;
     if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
-    initializeGlobalView();
+    globalView = initializeGlobalView();
   }
   initializeSourceFacts(); renderRelationships(); render();
 })();

@@ -941,13 +941,7 @@ h2 {
   .raw-evidence-facts { grid-template-columns: 1fr; }
 }
 
-.global-view-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.global-view-header button, #global-view-relations button {
+#global-view-relations button {
   color: #75455a;
   background: #fff6f8;
   border: 1px solid #cdaab6;
@@ -956,19 +950,42 @@ h2 {
   cursor: pointer;
 }
 .show-global-view > :not(#global-view):not(#bottom-navigation) { display: none; }
-.show-global-view .floating-navigation button:not(#project-selector-button) { visibility: hidden; }
-.global-view-header h2 { margin: 0; }
+html:has(.show-global-view) { overflow: hidden; overscroll-behavior: none; }
+.show-global-view { padding: 0; }
+#global-view {
+  position: fixed;
+  inset: 0;
+}
 #global-view-canvas {
   display: block;
   width: 100%;
-  height: min(70vh, 720px);
-  margin: 16px 0;
-  border: 1px solid #dad8bf;
-  border-radius: 16px;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
   background: radial-gradient(ellipse at 18% 12%, #f1f3dc, transparent 60%), #fffaf2;
 }
-.global-node { pointer-events: none; }
+#global-view-canvas:active { cursor: grabbing; }
+#global-view-canvas:focus-visible { outline: 2px solid #99546d; outline-offset: -2px; }
+#global-view-relation-index {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  max-width: min(35rem, calc(100% - 24px));
+  max-height: 40%;
+  overflow: auto;
+  background: #fffaf2;
+}
+#global-view-relation-index:not([open]):not(:focus-within) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+.global-node { cursor: pointer; }
+.global-node:focus-visible { outline: none; }
 .global-node rect { fill: #fffdf4; stroke: #92983f; stroke-width: 2; }
+.global-node:focus-visible rect, .global-node:hover rect { stroke: #99546d; stroke-width: 4; }
+#global-view-destinations { display: grid; gap: 8px; }
+#global-view-destinations button { text-align: start; }
 .global-node text, .global-edge text { text-anchor: middle; dominant-baseline: central; fill: #354331; }
 .global-node text { font-size: 14px; font-weight: 650; }
 .global-edge { cursor: pointer; }
