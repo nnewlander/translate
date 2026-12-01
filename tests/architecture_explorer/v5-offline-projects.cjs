@@ -168,12 +168,15 @@ async function verifyOfflineProjects({
           const canvasStyle = getComputedStyle(canvas);
           const background = canvas.querySelector("image");
           let artwork = null;
+          let artworkBounds = null;
           if (background) {
             const url = new URL(background.href.baseVal, document.baseURI);
             const image = new Image();
             image.src = url.href;
             await image.decode();
             const style = getComputedStyle(background);
+            const { x, y, width, height } = background.getBBox();
+            artworkBounds = { x, y, width, height };
             artwork = {
               source: url.protocol + url.pathname.split("/").at(-1),
               intrinsicSize: [image.naturalWidth, image.naturalHeight],
@@ -183,7 +186,10 @@ async function verifyOfflineProjects({
               behindGraph: background.nextElementSibling.id === "global-view-zones",
             };
           }
+          const { x, y, width, height } = canvas.viewBox.baseVal;
           return {
+            artworkBounds,
+            fitBounds: [x, y, width, height],
             perimeter: {
               color: canvasStyle.backgroundColor,
               fixedImages: canvasStyle.backgroundImage,
@@ -209,6 +215,9 @@ async function verifyOfflineProjects({
             pointerEvents: "none", decorative: true, focusable: false, behindGraph: true,
           },
         });
+        const { x, y, width: artWidth, height: artHeight } = surface.artworkBounds;
+        assert.deepEqual([x, y, artWidth, artHeight], surface.fitBounds, "Fit must show the full corner-to-corner artwork");
+        assert.ok(Math.abs(artWidth / artHeight - 1638 / 922) < 0.00001, "Fit must preserve the photo's aspect ratio");
         assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
         for (const zone of surface.zones) {
           assert.deepEqual(zone, {
@@ -242,12 +251,12 @@ async function verifyOfflineProjects({
       }
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
-        const { width, height } = canvas.viewBox.baseVal;
+        const { x, y, width, height } = canvas.viewBox.baseVal;
         const nodes = [...canvas.querySelectorAll("[data-node-id]")];
         const count = new Set(nodes.map((entry) => entry.dataset.nodeId)).size;
         return nodes.length > 0 && count === nodes.length && nodes.every((entry) => {
           const box = entry.getBBox();
-          return box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height;
+          return box.x >= x && box.y >= y && box.x + box.width <= x + width && box.y + box.height <= y + height;
         });
       }), "Visible full map must fit the first viewBox and render each Node once");
       await activate("#global-view-back");
