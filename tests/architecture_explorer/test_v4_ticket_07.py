@@ -200,8 +200,15 @@ def test_real_chrome_opens_relationship_evidence_from_painted_lines(built_site, 
         timeout=120,
     )
     assert completed.returncode == 0, completed.stderr or completed.stdout
-    observations = json.loads(evidence_path.read_text(encoding="utf-8"))["observations"]
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    assert evidence["navigation"] == [
+        {"width": width, "view": view}
+        for width in (1440, 500)
+        for view in ("root", "local")
+    ]
+    observations = evidence["observations"]
     for width in (1440, 500):
         at_width = [item for item in observations if item["width"] == width]
         assert len(at_width) == 12
         assert {item["kind"] for item in at_width} == {"relationship", "collaboration", "decomposition"}
+        assert all(item["opened"] == item["id"] and item["sameEvidence"] for item in at_width)
