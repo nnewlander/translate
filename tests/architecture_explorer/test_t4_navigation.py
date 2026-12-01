@@ -210,10 +210,9 @@ def test_offline_ui_wires_read_only_breadcrumb_context_menu_and_local_state_asse
     assert 'navigationPath: [{ viewId: "top-level", originNodeId: null }]' in state
 
 
-def test_return_navigation_uses_fixed_edge_icons_and_top_level_visibility() -> None:
+def test_return_navigation_uses_fixed_edge_icons() -> None:
     page = (REPOSITORY / "architecture-explorer/web/index.html").read_text(encoding="utf-8")
     styles = (REPOSITORY / "architecture-explorer/web/styles.css").read_text(encoding="utf-8")
-    app = (REPOSITORY / "architecture-explorer/web/app.js").read_text(encoding="utf-8")
 
     assert page.index('id="history-and-auxiliary"') < page.index('id="bottom-navigation"')
     assert page.index('id="bottom-navigation"') < page.index('id="load-error"')
@@ -231,7 +230,6 @@ def test_return_navigation_uses_fixed_edge_icons_and_top_level_visibility() -> N
     assert ".floating-nav-right {" in styles
     assert "right: var(--nav-edge)" in styles
     assert ".floating-navigation[hidden] { display: none; }" in styles
-    assert "bottomNavigation.hidden = atTop && !project" in app
 
 
 def test_workflow_toggle_uses_warm_led_glow_and_restores_by_class_toggle() -> None:

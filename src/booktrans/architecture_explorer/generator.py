@@ -14,6 +14,7 @@ SCANNER_VERSION = "architecture-explorer-t1/1.0"
 SNAPSHOT_SCHEMA = "architecture-explorer.snapshot.v1"
 MAPPING_SCHEMA = "architecture-explorer.module-map.v1"
 EXPLORER_SCHEMA = "architecture-explorer.data.v1"
+PROJECT_INK_STYLESHEET = "project-ink.css"
 COVERAGE_STATUSES = {"unverified", "partial", "verified"}
 APPROVAL_STATUS = "approved"
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
@@ -441,3 +442,7 @@ def write_site(data: dict[str, Any], output_directory: Path, web_assets: Path) -
     )
     for filename in ("index.html", "t4-state.js", "app.js", "styles.css"):
         shutil.copyfile(web_assets / filename, output_directory / filename)
+    project_ink = web_assets / PROJECT_INK_STYLESHEET
+    if not project_ink.is_file():
+        project_ink = Path(__file__).resolve().parents[3] / "architecture-explorer" / "web" / PROJECT_INK_STYLESHEET
+    shutil.copyfile(project_ink, output_directory / PROJECT_INK_STYLESHEET)

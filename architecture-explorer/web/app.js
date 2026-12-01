@@ -54,6 +54,7 @@
   const projection = data.view_projection;
   const project = projection.project;
   const projectPage = data.project_page || {};
+  const hasGlobalView = Boolean(project || projectPage.garden_layout);
   const candidateOnly = projectPage.candidate_only === true;
   const presentation = projectPage.presentation || {
     root_title: "顶层架构",
@@ -1505,7 +1506,7 @@
       if (index) breadcrumb.append(text("span", "›", "crumb-separator"));
       breadcrumb.append(text("span", viewById[frame.viewId].display_name, index === state.navigationPath.length - 1 ? "crumb current" : "crumb"));
     });
-    bottomNavigation.hidden = atTop && !project;
+    bottomNavigation.hidden = atTop && !hasGlobalView;
     backButton.hidden = atTop;
     const title = viewTitle(view);
     heroTitle.textContent = title;
@@ -1736,15 +1737,234 @@
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleRelationshipGraph).observe(graphSurface);
 
 
+  const gardenRelationshipName = (relation) => relation.presentation_zh?.relationship_name || relation.name;
+  const gardenRelationshipDirection = (relation) => (
+    `${moduleById[relation.source_node_id].name} → ${moduleById[relation.target_node_id].name}`
+  );
+
+  const isCardPort = ([x, y], { left, right, top, bottom }) => (
+    x >= left - 1 && x <= right + 1 && y >= top - 1 && y <= bottom + 1
+    && Math.min(Math.abs(x - left), Math.abs(x - right), Math.abs(y - top), Math.abs(y - bottom)) <= 1
+  );
+  const pathDistance = ([x, y], points) => Math.min(...points.slice(1).map(([bx, by], index) => {
+    const [ax, ay] = points[index];
+    const dx = bx - ax; const dy = by - ay;
+    const fraction = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - ax - dx * fraction, y - ay - dy * fraction);
+  }));
+
+  const gardenLabelLines = (name, wrap) => {
+    const letters = [...name];
+    if (!wrap && letters.length > 22) {
+      const middle = Math.floor(letters.length / 2);
+      const spaces = letters.flatMap((letter, index) => /\s/.test(letter) ? [index] : []);
+      const breakAt = spaces.sort((left, right) => Math.abs(left - middle) - Math.abs(right - middle))[0] ?? middle;
+      wrap = letters.slice(0, breakAt).filter((letter) => !/\s/.test(letter)).length;
+    }
+    if (wrap > 0) {
+      let count = 0;
+      const breakAt = letters.findIndex((letter) => !/\s/.test(letter) && ++count > wrap);
+      if (breakAt > 0) return [letters.slice(0, breakAt).join(""), letters.slice(breakAt).join("")];
+    }
+    return [name];
+  };
+
+  const compatibleGardenTrunks = (layout, routeHints, cells) => {
+    const used = new Set();
+    const trunks = [];
+    for (const { relationships, points } of layout.trunks || []) {
+      const ids = [...new Set(relationships)];
+      const members = ids.map((id) => Object.hasOwn(relationshipRecordById, id) && relationshipRecordById[id]);
+      if (members.length < 2 || members.some((member) => !member || used.has(member.id))) continue;
+      const [first] = members;
+      const target = cells.get(first.target_node_id);
+      if (!target || !isCardPort(points.at(-1), target)) continue;
+      const [joinX, joinY] = points[0];
+      if (!members.every((member) => {
+        const source = cells.get(member.source_node_id);
+        const branch = routeHints.get(member.id)?.points;
+        const [endX, endY] = branch?.at(-1) || [];
+        return source && branch && isCardPort(branch[0], source)
+          && endX === joinX && endY === joinY
+          && member.target_node_id === first.target_node_id && member.semantic === first.semantic
+          && member.review.result === first.review.result && member.review.state === first.review.state;
+      })) continue;
+      trunks.push({ points, members });
+      ids.forEach((id) => used.add(id));
+    }
+    return { trunks, branches: used };
+  };
+
+  const chooseGardenRelationship = (members, opener, openRelationship) => {
+    const chooser = document.querySelector("#global-trunk-chooser");
+    const options = chooser.querySelector("ul");
+    options.replaceChildren(...members.map((member) => {
+      const row = document.createElement("li");
+      const option = document.createElement("button");
+      option.type = "button";
+      option.append(
+        text("span", gardenRelationshipName(member)),
+        text("span", gardenRelationshipDirection(member), "global-trunk-direction"),
+      );
+      option.addEventListener("click", () => {
+        chooser.close();
+        openRelationship(member.id, opener);
+      });
+      row.append(option);
+      return row;
+    }));
+    opener.focus({ preventScroll: true });
+    chooser.showModal();
+  };
+
+  const drawGardenRelationships = ({ canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship }) => {
+    const defs = canvas.querySelector("defs");
+    const measurements = [];
+    const wires = [];
+    const routeHints = new Map(layout.routes || []);
+    const { trunks, branches } = compatibleGardenTrunks(layout, routeHints, cells);
+    const hitLayer = svgElement("g", { "aria-hidden": "true" });
+    // Every label takes precedence over the enlarged wire hit areas.
+    edgeLayer.append(hitLayer);
+
+    for (const semantic of ["decomposition", "collaboration", "formal"]) {
+      const marker = svgElement("marker", {
+        id: `global-arrow-${semantic}`, viewBox: "0 0 10 10",
+        refX: 10, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto",
+        class: `global-edge ${semantic}`,
+      });
+      marker.append(svgElement("path", { d: "M0 0 L10 5 L0 10 Z", class: "global-arrow" }));
+      defs.append(marker);
+    }
+
+    const wireAt = (event) => {
+      const position = new DOMPoint(event.clientX, event.clientY).matrixTransform(hitLayer.getScreenCTM().inverse());
+      const location = [position.x, position.y];
+      // Adjacent hit strokes can overlap when the fitted map is small.
+      let nearest = null;
+      let distance = Infinity;
+      for (const wire of wires) {
+        const candidateDistance = pathDistance(location, wire.points);
+        if (candidateDistance >= distance) continue;
+        nearest = wire;
+        distance = candidateDistance;
+      }
+      return nearest;
+    };
+    let hoveredWire = null;
+    const highlightWire = (wire) => {
+      if (wire === hoveredWire) return;
+      hoveredWire?.group.classList.remove("global-wire-hover");
+      hoveredWire = wire;
+      hoveredWire?.group.classList.add("global-wire-hover");
+    };
+    hitLayer.addEventListener("pointermove", (event) => highlightWire(wireAt(event)));
+    hitLayer.addEventListener("pointerleave", () => highlightWire(null));
+    hitLayer.addEventListener("click", (event) => wireAt(event)?.activate());
+
+    const bindActivation = (group, activate) => {
+      group.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        activate();
+      });
+    };
+    const drawWire = (group, points, relation, activate, arrow = true) => {
+      const d = points.map(([x, y], index) => `${index ? "L" : "M"} ${x} ${y}`).join(" ");
+      const line = svgElement("path", {
+        d, class: "global-wire",
+      });
+      if (arrow) line.setAttribute("marker-end", `url(#global-arrow-${relation.semantic})`);
+      hitLayer.append(svgElement("path", { d, class: "global-wire-hit" }));
+      group.append(line);
+      wires.push({ group, points, activate });
+      return line;
+    };
+
+    for (const relation of Object.values(relationshipRecordById)) {
+      const source = cells.get(relation.source_node_id);
+      const target = cells.get(relation.target_node_id);
+      if (!source || !target) continue;
+      const name = gardenRelationshipName(relation);
+      const trust = projectedReviewClass(relation.review);
+      const group = svgElement("g", {
+        class: `global-edge ${relation.semantic} review-${trust}`,
+        tabindex: 0, role: "button",
+        "aria-label": `${name}，${gardenRelationshipDirection(relation)}，${projectedReviewLabel(relation.review)}，打开关系证据`,
+        "data-relationship-id": relation.id,
+      });
+      const activate = () => openRelationship(relation.id, group);
+      const hint = routeHints.get(relation.id);
+      const branch = branches.has(relation.id);
+      const accepted = branch || (hint && isCardPort(hint.points[0], source) && isCardPort(hint.points.at(-1), target));
+      const { start, end } = edgeEndpoints(source, target, { left: bounds.x, top: bounds.y });
+      const points = accepted ? hint.points : [[start.x, start.y], [end.x, end.y]];
+      const [x, y] = accepted ? hint.label : [(start.x + end.x) / 2, (start.y + end.y) / 2];
+      const fontSize = accepted ? hint.font_size || 17 : 17;
+      const rows = gardenLabelLines(name, accepted ? hint.wrap : undefined);
+      const line = drawWire(group, points, relation, activate, !branch);
+      const maskId = `global-label-mask-${measurements.length}`;
+      const mask = svgElement("mask", {
+        id: maskId, ...bounds, maskUnits: "userSpaceOnUse", maskContentUnits: "userSpaceOnUse",
+      });
+      mask.append(svgElement("rect", { ...bounds, fill: "white" }));
+      const labelHit = svgElement("rect", { class: "global-label-hit", "aria-hidden": "true" });
+      const label = svgElement("text", { x, y, class: "global-relation-label" });
+      label.style.fontSize = `${fontSize}px`;
+      for (const [index, row] of rows.entries()) {
+        const baseline = y + (index - (rows.length - 1) / 2) * fontSize * 1.12;
+        const span = svgElement("tspan", { x, y: baseline });
+        span.textContent = row;
+        label.append(span);
+      }
+      labelHit.addEventListener("click", activate);
+      bindActivation(group, activate);
+      group.append(labelHit, label);
+      defs.append(mask);
+      edgeLayer.append(group);
+      measurements.push({ line, label, labelHit, mask, maskId });
+    }
+    for (const { points, members } of trunks) {
+      const [first] = members;
+      const targetName = moduleById[first.target_node_id].name;
+      const group = svgElement("g", {
+        class: `global-edge global-trunk ${first.semantic} review-${projectedReviewClass(first.review)}`,
+        tabindex: 0, role: "button", "data-target-node-id": first.target_node_id,
+        "aria-label": `查看指向${targetName}的${members.length}条共享关系`,
+      });
+      const activate = () => chooseGardenRelationship(members, group, openRelationship);
+      drawWire(group, points, first, activate);
+      bindActivation(group, activate);
+      const [cx, cy] = points[0];
+      group.append(svgElement("circle", { cx, cy, r: 3.1, class: "global-trunk-junction" }));
+      edgeLayer.append(group);
+    }
+
+    // The board has no text metrics until the hidden global panel is opened.
+    return () => {
+      for (const { line, label, labelHit, mask, maskId } of measurements) {
+        if (line.hasAttribute("mask")) continue;
+        const box = label.getBBox();
+        if (!box.width || !box.height) continue;
+        for (const key of ["x", "y", "width", "height"]) labelHit.setAttribute(key, box[key]);
+        for (const row of label.children) {
+          const { x, y, width, height } = row.getBBox();
+          mask.append(svgElement("rect", { x: x - 1, y: y - 1, width: width + 2, height: height + 2, fill: "black" }));
+        }
+        line.setAttribute("mask", `url(#${maskId})`);
+      }
+    };
+  };
+
   const initializeGlobalView = () => {
     const main = document.querySelector("main");
     const toggle = document.querySelector("#global-view-button");
     const panel = document.querySelector("#global-view");
     const back = document.querySelector("#global-view-back");
     const canvas = document.querySelector("#global-view-canvas");
+    const zoneLayer = document.querySelector("#global-view-zones");
     const edgeLayer = document.querySelector("#global-view-edges");
     const nodeLayer = document.querySelector("#global-view-nodes");
-    const relationList = document.querySelector("#global-view-relations");
     const svgElement = (tag, attributes) => {
       const element = document.createElementNS(canvas.namespaceURI, tag);
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -1754,30 +1974,54 @@
     const nodeIds = [...new Set(Object.values(viewById).flatMap(
       (view) => view.appearances.map(({ node_id }) => node_id),
     ))];
-    const columns = Math.max(1, Math.ceil(Math.sqrt(nodeIds.length * 1.5)));
-    const cardWidth = 182;
-    const cardHeight = 46;
-    const cells = new Map(nodeIds.map((id, index) => {
-      const left = 26 + (index % columns) * 226;
-      const top = 26 + Math.floor(index / columns) * 106;
+    const layout = projectPage.garden_layout || {};
+    const [layoutWidth, layoutHeight] = layout.size || [0, 0];
+    const positions = new Map(layout.nodes || []);
+    const unplaced = nodeIds.filter((id) => !positions.has(id));
+    const cardWidth = 236;
+    const cardHeight = 76;
+    const radius = unplaced.length < 3 ? 0 : unplaced.length * 54;
+    for (const [index, id] of unplaced.entries()) {
+      const angle = index * 2 * Math.PI / unplaced.length;
+      positions.set(id, [
+        60 + radius * (1 + Math.cos(angle)) + (radius ? 0 : index * 450),
+        layoutHeight + 60 + radius * (1 + Math.sin(angle)),
+      ]);
+    }
+    const cells = new Map(nodeIds.map((id) => {
+      const [left, top] = positions.get(id);
       return [id, { left, top, right: left + cardWidth, bottom: top + cardHeight, width: cardWidth, height: cardHeight }];
     }));
+    const extent = [...cells.values()];
+    const margin = unplaced.length ? 60 : 0;
     const bounds = Object.freeze({
       x: 0,
       y: 0,
-      width: 52 + (columns - 1) * 226 + cardWidth,
-      height: 52 + (Math.max(1, Math.ceil(nodeIds.length / columns)) - 1) * 106 + cardHeight,
+      width: Math.max(1, layoutWidth, ...extent.map(({ right }) => right + margin)),
+      height: Math.max(1, layoutHeight, ...extent.map(({ bottom }) => bottom + margin)),
     });
-    const boundsAsRect = { left: bounds.x, top: bounds.y };
     const fit = () => canvas.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
 
+    const rootIds = new Set(viewById[projection.root_view_id].appearances.map(({ node_id }) => node_id));
+    for (const { x, y, width, height, tint } of layout.zones || []) {
+      const area = svgElement("foreignObject", { x, y, width, height });
+      const wash = text("div", "", "global-zone");
+      wash.style.setProperty("--zone-tint", tint);
+      area.append(wash);
+      zoneLayer.append(area);
+    }
     for (const [id, cell] of cells) {
       const node = moduleById[id];
-      const group = svgElement("g", { "data-node-id": id, class: "global-node" });
-      const name = svgElement("text", { x: cell.left + cardWidth / 2, y: cell.top + cardHeight / 2 });
-      name.textContent = node.name;
+      const group = svgElement("g", {
+        "data-node-id": id, class: rootIds.has(id) ? "global-node global-root-node" : "global-node",
+        role: "img", "aria-label": node.name, tabindex: 0,
+      });
+      const name = svgElement("foreignObject", {
+        x: cell.left, y: cell.top, width: cardWidth, height: cardHeight,
+      });
+      name.append(text("div", node.name, "global-node-name"));
       group.append(svgElement("rect", {
-        x: cell.left, y: cell.top, width: cardWidth, height: cardHeight, rx: 9,
+        x: cell.left, y: cell.top, width: cardWidth, height: cardHeight, rx: 17,
       }), name);
       nodeLayer.append(group);
     }
@@ -1791,50 +2035,16 @@
       return true;
     };
 
-    for (const relation of Object.values(relationshipRecordById)) {
-      const source = cells.get(relation.source_node_id);
-      const target = cells.get(relation.target_node_id);
-      if (!source || !target) continue;
-      const name = relation.presentation_zh?.relationship_name || relation.name;
-      const direction = `${moduleById[relation.source_node_id].name} → ${moduleById[relation.target_node_id].name}`;
-      const trusted = relation.review.result === "APPROVED" && relation.review.state === "current";
-      const group = svgElement("g", {
-        class: `global-edge ${trusted ? "reviewed" : "candidate"} ${relation.semantic}`,
-        tabindex: 0, role: "button", "aria-label": `${name}，${direction}，打开关系证据`,
-        "data-relationship-id": relation.id,
-      });
-      const { start, end } = edgeEndpoints(source, target, boundsAsRect);
-      const line = svgElement("path", {
-        d: `M ${start.x} ${start.y} L ${end.x} ${end.y}`, "marker-end": "url(#global-arrow)",
-      });
-      const horizontal = start.y === end.y;
-      const label = svgElement("text", {
-        x: (start.x + end.x) / 2,
-        y: horizontal ? start.y - cardHeight / 2 - 10 : (start.y + end.y) / 2 - 6,
-      });
-      label.textContent = name;
-      group.append(line, label);
-      group.addEventListener("click", () => openRelationship(relation.id, group));
-      group.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        openRelationship(relation.id, group);
-      });
-      edgeLayer.append(group);
-
-      const row = text("li", "");
-      const button = text("button", `${name} · ${direction}`);
-      button.type = "button";
-      button.addEventListener("click", () => openRelationship(relation.id, button));
-      row.append(button);
-      relationList.append(row);
-    }
+    const measureGardenLabels = drawGardenRelationships({
+      canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship,
+    });
 
     const open = () => {
       panel.hidden = false;
       toggle.setAttribute("aria-expanded", "true");
       main.classList.add("show-global-view");
       fit();
+      measureGardenLabels();
       back.focus();
     };
     const close = () => {
@@ -1884,7 +2094,7 @@
     }
     workflowToggle.hidden = !presentation.workflow;
     if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
-    initializeGlobalView();
   }
+  if (hasGlobalView) initializeGlobalView();
   initializeSourceFacts(); renderRelationships(); render();
 })();
