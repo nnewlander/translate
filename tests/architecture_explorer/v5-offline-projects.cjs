@@ -16,13 +16,18 @@ async function verifyOfflineProjects({
     }, selector);
     await pressKey("Enter");
   };
-  const clickTarget = async (selector) => {
-    const { x, y } = await inPage((selector) => {
+  const clickTarget = async (selector, lineFraction = null) => {
+    const { x, y } = await inPage((selector, lineFraction) => {
       const label = document.querySelector(selector);
       label.scrollIntoView({ block: "center" });
+      if (lineFraction !== null) {
+        const point = label.getPointAtLength(label.getTotalLength() * lineFraction);
+        const screen = point.matrixTransform(label.getScreenCTM());
+        return { x: screen.x, y: screen.y };
+      }
       const { left, top, width, height } = label.getBoundingClientRect();
       return { x: left + width / 2, y: top + height / 2 };
-    }, selector);
+    }, selector, lineFraction);
     for (const type of ["mousePressed", "mouseReleased"]) {
       await cdp.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
     }
@@ -309,6 +314,8 @@ async function verifyOfflineProjects({
   });
   await cdp.send("Page.navigate", { url: pageUrl });
   await readyAt(pageUrl);
+  const selectorInk = await inPage(() => getComputedStyle(document.querySelector("h1")).color);
+  assert.equal(selectorInk, "rgb(40, 51, 38)");
   const projects = [];
   const widths = collidingIds ? [1440, 480] : [1440, 960, 480, 428];
   for (const width of widths) {
@@ -330,6 +337,93 @@ async function verifyOfflineProjects({
       await pressKey("Enter");
       assert.equal(await selectorTop(), selectorY, "Selector must stay at the same height when opening the full map");
       assert.equal(await isVisible("#global-view"), true);
+      if (!collidingIds) {
+        const graph = await inPage(() => {
+          const { canvas, projection } = window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW;
+          return {
+            nodes: [...canvas.querySelectorAll("[data-node-id]")].map((node) => node.dataset.nodeId).sort(),
+            expectedNodes: [...new Set(Object.values(projection.view_index).flatMap(
+              (view) => view.appearances.map(({ node_id }) => node_id),
+            ))].sort(),
+            relationships: [...canvas.querySelectorAll("[data-relationship-id]")]
+              .map((edge) => edge.dataset.relationshipId).sort(),
+            expectedRelationships: Object.keys(projection.relationship_index).sort(),
+            hasIndex: document.querySelector("#global-view").textContent.includes("查看全图关系列表"),
+          };
+        });
+        assert.deepEqual(graph.nodes, graph.expectedNodes);
+        assert.deepEqual(graph.relationships, graph.expectedRelationships);
+        assert.equal(graph.hasIndex, false);
+        const graphInk = await inPage(() => {
+          const canvas = document.querySelector("#global-view-canvas");
+          return [...new Set([
+            ...[...canvas.querySelectorAll(".global-node-name")].map((node) => getComputedStyle(node).color),
+            ...[...canvas.querySelectorAll(".global-relation-label, .global-relation-label tspan")]
+              .map((label) => getComputedStyle(label).fill),
+          ])];
+        });
+        assert.deepEqual(graphInk, [selectorInk]);
+        const surface = await inPage(() => {
+          const canvas = document.querySelector("#global-view-canvas");
+          const canvasStyle = getComputedStyle(canvas);
+          return {
+            perimeter: {
+              color: canvasStyle.backgroundColor,
+              image: canvasStyle.backgroundImage,
+              hasArtwork: Boolean(canvas.querySelector("image")),
+            },
+            zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
+              const style = getComputedStyle(zone);
+              return {
+                background: style.backgroundColor,
+                gradients: style.backgroundImage,
+                shadow: style.boxShadow,
+                decoration: getComputedStyle(zone, "::after").content,
+                border: style.borderTopColor,
+              };
+            }),
+          };
+        });
+        assert.deepEqual(surface.perimeter, {
+          color: "rgb(255, 254, 252)",
+          image: [
+            "radial-gradient(43% 35% at 92% 5%, rgb(252, 244, 247), rgba(0, 0, 0, 0) 100%)",
+            "radial-gradient(31% 42% at 100% 18%, rgb(252, 247, 239), rgba(0, 0, 0, 0) 100%)",
+            "none",
+          ].join(", "),
+          hasArtwork: false,
+        });
+        assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
+        for (const zone of surface.zones) {
+          assert.deepEqual(zone, {
+            background: "rgb(255, 255, 255)", gradients: "none", shadow: "none",
+            decoration: "none", border: "rgb(237, 241, 233)",
+          });
+        }
+        const card = await inPage((id) => {
+          const node = document.querySelector(`#global-view [data-node-id="${id}"]`);
+          const box = node.getBBox();
+          const face = node.querySelector("rect");
+          return {
+            x: box.x, y: box.y, name: node.textContent.trim(),
+            border: getComputedStyle(face).stroke,
+          };
+        }, project === "translate" ? "translation-execution" : "serializer");
+        assert.equal(card.name, project === "translate" ? "翻译执行与模型接入" : "Serializer");
+        assert.equal(card.border, "rgb(146, 152, 63)");
+        if (project === "translate") assert.deepEqual([card.x, card.y], [253, 195]);
+        const blockedLabels = await inPage(() => [...document.querySelectorAll("#global-view .global-relation-label")]
+          .flatMap((label) => {
+            const box = label.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            const owner = label.closest("[data-relationship-id]");
+            return hit === owner.querySelector(".global-label-hit") ? [] : [owner.dataset.relationshipId];
+          }));
+        assert.deepEqual(blockedLabels, [], "Each visible relationship name must receive its own pointer hit");
+        assert.equal(await inPage(() => getComputedStyle(
+          document.querySelector("#global-view .global-relation-label"),
+        ).fontWeight), "650");
+      }
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
         const { left, top, width, height } = canvas.getBoundingClientRect();
@@ -406,10 +500,61 @@ async function verifyOfflineProjects({
         const relation = "relationship:production-control:launches:translation-execution";
         await activate("#global-view-button");
         assert.equal(await isVisible("#global-view"), true);
-        await activate(`#global-view [data-relationship-id="${relation}"]`);
+        const edge = `#global-view [data-relationship-id="${relation}"]`;
+        const route = await inPage((edge) => {
+          const group = document.querySelector(edge);
+          const path = group.querySelector("path");
+          const start = path.getPointAtLength(0);
+          const end = path.getPointAtLength(path.getTotalLength());
+          const label = group.querySelector("text");
+          return {
+            start: [start.x, start.y], end: [end.x, end.y],
+            label: [Number(label.getAttribute("x")), Number(label.getAttribute("y"))],
+            name: label.textContent,
+          };
+        }, edge);
+        assert.deepEqual(route, {
+          start: [253, 2112], end: [253, 233], label: [217, 1172.5], name: "进程启动",
+        });
+        await capture(`translate-full-map-${width}.png`);
+        await clickTarget(`${edge} path`, .23);
         assert.match(await detail(), /当前有效/);
         assert.match(await detail(), /Supervisor/);
         assert.match(await detail(), /批准范围/);
+        const lineDetail = await detail();
+        await closeDetail();
+        await clickTarget(`${edge} text`);
+        assert.equal(await detail(), lineDetail);
+        await closeDetail();
+        const shared = "#global-view .global-trunk";
+        assert.equal(await inPage((shared) => document.querySelectorAll(shared).length, shared), 3);
+        const wrappedName = await inPage(() => [...document.querySelectorAll(
+          '[data-relationship-id="candidate-collaboration:checkpoint-final-qa-evidence-to-release-membership-derivation"] text tspan',
+        )].map((row) => row.textContent.trim()));
+        assert.deepEqual(wrappedName, ["最终 QA 工件", "提供发布成员依据"]);
+        const branch = '#global-view [data-relationship-id="candidate-collaboration:v4-t07-d050-exact-binding-to-request"]';
+        await clickTarget(`${branch} path`, .25);
+        const branchDetail = await detail();
+        assert.match(branchDetail, /精确证据进入请求/);
+        assert.match(branchDetail, /未审核/);
+        await closeDetail();
+        await clickTarget(`${branch} text`);
+        assert.equal(await detail(), branchDetail);
+        await closeDetail();
+        const trunk = `${shared}[data-target-node-id="v4-t07-calibration-request"]`;
+        await clickTarget(`${trunk} path`, .55);
+        const chooser = "#global-trunk-chooser";
+        const choices = await inPage((chooser) => [...document.querySelectorAll(`${chooser}[open] li button`)]
+          .map((button) => button.firstElementChild.textContent), chooser);
+        assert.deepEqual(choices, ["精确证据进入请求", "视图片段进入请求"]);
+        await capture(`translate-shared-relationship-${width}.png`);
+        await clickTarget(`${chooser} li:first-child button`);
+        assert.equal(await detail(), branchDetail);
+        await closeDetail();
+        await activate(trunk);
+        await activate(`${chooser} li:last-child button`);
+        assert.match(await detail(), /视图片段进入请求/);
+        assert.notEqual(await detail(), branchDetail);
         await closeDetail();
         await activate("#back-button");
         assert.equal(await isVisible('[data-module-id="worker-production-entry-guard"]'), true);
@@ -427,6 +572,10 @@ async function verifyOfflineProjects({
         assert.match(await detail(), /Serializer → Signer/);
         assert.match(await detail(), /未审核/);
         assert.match(await detail(), /src\/itsdangerous\/serializer\.py:311[–-]318/);
+        const labelDetail = await detail();
+        await closeDetail();
+        await clickTarget('#global-view [data-relationship-id="serializer-signs-with-signer"] path', .25);
+        assert.equal(await detail(), labelDetail);
         await closeDetail();
         await activate("#back-button");
         assert.equal(await isVisible('[data-module-id="hmac-algorithm"]'), true);
@@ -451,7 +600,7 @@ async function verifyOfflineProjects({
       if (!collidingIds && project === "translate") await verifyNearestAncestor();
       const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
         .map((element) => new URL(element.src || element.href).protocol));
-      assert.deepEqual(assets, ["file:", "file:", "file:", "file:"]);
+      assert.deepEqual(assets, ["file:", "file:", "file:", "file:", "file:"]);
       await activate("#project-selector-button");
       await readyAt(pageUrl);
       if (!collidingIds) {

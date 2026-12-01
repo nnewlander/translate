@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Architecture Explorer</title>
+    <link rel="stylesheet" href="project-ink.css">
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
@@ -107,18 +108,11 @@
       <section id="global-view" aria-label="全局视野" hidden>
         <svg id="global-view-canvas" aria-label="当前项目的全局架构图" aria-describedby="global-view-controls" role="group" tabindex="0" preserveAspectRatio="xMidYMid meet">
           <desc id="global-view-controls">滚轮或双指缩放，拖拽或方向键平移，加减键缩放，0 键适应全图。</desc>
-          <defs>
-            <marker id="global-arrow" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto" markerUnits="userSpaceOnUse">
-              <path d="M0 0 L9 4 L0 8 Z" fill="#596343"></path>
-            </marker>
-          </defs>
+          <defs></defs>
+          <g id="global-view-zones" aria-hidden="true"></g>
           <g id="global-view-edges"></g>
           <g id="global-view-nodes"></g>
         </svg>
-        <details id="global-view-relation-index">
-          <summary>查看全图关系列表</summary>
-          <ul id="global-view-relations"></ul>
-        </details>
       </section>
       <p id="load-error" class="load-error" role="alert" hidden></p>
     </main>
@@ -134,6 +128,11 @@
       <form method="dialog"><button class="dialog-close" aria-label="取消选择内部视图">×</button></form>
       <h2 id="global-view-chooser-title"></h2>
       <div id="global-view-destinations"></div>
+    </dialog>
+    <dialog id="global-trunk-chooser" aria-labelledby="global-trunk-title">
+      <h2 id="global-trunk-title">选择要查看的关系</h2>
+      <ul></ul>
+      <form method="dialog"><button value="cancel">取消</button></form>
     </dialog>
     <script src="explorer-data.js"></script>
     <script src="t4-state.js"></script>

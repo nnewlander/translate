@@ -6,12 +6,14 @@ from html import escape
 import json
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import sys
 from tempfile import TemporaryDirectory
 from typing import Any
 
 from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
-from .generator import ExplorerInputError, validate_cli_output_path, write_site
+from .garden_layout import load_garden_layout
+from .generator import PROJECT_INK_STYLESHEET, ExplorerInputError, validate_cli_output_path, write_site
 from .review_cli import main as build_reviewed_site
 from .view_definitions import apply_view_definitions
 
@@ -140,6 +142,7 @@ def build_candidate_site(
         "project_page": {
             "candidate_only": True,
             "presentation": {},
+            "garden_layout": load_garden_layout(directory / "garden.json"),
             **({"selector_href": "../index.html"} if selector else {}),
         },
         "snapshot": {"revision": project["revision"]},
@@ -184,6 +187,13 @@ def build_bundle(
     )
     template = (manifest_path.parent / "project-selector.html").read_text(encoding="utf-8")
     translate = by_id["translate"]
+    layout_override = manifest_path.parent / translate["id"] / "garden.json"
+    project_page = {
+        "selector_href": "../index.html",
+        "presentation": translate["presentation"],
+    }
+    if layout_override.is_file():
+        project_page["garden_layout"] = load_garden_layout(layout_override)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".v5-", dir=output.parent) as temporary:
         staged = Path(temporary) / "site"
@@ -199,14 +209,12 @@ def build_bundle(
             ],
             site_metadata={
                 "project": {field: translate[field] for field in ("id", "name")},
-                "project_page": {
-                    "selector_href": "../index.html",
-                    "presentation": translate["presentation"],
-                },
+                "project_page": project_page,
             },
         ) != 0:
             raise ExplorerInputError("Original translate reviewed relationship build failed")
         (staged / "index.html").write_text(template.replace("{{projects}}", cards), encoding="utf-8")
+        shutil.copyfile(staged / "translate" / PROJECT_INK_STYLESHEET, staged / PROJECT_INK_STYLESHEET)
         staged.rename(output)
     print(f"site={output / 'index.html'}")
 
@@ -235,7 +243,7 @@ def main() -> int:
                 inputs=(args.project_directory, args.web_assets),
                 output_files=(
                     "explorer-data.json", "explorer-data.js", "index.html",
-                    "t4-state.js", "app.js", "styles.css",
+                    "t4-state.js", "app.js", "styles.css", PROJECT_INK_STYLESHEET,
                 ),
             )
             build_candidate_site(

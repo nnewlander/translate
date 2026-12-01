@@ -1,0 +1,11 @@
+{
+  "size": [552, 752],
+  "zones": [
+    {"x": 40, "y": 25, "width": 472, "height": 702, "tint": "#edf5e9"}
+  ],
+  "nodes": [
+    ["serializer", [158, 68]],
+    ["signer", [158, 338]],
+    ["hmac-algorithm", [158, 608]]
+  ]
+}

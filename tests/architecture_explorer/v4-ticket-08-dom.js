@@ -41,6 +41,8 @@
     }
   };
 
+  const globalToggle = document.querySelector("#global-view-button");
+  assert(globalToggle.getClientRects().length > 0, "The reviewed site must expose its global view from the root");
   card("production-evidence").click();
   card("checkpoint-manifest-seal").dispatchEvent(new KeyboardEvent("keydown", {
     key: "Enter", bubbles: true,

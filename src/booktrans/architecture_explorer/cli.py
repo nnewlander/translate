@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from .generator import (
+    PROJECT_INK_STYLESHEET,
     build_explorer,
     scan_snapshot,
     validate_cli_output_path,
@@ -52,7 +53,10 @@ def main(argv: list[str] | None = None) -> int:
         args.output_directory,
         directory=True,
         inputs=(args.snapshot, args.mapping, args.web_assets),
-        output_files=("explorer-data.json", "explorer-data.js", "index.html", "app.js", "styles.css"),
+        output_files=(
+            "explorer-data.json", "explorer-data.js", "index.html", "app.js", "styles.css",
+            PROJECT_INK_STYLESHEET,
+        ),
     )
     data = attach_python_source_facts(
         build_explorer(args.snapshot, args.mapping),

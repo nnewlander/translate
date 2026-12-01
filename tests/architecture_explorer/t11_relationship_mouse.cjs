@@ -41,6 +41,40 @@ async function verifyRelationshipMouse({ cdp, evaluate, waitForPaint, pressKey, 
     await waitForPaint();
     assert.equal(await detail(), null);
   };
+  const currentView = () => inPage(() => document.querySelector("#breadcrumb .current").textContent);
+  const visible = (selector) => inPage((selector) => {
+    const element = document.querySelector(selector);
+    return element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible";
+  }, selector);
+  const checkGlobalRoundTrip = async (view, width, canGoBack) => {
+    assert.equal(await currentView(), view);
+    assert.equal(await visible("#back-button"), canGoBack);
+    assert.equal(await visible("#home-button"), true);
+    assert.equal(await visible("#global-view-button"), true);
+    assert.equal(await visible("#project-selector-button"), false);
+    assert.equal(await visible("#global-view"), false);
+
+    await mouseClick(await locate("#global-view-button"));
+    await waitForPaint();
+    assert.equal(await visible("#global-view-canvas"), true);
+    assert.equal(await visible("#module-grid"), false);
+    assert.equal(await visible("#back-button"), true);
+
+    await locate("#back-button", true);
+    await pressKey("Enter");
+    await waitForPaint();
+    assert.equal(await visible("#global-view"), false);
+    assert.equal(await visible("#module-grid"), true);
+    assert.equal(await currentView(), view);
+    assert.equal(await visible("#back-button"), canGoBack);
+    assert.equal(await evaluate("document.activeElement.id"), "global-view-button");
+    return { width, view: canGoBack ? "local" : "root" };
+  };
+  const viewNames = await inPage((ids) => {
+    const { view_index: views } = ARCHITECTURE_EXPLORER_DATA.view_projection;
+    return Object.fromEntries(ids.map(id => [id, views[id].display_name]));
+  }, [...reviewedViews.keys()]);
+  const rootView = viewNames["top-level"];
   const routes = await inPage((ids) => {
     const { root_view_id: root, view_index: views } = ARCHITECTURE_EXPLORER_DATA.view_projection;
     const routes = new Map([[root, []]]);
@@ -54,15 +88,18 @@ async function verifyRelationshipMouse({ cdp, evaluate, waitForPaint, pressKey, 
     return ids.map((id) => routes.get(id));
   }, [...reviewedViews.keys()]);
   const observations = [];
+  const navigation = [];
   for (const width of [1440, 500]) {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, mobile: false, deviceScaleFactor: 1 });
     await waitForPaint();
     assert.equal(await evaluate("innerWidth"), width);
     for (const [index, [view, count]] of [...reviewedViews].entries()) {
-      if (await evaluate("document.querySelector('#home-button').getClientRects().length > 0")) {
+      if (await currentView() !== rootView) {
         await locate("#home-button", true);
         await pressKey("Enter");
+        await waitForPaint();
       }
+      assert.equal(await currentView(), rootView);
       for (const nodeId of routes[index]) {
         await locate(`[data-module-id="${nodeId}"]`, true);
         await pressKey("Enter");
@@ -72,10 +109,13 @@ async function verifyRelationshipMouse({ cdp, evaluate, waitForPaint, pressKey, 
         }
       }
       await waitForPaint();
+      assert.equal(await currentView(), viewNames[view]);
+      if (index <= 1) {
+        navigation.push(await checkGlobalRoundTrip(viewNames[view], width, index !== 0));
+      }
       if (view === "top-level") {
         const card = '[data-module-id="document-understanding"]';
         const menuOpen = () => evaluate("!document.querySelector('#module-context-menu').hidden");
-        const atRoot = () => evaluate("document.querySelector('#home-button').getClientRects().length === 0");
         const cardCenter = await locate(card);
         await mouseClick(cardCenter, "right");
         assert.equal(await menuOpen(), true);
@@ -87,13 +127,16 @@ async function verifyRelationshipMouse({ cdp, evaluate, waitForPaint, pressKey, 
         assert.equal(await menuOpen(), false);
         await mouseClick(blank);
         assert.equal(await detail(), null);
-        assert.equal(await atRoot(), true);
+        assert.equal(await currentView(), rootView);
         await mouseClick(await locate(card));
-        assert.equal(await atRoot(), false);
+        await waitForPaint();
+        assert.notEqual(await currentView(), rootView);
+        assert.equal(await visible("#back-button"), true);
         await locate("#back-button", true);
         await pressKey("Enter");
         await waitForPaint();
-        assert.equal(await atRoot(), true);
+        assert.equal(await currentView(), rootView);
+        assert.equal(await visible("#back-button"), false);
         assert.equal(await evaluate(`document.activeElement.matches(${JSON.stringify(card)})`), true);
       }
       const edges = await inPage((view) => {
@@ -149,7 +192,7 @@ async function verifyRelationshipMouse({ cdp, evaluate, waitForPaint, pressKey, 
     }
   }
   fs.writeFileSync(evidencePath, JSON.stringify({
-    browser: (await cdp.send("Browser.getVersion")).product, observations,
+    browser: (await cdp.send("Browser.getVersion")).product, navigation, observations,
   }, null, 2), "utf8");
   const failures = observations.filter(({ opened, id, sameEvidence }) => opened !== id || !sameEvidence);
   assert.equal(failures.length, 0, failures.map(({ width, id, target, opened }) => `${width}px ${id}: ${target} → ${opened}`).join("\n"));
