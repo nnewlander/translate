@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .batch_import import PublishedReview, read_published_review_batch
+from .garden_layout import load_garden_layout
 from .generator import PROJECT_INK_STYLESHEET, ExplorerInputError, validate_cli_output_path, write_json, write_site
 from .candidate_fragments import apply_candidate_fragments
 from .continuity import update_review_state
@@ -745,12 +746,13 @@ def _main(
     view_definition_paths = tuple(args.view_definition) or discover_view_definition_paths(
         args.repository
     )
+    garden_path = args.repository / "architecture-explorer/garden.json"
     output = validate_cli_output_path(
         args.repository, args.output_directory, directory=True,
         inputs=tuple(
             path for path in (
                 args.snapshot, args.mapping, args.candidate, args.review_mapping, args.review_source,
-                args.navigation, args.web_assets, review_state_path,
+                args.navigation, args.web_assets, review_state_path, garden_path,
                 args.node_review_decision, args.node_review_source,
                 node_review_state_path,
                  args.node_review_definitions,
@@ -998,9 +1000,15 @@ def _main(
             data["generation_inputs"]["relationship_reviews"] = (
                 material_generation_inputs
             )
+    project_page = dict(site_metadata["project_page"]) if site_metadata is not None else {}
+    if "garden_layout" not in project_page:
+        garden = load_garden_layout(garden_path)
+        if garden:
+            project_page["garden_layout"] = garden
+    if project_page:
+        data["project_page"] = project_page
     if site_metadata is not None:
         data["project"] = site_metadata["project"]
-        data["project_page"] = site_metadata["project_page"]
     write_site(data, output, args.web_assets)
     relation = data["architecture"]["relationships"][0]
     if site_metadata is None:

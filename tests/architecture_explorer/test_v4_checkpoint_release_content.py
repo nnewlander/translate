@@ -58,6 +58,21 @@ def generated_site(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, dict
     return site, json.loads((site / "explorer-data.json").read_text(encoding="utf-8"))
 
 
+def test_direct_reviewed_build_preserves_calibration_request_garden(generated_site) -> None:
+    _, data = generated_site
+    garden = data.get("project_page", {}).get("garden_layout")
+    assert garden, "The original reviewed build must publish the approved garden layout"
+    assert garden["size"] == [5219, 3528]
+    target = "v4-t07-calibration-request"
+    relations = [
+        "candidate-collaboration:v4-t07-d050-exact-binding-to-request",
+        "candidate-collaboration:v4-t07-translation-view-to-calibration-request",
+    ]
+    assert dict(garden["nodes"])[target] == [2493, 2958]
+    assert all(relation in dict(garden["routes"]) for relation in relations)
+    assert any(trunk["relationships"] == relations for trunk in garden["trunks"])
+
+
 def test_seal_route_is_discovered_and_projected_as_pending(generated_site) -> None:
     site, data = generated_site
     projection = data["view_projection"]

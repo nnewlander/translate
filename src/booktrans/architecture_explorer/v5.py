@@ -3,19 +3,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 from html import escape
-from itertools import pairwise
 import json
-from math import hypot
 from pathlib import Path, PurePosixPath
 import re
 import shutil
 import sys
 from tempfile import TemporaryDirectory
-from typing import Annotated, Any, Self
-
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, ValidationError, model_validator
+from typing import Any
 
 from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
+from .garden_layout import load_garden_layout
 from .generator import PROJECT_INK_STYLESHEET, ExplorerInputError, validate_cli_output_path, write_site
 from .review_cli import main as build_reviewed_site
 from .view_definitions import apply_view_definitions
@@ -26,83 +23,6 @@ def _document(path: Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ExplorerInputError(f"{path.name} must contain a JSON object")
     return data
-
-
-_Coordinate = Annotated[float, Field(ge=0)]
-_Point = tuple[_Coordinate, _Coordinate]
-_Polyline = Annotated[list[_Point], Field(min_length=2)]
-
-
-class _GardenGeometry(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False, extra="forbid")
-
-
-class _GardenZone(_GardenGeometry):
-    x: _Coordinate
-    y: _Coordinate
-    width: PositiveFloat
-    height: PositiveFloat
-    tint: Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
-
-
-class _GardenRoute(_GardenGeometry):
-    points: _Polyline
-    label: _Point
-    wrap: PositiveInt | None = None
-    font_size: PositiveInt | None = None
-
-    @model_validator(mode="after")
-    def validate_label_anchor(self) -> Self:
-        x, y = self.label
-        tolerance = 0.01  # The approved coordinates are rounded to .001 board units.
-        for (x0, y0), (x1, y1) in pairwise(self.points):
-            length = hypot(x1 - x0, y1 - y0)
-            if not length:
-                continue
-            ux, uy = (x1 - x0) / length, (y1 - y0) / length
-            along = (x - x0) * ux + (y - y0) * uy
-            distance = abs((x - x0) * uy - (y - y0) * ux)
-            if -tolerance <= along <= length + tolerance and distance <= tolerance:
-                return self
-        raise ValueError("label must lie on its relationship route")
-
-
-class _GardenTrunk(_GardenGeometry):
-    points: _Polyline
-    relationships: Annotated[list[str], Field(min_length=2)]
-
-
-class _GardenLayout(_GardenGeometry):
-    size: tuple[PositiveFloat, PositiveFloat]
-    zones: list[_GardenZone] = Field(default_factory=list)
-    nodes: list[tuple[str, _Point]] = Field(default_factory=list)
-    routes: list[tuple[str, _GardenRoute]] = Field(default_factory=list)
-    trunks: list[_GardenTrunk] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def validate_board_extents(self) -> Self:
-        width, height = self.size
-        geometry = [
-            *((node_id, [position]) for node_id, position in self.nodes),
-            *((relation_id, [route.label, *route.points]) for relation_id, route in self.routes),
-            *(("shared trunk", trunk.points) for trunk in self.trunks),
-            *(("zone", [(zone.x + zone.width, zone.y + zone.height)]) for zone in self.zones),
-        ]
-        for name, points in geometry:
-            if any(x > width or y > height for x, y in points):
-                raise ValueError(f"{name} geometry lies outside the declared garden size")
-        return self
-
-
-def _garden_layout(directory: Path) -> dict[str, Any]:
-    path = directory / "garden.json"
-    if not path.is_file():
-        return {}
-    try:
-        layout = _GardenLayout.model_validate_json(path.read_text(encoding="utf-8"), strict=True)
-    except ValidationError as error:
-        raise ExplorerInputError(f"{path.name}: {error}") from error
-    return layout.model_dump(mode="json", exclude_unset=True, exclude_none=True)
 
 
 ITS_DANGEROUS = Path(__file__).resolve().parents[3] / "architecture-explorer/projects/itsdangerous"
@@ -222,7 +142,7 @@ def build_candidate_site(
         "project_page": {
             "candidate_only": True,
             "presentation": {},
-            "garden_layout": _garden_layout(directory),
+            "garden_layout": load_garden_layout(directory / "garden.json"),
             **({"selector_href": "../index.html"} if selector else {}),
         },
         "snapshot": {"revision": project["revision"]},
@@ -267,6 +187,13 @@ def build_bundle(
     )
     template = (manifest_path.parent / "project-selector.html").read_text(encoding="utf-8")
     translate = by_id["translate"]
+    layout_override = manifest_path.parent / translate["id"] / "garden.json"
+    project_page = {
+        "selector_href": "../index.html",
+        "presentation": translate["presentation"],
+    }
+    if layout_override.is_file():
+        project_page["garden_layout"] = load_garden_layout(layout_override)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix=".v5-", dir=output.parent) as temporary:
         staged = Path(temporary) / "site"
@@ -282,11 +209,7 @@ def build_bundle(
             ],
             site_metadata={
                 "project": {field: translate[field] for field in ("id", "name")},
-                "project_page": {
-                    "selector_href": "../index.html",
-                    "presentation": translate["presentation"],
-                    "garden_layout": _garden_layout(manifest_path.parent / "translate"),
-                },
+                "project_page": project_page,
             },
         ) != 0:
             raise ExplorerInputError("Original translate reviewed relationship build failed")

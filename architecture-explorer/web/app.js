@@ -2093,7 +2093,7 @@
     }
     workflowToggle.hidden = !presentation.workflow;
     if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
-    initializeGlobalView();
   }
+  if (project || projectPage.garden_layout) initializeGlobalView();
   initializeSourceFacts(); renderRelationships(); render();
 })();
