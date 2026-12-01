@@ -58,9 +58,9 @@ async function verifyRelationshipMouse({ cdp, evaluate, waitForPaint, pressKey, 
     await waitForPaint();
     assert.equal(await visible("#global-view-canvas"), true);
     assert.equal(await visible("#module-grid"), false);
-    assert.equal(await visible("#global-view-back"), true);
+    assert.equal(await visible("#back-button"), true);
 
-    await locate("#global-view-back", true);
+    await locate("#back-button", true);
     await pressKey("Enter");
     await waitForPaint();
     assert.equal(await visible("#global-view"), false);

@@ -94,7 +94,11 @@ main.has-project-navigation:not(.show-global-view) {
 #back-button .floating-nav-tooltip { left: calc(100% + 9px); transform: translateY(-50%); }
 .floating-nav-right .floating-nav-tooltip { right: calc(100% + 9px); transform: translateY(-50%); }
 .floating-navigation button:hover { border-color: #c8869e; background: #fbe8ef; color: #813f57; }
-.floating-navigation button:focus-visible { outline: 3px solid rgba(214, 161, 180, 0.42); outline-offset: 2px; }
+.floating-navigation button:focus-visible,
+main:has(#global-view-canvas:focus-visible) #global-view-button {
+  outline: 3px solid rgba(214, 161, 180, 0.42);
+  outline-offset: 2px;
+}
 .floating-navigation button:hover .floating-nav-tooltip,
 .floating-navigation button:focus-visible .floating-nav-tooltip { visibility: visible; opacity: 1; }
 .evidence-link { border: 1px solid #b7c8af; background: #fff; color: #2f4630; }
@@ -941,34 +945,28 @@ h2 {
   .raw-evidence-facts { grid-template-columns: 1fr; }
 }
 
-.global-view-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.global-view-header button {
-  color: #75455a;
-  background: #fff6f8;
-  border: 1px solid #cdaab6;
-  padding: 8px 12px;
-  border-radius: 12px;
-  cursor: pointer;
-}
 .show-global-view > :not(#global-view):not(#bottom-navigation) { display: none; }
-.show-global-view .floating-navigation button:not(#project-selector-button) { visibility: hidden; }
-.global-view-header h2 { margin: 0; }
+html:has(.show-global-view) { overflow: hidden; overscroll-behavior: none; }
+.show-global-view { padding: 0; }
+#global-view {
+  position: fixed;
+  inset: 0;
+}
 #global-view-canvas {
   display: block;
   width: 100%;
-  height: min(70vh, 720px);
-  margin: 16px 0;
-  border: 1px solid #dad8bf;
-  border-radius: 16px;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
   background: radial-gradient(ellipse 43% 35% at 92% 5%, #fcf4f7, transparent 100%),
     radial-gradient(ellipse 31% 42% at 100% 18%, #fcf7ef, transparent 100%),
     #fffefc;
 }
+#global-view-canvas:active { cursor: grabbing; }
+#global-view-canvas:focus-visible { outline: none; }
+#global-view-destinations { display: grid; gap: 8px; }
+#global-view-destinations button { text-align: start; }
 #global-view-zones { pointer-events: none; }
 .global-zone {
   height: 100%;
@@ -976,6 +974,7 @@ h2 {
   border-radius: 45px;
   background: #fff;
 }
+.global-node { cursor: pointer; }
 .global-node rect {
   fill: #fffefc;
   stroke: #92983f;

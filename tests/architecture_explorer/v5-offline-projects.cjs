@@ -12,7 +12,7 @@ async function verifyOfflineProjects({
     await inPage((selector) => {
       const element = document.querySelector(selector);
       if (!element || !element.getClientRects().length) throw new Error(`Hidden or missing: ${selector}`);
-      element.focus();
+      element.focus({ preventScroll: true });
     }, selector);
     await pressKey("Enter");
   };
@@ -50,6 +50,203 @@ async function verifyOfflineProjects({
     await pressKey("Escape");
     await waitFor("!document.querySelector('#relationship-detail').open", "Evidence detail did not close");
     await waitForPaint();
+  };
+
+  const viewBox = () => inPage(() => {
+    const { x, y, width, height } = document.querySelector("#global-view-canvas").viewBox.baseVal;
+    return { x, y, width, height };
+  });
+  const verifyFittedBounds = async () => {
+    const clearance = await inPage(() => {
+      const { canvas, bounds } = window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW;
+      const matrix = canvas.getScreenCTM();
+      const start = new DOMPoint(bounds.x, bounds.y).matrixTransform(matrix);
+      const end = new DOMPoint(bounds.x + bounds.width, bounds.y + bounds.height).matrixTransform(matrix);
+      const left = document.querySelector("#back-button").getBoundingClientRect();
+      const right = [...document.querySelectorAll(".floating-nav-right button")]
+        .filter((button) => button.getClientRects().length)
+        .map((button) => button.getBoundingClientRect().left);
+      return { left: start.x - left.right, right: Math.min(...right) - end.x, top: start.y, bottom: innerHeight - end.y };
+    });
+    assert.ok(clearance.left >= 4 && clearance.right >= 4 && clearance.top >= -0.01 && clearance.bottom >= -0.01,
+      `The fitted map must clear both navigation gutters: ${JSON.stringify(clearance)}`);
+  };
+  const verifyGestures = async (width) => {
+    const start = await viewBox();
+    const x = Math.round(width * 0.55);
+    const y = 360;
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: -240 });
+    await waitForPaint();
+    const zoomed = await viewBox();
+    assert.ok(zoomed.width < start.width, "A plain mouse wheel gesture must zoom in");
+
+    const mouse = (type, offsetX, offsetY, button, buttons) => cdp.send("Input.dispatchMouseEvent", {
+      type, x: x + offsetX, y: y + offsetY, button, buttons, clickCount: 1,
+    });
+    await mouse("mousePressed", 0, 0, "left", 1);
+    await mouse("mouseMoved", 55, 40, "none", 1);
+    await mouse("mouseReleased", 55, 40, "left", 0);
+    const dragged = await viewBox();
+    assert.ok(dragged.x < zoomed.x && dragged.y < zoomed.y);
+    assert.equal(dragged.width, zoomed.width);
+    assert.equal(await detail(), "", "Dragging across a target must leave its detail closed");
+
+    await inPage(() => document.querySelector("#global-view-canvas").focus());
+    await pressKey("ArrowRight");
+    await pressKey("ArrowDown");
+    const keyboardPan = await viewBox();
+    assert.ok(keyboardPan.x > dragged.x && keyboardPan.y > dragged.y);
+    await pressKey("-");
+    assert.ok((await viewBox()).width > keyboardPan.width);
+    await pressKey("+");
+    assert.ok(Math.abs((await viewBox()).width - keyboardPan.width) < 0.01);
+    await pressKey("0");
+    assert.deepEqual(await viewBox(), start);
+    await verifyFittedBounds();
+
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+    const touch = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+    const fingers = (spread, offsetY = 0) => [
+      { x: x - spread, y: y + offsetY, id: 1 },
+      { x: x + spread, y: y + offsetY, id: 2 },
+    ];
+    await touch("touchStart", [{ x, y, id: 1 }]);
+    await touch("touchMove", [{ x: x - 48, y: y - 32, id: 1 }]);
+    await touch("touchEnd", []);
+    const touchPan = await viewBox();
+    assert.ok(touchPan.x > start.x && touchPan.y > start.y);
+    await touch("touchStart", fingers(35));
+    await touch("touchMove", fingers(80, 25));
+    await touch("touchEnd", []);
+    assert.ok((await viewBox()).width < touchPan.width, "Spreading two fingers must zoom in");
+    assert.equal(await detail(), "");
+    assert.deepEqual(await evaluate("[scrollX, scrollY]"), [0, 0]);
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await pressKey("0");
+    assert.deepEqual(await viewBox(), start);
+  };
+
+  const globalNode = (id) => `#global-view [data-node-id="${id}"]`;
+  const focused = (selector) => inPage((selector) => document.activeElement.matches(selector), selector);
+  const currentView = () => evaluate('document.querySelector("#breadcrumb .current").textContent');
+  const verifyGlobalNavigation = async (project) => {
+    const translate = project === "translate";
+    const ancestor = translate || collidingIds ? "production-control" : "serializer";
+    const child = translate ? "worker-launch-boundary" : "signer";
+    const ancestorTitle = translate ? "生产调度与控制" : collidingIds ? "Collision destination" : "序列化与签名";
+    const origin = await currentView();
+    await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+    const originScroll = await evaluate("scrollY");
+    if (translate && !collidingIds) {
+      const originNode = "#module-grid > .module-card:first-child";
+      await inPage((selector) => document.querySelector(selector).focus({ preventScroll: true }), originNode);
+      await pressKey("ContextMenu");
+      assert.equal(await isVisible("#module-context-menu"), true);
+      await evaluate("window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW.open()");
+      assert.equal(await isVisible("#module-context-menu"), false, "Opening the map clears the local context menu");
+      await evaluate("window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW.close()");
+      assert.equal(await focused(originNode), true, "Public close restores the Node that opened the local menu");
+      assert.equal(await evaluate("scrollY"), originScroll);
+    }
+    await activate("#global-view-button");
+    assert.equal(await isVisible("#module-context-menu"), false, "Opening the map clears the local context menu");
+    const fit = await viewBox();
+    await verifyFittedBounds();
+    await pressKey("+");
+    await pressKey("ArrowLeft");
+    await pressKey("ArrowDown");
+    const beforeVisit = await viewBox();
+    assert.notDeepEqual(beforeVisit, fit);
+    await activate(globalNode(ancestor));
+    assert.equal(await isVisible("#global-view"), false, "A single internal View must open directly");
+    assert.equal(await currentView(), ancestorTitle);
+    if (!collidingIds) {
+      await activate(`[data-module-id="${child}"]`);
+      assert.notEqual(await detail(), "", "Local activation of an ancestor still opens details");
+      await closeDetail();
+      await activate("#global-view-button");
+      await pressKey("ArrowUp");
+      const nestedViewport = await viewBox();
+      assert.notDeepEqual(nestedViewport, beforeVisit);
+      await activate(globalNode(child));
+      assert.equal(await currentView(), origin);
+      await activate("#back-button");
+      assert.equal(await isVisible("#global-view"), true);
+      assert.deepEqual(await viewBox(), nestedViewport);
+      assert.equal(await focused(globalNode(child)), true);
+      await activate("#back-button");
+      assert.equal(await currentView(), ancestorTitle);
+    }
+    await activate("#back-button");
+    assert.equal(await isVisible("#global-view"), true, "Back must revisit the actual global frame");
+    assert.deepEqual(await viewBox(), beforeVisit);
+    assert.equal(await focused(globalNode(ancestor)), true);
+
+    if (translate && !collidingIds) {
+      const multiple = globalNode("checkpoint-manifest-seal");
+      await activate(multiple);
+      assert.deepEqual(await inPage(() => [...document.querySelectorAll("#global-view-destinations button")]
+        .map(({ textContent }) => textContent).sort()), ["Checkpoint 封存职责", "清单发布与恢复"]);
+      await pressKey("Escape");
+      await waitForPaint();
+      assert.equal(await focused(multiple), true);
+      await activate(multiple);
+      await activate('#global-view-destinations [data-view-id="checkpoint-manifest-publication-internal"]');
+      assert.equal(await currentView(), "清单发布与恢复");
+      await activate("#back-button");
+      assert.deepEqual(await viewBox(), beforeVisit);
+      assert.equal(await focused(multiple), true);
+    } else if (!collidingIds) {
+      await pressKey("0");
+      await clickTarget(globalNode("hmac-algorithm"));
+      assert.match(await detail(), /HMACAlgorithm/);
+      assert.match(await detail(), /src\/itsdangerous\/signer\.py/);
+      await closeDetail();
+      assert.equal(await focused(globalNode("hmac-algorithm")), true);
+    }
+
+    await activate("#back-button");
+    assert.equal(await currentView(), origin);
+    assert.equal(await evaluate("scrollY"), originScroll);
+    assert.equal(await focused("#global-view-button"), true);
+    await activate("#global-view-button");
+    assert.deepEqual(await viewBox(), fit, "A new visit starts with a fresh fit");
+    await activate("#home-button");
+    assert.equal(await isVisible("#global-view"), false);
+    assert.equal(await isVisible("#back-button"), false);
+    assert.equal(await evaluate('document.querySelectorAll("#breadcrumb .crumb").length'), 1);
+  };
+
+  const verifyNearestAncestor = async () => {
+    const extraction = '[data-module-id="document-package-extraction"]';
+    const locatedIR = '[data-module-id="v4-t07-located-document-ir"]';
+    await activate('[data-module-id="document-understanding"]');
+    await activate(extraction);
+    const extractionTitle = await currentView();
+    await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
+    const extractionScroll = await evaluate("scrollY");
+    await activate("#global-view-button");
+    await pressKey("+");
+    const viewport = await viewBox();
+    await activate(globalNode("document-package-extraction"));
+    await activate(locatedIR);
+    await activate(locatedIR);
+    assert.match(await detail(), /回看 DOCX 定位的来源/);
+    await activate(".view-navigation-link");
+    await waitForPaint();
+    assert.equal(await currentView(), extractionTitle);
+    assert.equal(await focused(locatedIR), true, "The nearest repeated ancestor receives the local return focus");
+    await activate("#back-button");
+    assert.equal(await isVisible("#global-view"), true);
+    assert.deepEqual(await viewBox(), viewport);
+    assert.equal(await focused(globalNode("document-package-extraction")), true);
+    await activate(globalNode("document-translation-view"));
+    await activate(locatedIR);
+    await activate(".view-navigation-link");
+    assert.equal(await currentView(), extractionTitle);
+    assert.equal(await evaluate("scrollY"), extractionScroll);
+    assert.equal(await focused("#global-view-button"), true);
+    await activate("#home-button");
   };
 
   const checkNavigation = async (root) => {
@@ -134,7 +331,10 @@ async function verifyOfflineProjects({
       const selectorTop = () => evaluate('document.querySelector("#project-selector-button").getBoundingClientRect().top');
       const selectorY = await selectorTop();
       assert.equal(await isVisible("#global-view-button"), true);
-      await activate("#global-view-button");
+      await inPage(() => document.querySelector("#home-button").focus({ preventScroll: true }));
+      await pressKey("Tab");
+      assert.equal(await focused("#global-view-button"), true);
+      await pressKey("Enter");
       assert.equal(await selectorTop(), selectorY, "Selector must stay at the same height when opening the full map");
       assert.equal(await isVisible("#global-view"), true);
       if (!collidingIds) {
@@ -226,15 +426,44 @@ async function verifyOfflineProjects({
       }
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
-        const { width, height } = canvas.viewBox.baseVal;
+        const { left, top, width, height } = canvas.getBoundingClientRect();
+        return left === 0 && top === 0 && width === innerWidth && height === innerHeight
+          && canvas.getAttribute("aria-label")
+          && !document.querySelector("#global-view header")?.getClientRects().length
+          && !document.querySelector("#breadcrumb").getClientRects().length
+          && getComputedStyle(document.querySelector("#back-button")).visibility === "visible"
+          && getComputedStyle(document.querySelector("#home-button")).visibility === "visible"
+          && getComputedStyle(document.querySelector("#global-view-button")).visibility === "visible";
+      }), "The immersive canvas must fill the viewport under the shared navigation");
+      await verifyFittedBounds();
+      const canvasFocus = await inPage(() => {
+        const canvas = document.querySelector("#global-view-canvas");
+        const eye = document.querySelector("#global-view-button");
+        const { outlineStyle, outlineWidth } = getComputedStyle(eye);
+        return {
+          active: canvas.matches(":focus-visible"),
+          canvasOutline: getComputedStyle(canvas).outlineStyle,
+          eyeOutline: outlineStyle !== "none" && parseFloat(outlineWidth) > 0,
+        };
+      });
+      assert.deepEqual(canvasFocus, { active: true, canvasOutline: "none", eyeOutline: true },
+        "Keyboard focus on the canvas must be visible at the eye control");
+      assert.ok(await inPage(() => {
+        const canvas = document.querySelector("#global-view-canvas");
+        const { x, y, width, height } = canvas.viewBox.baseVal;
         const nodes = [...canvas.querySelectorAll("[data-node-id]")];
         const count = new Set(nodes.map((entry) => entry.dataset.nodeId)).size;
         return nodes.length > 0 && count === nodes.length && nodes.every((entry) => {
           const box = entry.getBBox();
-          return box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height;
+          return box.x >= x && box.y >= y && box.x + box.width <= x + width && box.y + box.height <= y + height;
         });
       }), "Visible full map must fit the first viewBox and render each Node once");
-      await activate("#global-view-back");
+      if (!collidingIds) {
+        await verifyGestures(width);
+        await capture(`${project}-global-${width}.png`);
+      }
+      await clickTarget("#back-button");
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 0, y: 0 });
       if (collidingIds) {
         await activate('[data-module-id="production-control"]');
         if (project === "translate") {
@@ -263,7 +492,7 @@ async function verifyOfflineProjects({
           assert.doesNotMatch(await detail(), /当前有效/);
         }
         await closeDetail();
-        await activate("#global-view-back");
+        await activate("#back-button");
       } else if (project === "translate") {
         assert.equal(await evaluate("document.querySelectorAll('#module-grid .module-card').length"), 7);
         await activate('[data-module-id="production-control"]');
@@ -327,7 +556,7 @@ async function verifyOfflineProjects({
         assert.match(await detail(), /视图片段进入请求/);
         assert.notEqual(await detail(), branchDetail);
         await closeDetail();
-        await activate("#global-view-back");
+        await activate("#back-button");
         assert.equal(await isVisible('[data-module-id="worker-production-entry-guard"]'), true);
       } else {
         await activate('[data-module-id="serializer"]');
@@ -348,7 +577,7 @@ async function verifyOfflineProjects({
         await clickTarget('#global-view [data-relationship-id="serializer-signs-with-signer"] path', .25);
         assert.equal(await detail(), labelDetail);
         await closeDetail();
-        await activate("#global-view-back");
+        await activate("#back-button");
         assert.equal(await isVisible('[data-module-id="hmac-algorithm"]'), true);
       }
       if (!collidingIds) {
@@ -367,6 +596,8 @@ async function verifyOfflineProjects({
         assert.equal(await breadcrumbCount(), 1);
         for (const node of route) await activate(node);
       }
+      await verifyGlobalNavigation(project);
+      if (!collidingIds && project === "translate") await verifyNearestAncestor();
       const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
         .map((element) => new URL(element.src || element.href).protocol));
       assert.deepEqual(assets, ["file:", "file:", "file:", "file:", "file:"]);

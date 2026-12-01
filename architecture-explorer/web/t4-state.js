@@ -24,7 +24,7 @@
   };
 
   const navigationState = (state, navigationPath) => {
-    const levelId = navigationPath[navigationPath.length - 1].viewId;
+    const levelId = navigationPath.findLast((frame) => frame.kind !== "global").viewId;
     return {
       ...state,
       levelId,
@@ -46,10 +46,14 @@
     return primaryAction;
   };
 
-  const returnToFrame = (state, index) => ({
-    ...navigationState(state, state.navigationPath.slice(0, index + 1)),
-    focusNodeId: state.navigationPath[index + 1].originNodeId,
-  });
+  const returnToFrame = (state, index) => {
+    const departed = state.navigationPath[index + 1];
+    return {
+      ...navigationState(state, state.navigationPath.slice(0, index + 1)),
+      expandedNodeIds: departed.originExpandedNodeIds || [],
+      focusNodeId: departed.originNodeId,
+    };
+  };
 
   const enterView = (state, targetViewId, originNodeId) => navigationState(state, [
     ...state.navigationPath,
@@ -57,6 +61,15 @@
   ]);
 
   const reduce = (state, action) => {
+    if (action.type === "GLOBAL_OPEN" && state.navigationPath.at(-1).kind !== "global") {
+      return navigationState(state, [
+        ...state.navigationPath,
+        { kind: "global", originNodeId: null, originExpandedNodeIds: state.expandedNodeIds },
+      ]);
+    }
+    if (action.type === "GLOBAL_ENTER_VIEW" && state.navigationPath.at(-1).kind === "global") {
+      return enterView(state, action.targetViewId, action.nodeId);
+    }
     if (action.type === "NODE_DETAIL_TOGGLE") {
       const expanded = state.expandedNodeIds.includes(action.moduleId)
         ? state.expandedNodeIds.filter((moduleId) => moduleId !== action.moduleId)
@@ -80,7 +93,7 @@
     }
     if (action.type === "APPEARANCE_EXPLICIT_VIEW") {
       if (action.targetViewId === state.levelId) return state;
-      const index = state.navigationPath.findIndex(({ viewId }) => viewId === action.targetViewId);
+      const index = state.navigationPath.findLastIndex(({ viewId }) => viewId === action.targetViewId);
       return index < 0
         ? enterView(state, action.targetViewId, action.nodeId)
         : returnToFrame(state, index);
