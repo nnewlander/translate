@@ -2001,12 +2001,12 @@
     });
     // Fit the original picture behind the graph without expanding the fit bounds.
     const tallGarden = bounds.width < bounds.height;
-    const backgroundWidth = bounds.width * (tallGarden ? 1.3 : 0.98);
+    const backgroundWidth = bounds.width * (tallGarden ? 1.3 : 0.94);
     const backgroundHeight = backgroundWidth * 922 / 1638;
     const background = svgElement("image", {
       href: "global-view-watercolor.jpg",
       x: bounds.x + (tallGarden ? (bounds.width - backgroundWidth) / 2 : 0),
-      y: bounds.y + (tallGarden ? (bounds.height - backgroundHeight) / 2 : 0),
+      y: bounds.y + (tallGarden ? (bounds.height - backgroundHeight) * 0.67 : 0),
       width: backgroundWidth,
       height: backgroundHeight,
       opacity: 0.28,
