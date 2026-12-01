@@ -16,7 +16,10 @@ from typing import Annotated, Any, Self
 from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, ValidationError, model_validator
 
 from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
-from .generator import PROJECT_INK_STYLESHEET, ExplorerInputError, validate_cli_output_path, write_site
+from .generator import (
+    GARDEN_BACKGROUND_ASSETS, PROJECT_INK_STYLESHEET,
+    ExplorerInputError, validate_cli_output_path, write_site,
+)
 from .review_cli import main as build_reviewed_site
 from .view_definitions import apply_view_definitions
 
@@ -320,7 +323,7 @@ def main() -> int:
                 inputs=(args.project_directory, args.web_assets),
                 output_files=(
                     "explorer-data.json", "explorer-data.js", "index.html",
-                    "t4-state.js", "app.js", "styles.css", PROJECT_INK_STYLESHEET,
+                    "t4-state.js", "app.js", "styles.css", PROJECT_INK_STYLESHEET, *GARDEN_BACKGROUND_ASSETS,
                 ),
             )
             build_candidate_site(

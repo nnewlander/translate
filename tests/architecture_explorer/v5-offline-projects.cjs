@@ -163,10 +163,23 @@ async function verifyOfflineProjects({
           ])];
         });
         assert.deepEqual(graphInk, [selectorInk]);
-        const surface = await inPage(() => {
+        const surface = await inPage(async () => {
           const canvasStyle = getComputedStyle(document.querySelector("#global-view-canvas"));
+          const backgrounds = [...canvasStyle.backgroundImage.matchAll(/url\("([^"]+)"\)/g)];
+          const images = await Promise.all(backgrounds.map(async ([, url]) => {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            const { protocol, pathname } = new URL(url);
+            return protocol + pathname.split("/").at(-1);
+          }));
           return {
-            perimeter: { color: canvasStyle.backgroundColor, image: canvasStyle.backgroundImage },
+            perimeter: {
+              color: canvasStyle.backgroundColor,
+              images,
+              position: canvasStyle.backgroundPosition,
+              repeat: canvasStyle.backgroundRepeat,
+            },
             zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
               const style = getComputedStyle(zone);
               return {
@@ -179,7 +192,12 @@ async function verifyOfflineProjects({
             }),
           };
         });
-        assert.deepEqual(surface.perimeter, { color: "rgb(255, 254, 252)", image: "none" });
+        assert.deepEqual(surface.perimeter, {
+          color: "rgb(255, 254, 252)",
+          images: ["file:spring-canopy.svg", "file:spring-sprig.svg"],
+          position: "0% 0%, 100% 100%",
+          repeat: "no-repeat, no-repeat",
+        });
         assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
         for (const zone of surface.zones) {
           assert.deepEqual(zone, {

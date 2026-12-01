@@ -965,7 +965,9 @@ h2 {
   margin: 16px 0;
   border: 1px solid #dad8bf;
   border-radius: 16px;
-  background: #fffefc;
+  background:
+    url("spring-canopy.svg") left top / clamp(145px, 25vw, 355px) auto no-repeat,
+    #fffefc url("spring-sprig.svg") right bottom / clamp(125px, 23vw, 315px) auto no-repeat;
 }
 #global-view-zones { pointer-events: none; }
 .global-zone {

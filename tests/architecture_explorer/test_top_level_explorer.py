@@ -219,7 +219,12 @@ def test_generated_site_has_only_local_assets_and_no_runtime_fetch(
             runtime,
         )
         if name.endswith(".css"):
-            assert not re.search(r"\burl\s*\(", runtime, re.IGNORECASE)
+            targets = re.findall(r'\burl\s*\(\s*"([^"]+)"\s*\)', runtime, re.IGNORECASE)
+            assert len(targets) == len(re.findall(r"\burl\s*\(", runtime, re.IGNORECASE))
+            expected = ["spring-canopy.svg", "spring-sprig.svg"] if name == "styles.css" else []
+            assert targets == expected
+            for target in targets:
+                assert (site / target).read_bytes() == (WEB_ASSETS / target).read_bytes()
 
     data_script = (site / "explorer-data.js").read_text(encoding="utf-8")
     prefix = "window.ARCHITECTURE_EXPLORER_DATA = "
