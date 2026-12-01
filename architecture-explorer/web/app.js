@@ -54,6 +54,7 @@
   const projection = data.view_projection;
   const project = projection.project;
   const projectPage = data.project_page || {};
+  const hasGlobalView = Boolean(project || projectPage.garden_layout);
   const candidateOnly = projectPage.candidate_only === true;
   const presentation = projectPage.presentation || {
     root_title: "顶层架构",
@@ -1505,7 +1506,7 @@
       if (index) breadcrumb.append(text("span", "›", "crumb-separator"));
       breadcrumb.append(text("span", viewById[frame.viewId].display_name, index === state.navigationPath.length - 1 ? "crumb current" : "crumb"));
     });
-    bottomNavigation.hidden = atTop && !project;
+    bottomNavigation.hidden = atTop && !hasGlobalView;
     backButton.hidden = atTop;
     const title = viewTitle(view);
     heroTitle.textContent = title;
@@ -2094,6 +2095,6 @@
     workflowToggle.hidden = !presentation.workflow;
     if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
   }
-  if (project || projectPage.garden_layout) initializeGlobalView();
+  if (hasGlobalView) initializeGlobalView();
   initializeSourceFacts(); renderRelationships(); render();
 })();
