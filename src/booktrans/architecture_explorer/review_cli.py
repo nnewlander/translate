@@ -8,10 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .batch_import import PublishedReview, read_published_review_batch
-from .generator import (
-    GARDEN_BACKGROUND_IMAGE, PROJECT_INK_STYLESHEET,
-    ExplorerInputError, validate_cli_output_path, write_json, write_site,
-)
+from .generator import PROJECT_INK_STYLESHEET, ExplorerInputError, validate_cli_output_path, write_json, write_site
 from .candidate_fragments import apply_candidate_fragments
 from .continuity import update_review_state
 from .node_review_continuity import (
@@ -767,7 +764,7 @@ def _main(
         ),
         output_files=(
             "explorer-data.json", "explorer-data.js", "index.html", "t4-state.js", "app.js", "styles.css",
-            PROJECT_INK_STYLESHEET, GARDEN_BACKGROUND_IMAGE,
+            PROJECT_INK_STYLESHEET,
         ),
     )
     if args.node_review_definitions is not None and args.legacy_node_review_v1:

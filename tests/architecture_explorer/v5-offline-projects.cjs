@@ -163,37 +163,14 @@ async function verifyOfflineProjects({
           ])];
         });
         assert.deepEqual(graphInk, [selectorInk]);
-        const surface = await inPage(async () => {
+        const surface = await inPage(() => {
           const canvas = document.querySelector("#global-view-canvas");
           const canvasStyle = getComputedStyle(canvas);
-          const background = canvas.querySelector("image");
-          let artwork = null;
-          let artworkBounds = null;
-          if (background) {
-            const url = new URL(background.href.baseVal, document.baseURI);
-            const image = new Image();
-            image.src = url.href;
-            await image.decode();
-            const style = getComputedStyle(background);
-            const { x, y, width, height } = background.getBBox();
-            artworkBounds = { x, y, width, height };
-            artwork = {
-              source: url.protocol + url.pathname.split("/").at(-1),
-              intrinsicSize: [image.naturalWidth, image.naturalHeight],
-              pointerEvents: style.pointerEvents,
-              decorative: background.getAttribute("aria-hidden") === "true",
-              focusable: background.hasAttribute("tabindex"),
-              behindGraph: background.nextElementSibling.id === "global-view-zones",
-            };
-          }
-          const { x, y, width, height } = canvas.viewBox.baseVal;
           return {
-            artworkBounds,
-            fitBounds: [x, y, width, height],
             perimeter: {
               color: canvasStyle.backgroundColor,
-              fixedImages: canvasStyle.backgroundImage,
-              artwork,
+              image: canvasStyle.backgroundImage,
+              hasArtwork: Boolean(canvas.querySelector("image")),
             },
             zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
               const style = getComputedStyle(zone);
@@ -209,15 +186,13 @@ async function verifyOfflineProjects({
         });
         assert.deepEqual(surface.perimeter, {
           color: "rgb(255, 254, 252)",
-          fixedImages: "none",
-          artwork: {
-            source: "file:global-view-watercolor.jpg", intrinsicSize: [1638, 922],
-            pointerEvents: "none", decorative: true, focusable: false, behindGraph: true,
-          },
+          image: [
+            "radial-gradient(43% 35% at 92% 5%, rgb(252, 244, 247), rgba(0, 0, 0, 0) 100%)",
+            "radial-gradient(31% 42% at 100% 18%, rgb(252, 247, 239), rgba(0, 0, 0, 0) 100%)",
+            "none",
+          ].join(", "),
+          hasArtwork: false,
         });
-        const { x, y, width: artWidth, height: artHeight } = surface.artworkBounds;
-        assert.deepEqual([x, y, artWidth, artHeight], surface.fitBounds, "Fit must show the full corner-to-corner artwork");
-        assert.ok(Math.abs(artWidth / artHeight - 1638 / 922) < 0.00001, "Fit must preserve the photo's aspect ratio");
         assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
         for (const zone of surface.zones) {
           assert.deepEqual(zone, {
@@ -251,12 +226,12 @@ async function verifyOfflineProjects({
       }
       assert.ok(await inPage(() => {
         const canvas = document.querySelector("#global-view-canvas");
-        const { x, y, width, height } = canvas.viewBox.baseVal;
+        const { width, height } = canvas.viewBox.baseVal;
         const nodes = [...canvas.querySelectorAll("[data-node-id]")];
         const count = new Set(nodes.map((entry) => entry.dataset.nodeId)).size;
         return nodes.length > 0 && count === nodes.length && nodes.every((entry) => {
           const box = entry.getBBox();
-          return box.x >= x && box.y >= y && box.x + box.width <= x + width && box.y + box.height <= y + height;
+          return box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height;
         });
       }), "Visible full map must fit the first viewBox and render each Node once");
       await activate("#global-view-back");

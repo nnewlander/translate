@@ -208,8 +208,6 @@ def test_generated_site_has_only_local_assets_and_no_runtime_fetch(
     PageResources().feed((site / "index.html").read_text(encoding="utf-8"))
     assert assets == ["project-ink.css", "styles.css", "explorer-data.js", "t4-state.js", "app.js"]
     assert all((site / asset).is_file() for asset in assets)
-    artwork = "global-view-watercolor.jpg"
-    assert (site / artwork).read_bytes() == (WEB_ASSETS / artwork).read_bytes()
 
     for name in ("app.js", "t4-state.js", "project-ink.css", "styles.css"):
         runtime = (site / name).read_text(encoding="utf-8")

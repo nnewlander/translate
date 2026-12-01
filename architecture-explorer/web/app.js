@@ -1999,25 +1999,7 @@
       width: Math.max(1, layoutWidth, ...extent.map(({ right }) => right + margin)),
       height: Math.max(1, layoutHeight, ...extent.map(({ bottom }) => bottom + margin)),
     });
-    // Expand the scene around the graph so both photo corners fit at the original aspect ratio.
-    const photoRatio = 1638 / 922;
-    const width = Math.max(bounds.width, bounds.height * photoRatio);
-    const height = width / photoRatio;
-    const sceneBounds = {
-      x: bounds.x + (bounds.width - width) / 2,
-      y: bounds.y + (bounds.height - height) / 2,
-      width,
-      height,
-    };
-    const background = svgElement("image", {
-      href: "global-view-watercolor.jpg",
-      ...sceneBounds,
-      opacity: 0.28,
-      "pointer-events": "none",
-      "aria-hidden": "true",
-    });
-    canvas.insertBefore(background, zoneLayer);
-    const fit = () => canvas.setAttribute("viewBox", `${sceneBounds.x} ${sceneBounds.y} ${sceneBounds.width} ${sceneBounds.height}`);
+    const fit = () => canvas.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
 
     const rootIds = new Set(viewById[projection.root_view_id].appearances.map(({ node_id }) => node_id));
     for (const { x, y, width, height, tint } of layout.zones || []) {

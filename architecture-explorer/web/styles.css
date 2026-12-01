@@ -965,7 +965,9 @@ h2 {
   margin: 16px 0;
   border: 1px solid #dad8bf;
   border-radius: 16px;
-  background: #fffefc;
+  background: radial-gradient(ellipse 43% 35% at 92% 5%, #fcf4f7, transparent 100%),
+    radial-gradient(ellipse 31% 42% at 100% 18%, #fcf7ef, transparent 100%),
+    #fffefc;
 }
 #global-view-zones { pointer-events: none; }
 .global-zone {
