@@ -208,6 +208,8 @@ def test_generated_site_has_only_local_assets_and_no_runtime_fetch(
     PageResources().feed((site / "index.html").read_text(encoding="utf-8"))
     assert assets == ["project-ink.css", "styles.css", "explorer-data.js", "t4-state.js", "app.js"]
     assert all((site / asset).is_file() for asset in assets)
+    artwork = "global-view-watercolor.jpg"
+    assert (site / artwork).read_bytes() == (WEB_ASSETS / artwork).read_bytes()
 
     for name in ("app.js", "t4-state.js", "project-ink.css", "styles.css"):
         runtime = (site / name).read_text(encoding="utf-8")
@@ -219,12 +221,7 @@ def test_generated_site_has_only_local_assets_and_no_runtime_fetch(
             runtime,
         )
         if name.endswith(".css"):
-            targets = re.findall(r'\burl\s*\(\s*"([^"]+)"\s*\)', runtime, re.IGNORECASE)
-            assert len(targets) == len(re.findall(r"\burl\s*\(", runtime, re.IGNORECASE))
-            expected = ["spring-canopy.svg", "spring-sprig.svg"] if name == "styles.css" else []
-            assert targets == expected
-            for target in targets:
-                assert (site / target).read_bytes() == (WEB_ASSETS / target).read_bytes()
+            assert not re.search(r"\burl\s*\(", runtime, re.IGNORECASE)
 
     data_script = (site / "explorer-data.js").read_text(encoding="utf-8")
     prefix = "window.ARCHITECTURE_EXPLORER_DATA = "

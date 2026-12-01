@@ -164,21 +164,30 @@ async function verifyOfflineProjects({
         });
         assert.deepEqual(graphInk, [selectorInk]);
         const surface = await inPage(async () => {
-          const canvasStyle = getComputedStyle(document.querySelector("#global-view-canvas"));
-          const backgrounds = [...canvasStyle.backgroundImage.matchAll(/url\("([^"]+)"\)/g)];
-          const images = await Promise.all(backgrounds.map(async ([, url]) => {
+          const canvas = document.querySelector("#global-view-canvas");
+          const canvasStyle = getComputedStyle(canvas);
+          const background = canvas.querySelector("image");
+          let artwork = null;
+          if (background) {
+            const url = new URL(background.href.baseVal, document.baseURI);
             const image = new Image();
-            image.src = url;
+            image.src = url.href;
             await image.decode();
-            const { protocol, pathname } = new URL(url);
-            return protocol + pathname.split("/").at(-1);
-          }));
+            const style = getComputedStyle(background);
+            artwork = {
+              source: url.protocol + url.pathname.split("/").at(-1),
+              intrinsicSize: [image.naturalWidth, image.naturalHeight],
+              pointerEvents: style.pointerEvents,
+              decorative: background.getAttribute("aria-hidden") === "true",
+              focusable: background.hasAttribute("tabindex"),
+              behindGraph: background.nextElementSibling.id === "global-view-zones",
+            };
+          }
           return {
             perimeter: {
               color: canvasStyle.backgroundColor,
-              images,
-              position: canvasStyle.backgroundPosition,
-              repeat: canvasStyle.backgroundRepeat,
+              fixedImages: canvasStyle.backgroundImage,
+              artwork,
             },
             zones: [...document.querySelectorAll("#global-view-zones .global-zone")].map((zone) => {
               const style = getComputedStyle(zone);
@@ -194,9 +203,11 @@ async function verifyOfflineProjects({
         });
         assert.deepEqual(surface.perimeter, {
           color: "rgb(255, 254, 252)",
-          images: ["file:spring-canopy.svg", "file:spring-sprig.svg"],
-          position: "0% 0%, 100% 100%",
-          repeat: "no-repeat, no-repeat",
+          fixedImages: "none",
+          artwork: {
+            source: "file:global-view-watercolor.jpg", intrinsicSize: [1638, 922],
+            pointerEvents: "none", decorative: true, focusable: false, behindGraph: true,
+          },
         });
         assert.equal(surface.zones.length, project === "translate" ? 7 : 1);
         for (const zone of surface.zones) {

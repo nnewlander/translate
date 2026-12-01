@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from .generator import (
-    GARDEN_BACKGROUND_ASSETS,
+    GARDEN_BACKGROUND_IMAGE,
     PROJECT_INK_STYLESHEET,
     build_explorer,
     scan_snapshot,
@@ -56,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
         inputs=(args.snapshot, args.mapping, args.web_assets),
         output_files=(
             "explorer-data.json", "explorer-data.js", "index.html", "app.js", "styles.css",
-            PROJECT_INK_STYLESHEET, *GARDEN_BACKGROUND_ASSETS,
+            PROJECT_INK_STYLESHEET, GARDEN_BACKGROUND_IMAGE,
         ),
     )
     data = attach_python_source_facts(

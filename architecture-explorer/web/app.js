@@ -1999,6 +1999,21 @@
       width: Math.max(1, layoutWidth, ...extent.map(({ right }) => right + margin)),
       height: Math.max(1, layoutHeight, ...extent.map(({ bottom }) => bottom + margin)),
     });
+    // Fit the original picture behind the graph without expanding the fit bounds.
+    const tallGarden = bounds.width < bounds.height;
+    const backgroundWidth = bounds.width * (tallGarden ? 1.3 : 0.98);
+    const backgroundHeight = backgroundWidth * 922 / 1638;
+    const background = svgElement("image", {
+      href: "global-view-watercolor.jpg",
+      x: bounds.x + (tallGarden ? (bounds.width - backgroundWidth) / 2 : 0),
+      y: bounds.y + (tallGarden ? (bounds.height - backgroundHeight) / 2 : 0),
+      width: backgroundWidth,
+      height: backgroundHeight,
+      opacity: 0.28,
+      "pointer-events": "none",
+      "aria-hidden": "true",
+    });
+    canvas.insertBefore(background, zoneLayer);
     const fit = () => canvas.setAttribute("viewBox", `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
 
     const rootIds = new Set(viewById[projection.root_view_id].appearances.map(({ node_id }) => node_id));

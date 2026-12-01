@@ -15,7 +15,7 @@ SNAPSHOT_SCHEMA = "architecture-explorer.snapshot.v1"
 MAPPING_SCHEMA = "architecture-explorer.module-map.v1"
 EXPLORER_SCHEMA = "architecture-explorer.data.v1"
 PROJECT_INK_STYLESHEET = "project-ink.css"
-GARDEN_BACKGROUND_ASSETS = ("spring-canopy.svg", "spring-sprig.svg")
+GARDEN_BACKGROUND_IMAGE = "global-view-watercolor.jpg"
 COVERAGE_STATUSES = {"unverified", "partial", "verified"}
 APPROVAL_STATUS = "approved"
 _SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
@@ -444,6 +444,6 @@ def write_site(data: dict[str, Any], output_directory: Path, web_assets: Path) -
     for filename in ("index.html", "t4-state.js", "app.js", "styles.css"):
         shutil.copyfile(web_assets / filename, output_directory / filename)
     default_assets = Path(__file__).resolve().parents[3] / "architecture-explorer" / "web"
-    for filename in (PROJECT_INK_STYLESHEET, *GARDEN_BACKGROUND_ASSETS):
+    for filename in (PROJECT_INK_STYLESHEET, GARDEN_BACKGROUND_IMAGE):
         asset = web_assets / filename
         shutil.copyfile(asset if asset.is_file() else default_assets / filename, output_directory / filename)
