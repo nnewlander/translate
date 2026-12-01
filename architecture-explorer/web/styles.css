@@ -997,9 +997,8 @@ h2 {
 .global-root-node rect { fill: #f1f7e9; stroke-width: 2; }
 .global-root-node .global-node-name { font-weight: 750; }
 .global-node:hover rect, .global-node:focus-visible rect { fill: #fff0f5; stroke: #bd7f97; }
-.global-edge { --wire: #796125; --dash: 3 6; }
-.global-edge.decomposition { --wire: #578049; --dash: 10 5; }
-.global-edge.collaboration { --wire: #965772; }
+.global-edge { --wire: var(--project-title-ink); --dash: 3 6; }
+.global-edge.decomposition { --dash: 10 5; }
 .global-wire {
   fill: none;
   stroke: var(--wire);
