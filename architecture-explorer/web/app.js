@@ -1992,13 +1992,12 @@
   };
 
   const compatibleGardenTrunks = (layout, routeHints, cells, relationshipIds) => {
-    const used = new Set();
+    const trunkRoutes = new Map();
     const trunks = [];
     for (const { relationships, points } of layout.trunks || []) {
-      const ids = [...new Set(relationships)];
-      if (!ids.every((id) => relationshipIds.has(id))) continue;
+      const ids = [...new Set(relationships)].filter((id) => relationshipIds.has(id));
       const members = ids.map((id) => Object.hasOwn(relationshipRecordById, id) && relationshipRecordById[id]);
-      if (members.length < 2 || members.some((member) => !member || used.has(member.id))) continue;
+      if (!members.length || members.some((member) => !member || trunkRoutes.has(member.id))) continue;
       const [first] = members;
       const target = cells.get(first.target_node_id);
       if (!target || !isCardPort(points.at(-1), target)) continue;
@@ -2012,10 +2011,14 @@
           && member.target_node_id === first.target_node_id && member.semantic === first.semantic
           && member.review.result === first.review.result && member.review.state === first.review.state;
       })) continue;
-      trunks.push({ points, members });
-      ids.forEach((id) => used.add(id));
+      const shared = members.length > 1;
+      if (shared) trunks.push({ points, members });
+      for (const id of ids) {
+        const branch = routeHints.get(id).points;
+        trunkRoutes.set(id, { points: shared ? branch : [...branch, ...points.slice(1)], shared });
+      }
     }
-    return { trunks, branches: used };
+    return { trunks, trunkRoutes };
   };
 
   const chooseGardenRelationship = (members, opener, openRelationship) => {
@@ -2045,7 +2048,7 @@
     const measurements = [];
     const wires = [];
     const routeHints = new Map(layout.routes || []);
-    const { trunks, branches } = compatibleGardenTrunks(layout, routeHints, cells, relationshipIds);
+    const { trunks, trunkRoutes } = compatibleGardenTrunks(layout, routeHints, cells, relationshipIds);
     const hitLayer = svgElement("g", { "aria-hidden": "true" });
     // Every label takes precedence over the enlarged wire hit areas.
     edgeLayer.append(hitLayer);
@@ -2119,14 +2122,14 @@
       });
       const activate = () => openRelationship(relation.id, group);
       const hint = routeHints.get(relation.id);
-      const branch = branches.has(relation.id);
-      const accepted = branch || (hint && isCardPort(hint.points[0], source) && isCardPort(hint.points.at(-1), target));
+      const trunkRoute = trunkRoutes.get(relation.id);
+      const accepted = trunkRoute || (hint && isCardPort(hint.points[0], source) && isCardPort(hint.points.at(-1), target));
       const { start, end } = edgeEndpoints(source, target, { left: bounds.x, top: bounds.y });
-      const points = accepted ? hint.points : [[start.x, start.y], [end.x, end.y]];
+      const points = trunkRoute?.points ?? (accepted ? hint.points : [[start.x, start.y], [end.x, end.y]]);
       const [x, y] = accepted ? hint.label : [(start.x + end.x) / 2, (start.y + end.y) / 2];
       const fontSize = accepted ? hint.font_size || 17 : 17;
       const rows = gardenLabelLines(name, accepted ? hint.wrap : undefined);
-      const line = drawWire(group, points, relation, activate, !branch);
+      const line = drawWire(group, points, relation, activate, !trunkRoute?.shared);
       const maskId = `global-label-mask-${measurements.length}`;
       const mask = svgElement("mask", {
         id: maskId, ...bounds, maskUnits: "userSpaceOnUse", maskContentUnits: "userSpaceOnUse",
