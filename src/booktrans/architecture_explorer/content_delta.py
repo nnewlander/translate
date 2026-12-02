@@ -16,6 +16,7 @@ from typing import Any, Mapping
 from .generator import ExplorerInputError
 from .candidate_fragments import (
     CANDIDATE_FRAGMENT_DIRECTORIES,
+    CANDIDATE_READINGS_SCHEMA,
     apply_candidate_fragments,
     authoritative_candidate_fragment_paths,
 )
@@ -494,11 +495,15 @@ def _extract_index(
         node_ids.add(module_id)
         _add_object(objects, "top-level-module", module_id, module)
 
+    projected_nodes = projection["view_projection"]["node_index"]
     for path in _candidate_fragment_paths_at(repository, revision):
         fragment = _json_at(repository, revision, path)
         if not isinstance(fragment, dict):
             raise ExplorerInputError(f"Candidate Fragment must be an object: {path}")
         schema = fragment.get("schema")
+        if schema == CANDIDATE_READINGS_SCHEMA:
+            # Its validated reading and Evidence are inventoried with the target Node.
+            continue
         if schema == "architecture-explorer.candidate-fragment.v1":
             scope = fragment.get("parent_module_id")
             relationship_items = _require_list(fragment.get("collaborations"), f"{path} collaborations")
@@ -522,6 +527,15 @@ def _extract_index(
                 raise ExplorerInputError(f"Duplicate Architecture Explorer Node id: {node_id}")
             node_ids.add(node_id)
             candidate_node_ids.add(node_id)
+            projected_node = projected_nodes[node_id]
+            if "reading" in projected_node:
+                node = {
+                    **node,
+                    "reading": projected_node["reading"],
+                    "plain_explanation": projected_node["plain_explanation"],
+                    "professional_description": projected_node["responsibility"],
+                    "evidence_ids": projected_node["source_assignment"]["evidence_ids"],
+                }
             _add_object(objects, "candidate-node", node_id, node)
         for relationship in relationship_items:
             if not isinstance(relationship, dict) or relationship.get("review_status") != "candidate":
