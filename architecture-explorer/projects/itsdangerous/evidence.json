@@ -31,6 +31,27 @@
       "line_end": 173
     },
     {
+      "id": "signer-attach-signature",
+      "path": "src/itsdangerous/signer.py",
+      "symbol": "Signer.sign",
+      "line_start": 222,
+      "line_end": 225
+    },
+    {
+      "id": "signer-verify-and-unsign",
+      "path": "src/itsdangerous/signer.py",
+      "symbol": "Signer.verify_signature / Signer.unsign",
+      "line_start": 227,
+      "line_end": 256
+    },
+    {
+      "id": "signing-algorithm-verify",
+      "path": "src/itsdangerous/signer.py",
+      "symbol": "SigningAlgorithm.verify_signature",
+      "line_start": 24,
+      "line_end": 28
+    },
+    {
       "id": "hmac-signature",
       "path": "src/itsdangerous/signer.py",
       "symbol": "HMACAlgorithm.get_signature",

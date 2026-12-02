@@ -1016,26 +1016,34 @@
     const { analogy, terms, ...core } = reading;
     const matches = approvedExplanation?.rule === module.plain_explanation
       && engineering === module.responsibility
+      && Object.keys(approvedExplanation).length === Object.keys(core).length + 1
       && Object.entries(core).every(([key, value]) => JSON.stringify(approvedExplanation[key]) === JSON.stringify(value));
     const status = !matches ? "待审核"
       : review.decision.result === "REJECTED" ? "节点审核有拒绝决定，本讲解无批准"
       : nodeReviewLabels[review.projection] || nodeReviewLabels.Unknown;
     const section = text("section", "", "node-reading");
     const statusClass = matches ? nodeDetailReviewStatusClass(review) : "pending";
+    section.append(text("h3", reading.title), text("p", reading.overview || module.plain_explanation));
+    if (analogy) section.append(text("p", `类比：${analogy}`, "reading-analogy"));
+    if (reading.overview) section.append(text("p", module.plain_explanation));
     section.append(
-      text("h3", reading.title),
-      text("p", module.plain_explanation),
       text("p", `讲解审核：${status}`, `status ${statusClass}`),
       text("p", statusClass === "approved"
         ? `当前批准范围：本节点的核心讲解与职责主张 · ${review.decision.decision_id}`
         : "当前讲解批准范围：无", "group-description"),
     );
     for (const [heading, items] of [["关键条件", reading.conditions], ["例子", reading.examples]]) {
+      if (!items?.length) continue;
       const list = document.createElement("ul");
       for (const item of items) list.append(text("li", item));
       section.append(text("h4", heading), list);
     }
-    section.append(text("h4", "还需要核对什么"), text("p", reading.unknowns));
+    if (reading.unknowns) section.append(text("h4", "还需要核对什么"), text("p", reading.unknowns));
+    if (terms?.length) {
+      const glossary = expandable("术语解释", "reading-terms");
+      for (const term of terms) glossary.append(text("p", term));
+      section.append(glossary);
+    }
     const technical = expandable("工程解释", "reading-technical");
     technical.append(text("p", module.responsibility));
     const evidence = expandable("源码 Evidence", "reading-evidence");
@@ -1045,10 +1053,7 @@
     for (const evidenceId of module.source_assignment.evidence_ids) {
       evidence.append(candidateEvidenceCard(evidenceId, returnContext));
     }
-    const example = expandable(terms ? "术语与类比（按需阅读）" : "辅助类比（解释）", "reading-analogy");
-    for (const term of terms || []) example.append(text("p", term));
-    example.append(text("p", `类比：${analogy}`));
-    section.append(technical, evidence, example);
+    section.append(technical, evidence);
     detailContent.append(section);
   };
 

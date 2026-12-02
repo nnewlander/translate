@@ -51,15 +51,14 @@ def _node_reading(raw_node: dict[str, Any]) -> dict[str, Any]:
     if "reading" not in raw_node:
         return {}
     reading = raw_node["reading"]
-    fields = {"title", "conditions", "examples", "unknowns", "analogy"}
-    if not isinstance(reading, dict) or set(reading) - {"terms"} != fields:
+    text_fields = {"title", "overview", "unknowns", "analogy"}
+    list_fields = {"conditions", "examples", "terms"}
+    if not isinstance(reading, dict) or "title" not in reading or set(reading) - text_fields - list_fields:
         raise ExplorerInputError("Candidate Node reading must use the closed reading schema")
-    for field in ("title", "unknowns", "analogy"):
-        _text(reading[field], f"reading {field}")
-    for field in ("conditions", "examples", "terms"):
-        if field == "terms" and field not in reading:
+    for field, items in reading.items():
+        if field in text_fields:
+            _text(items, f"reading {field}")
             continue
-        items = reading[field]
         if not isinstance(items, list) or not items:
             raise ExplorerInputError(f"Candidate Node reading {field} must be a non-empty list")
         for item in items:

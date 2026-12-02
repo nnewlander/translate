@@ -245,11 +245,16 @@ def render_batch_checklist(batch: dict[str, Any]) -> str:
                 if isinstance(explanation, dict):
                     lines.extend([
                         f"- 阅读问题：{explanation['title']}",
-                        f"- 通俗解释：{explanation['rule']}",
-                        *[f"  - 条件：{condition}" for condition in explanation["conditions"]],
-                        *[f"  - 例子：{example}" for example in explanation["examples"]],
-                        f"- 仍需核对：{explanation['unknowns']}",
                     ])
+                    if "overview" in explanation:
+                        lines.append(f"- 用途：{explanation['overview']}")
+                    lines.extend([
+                        f"- 通俗解释：{explanation['rule']}",
+                        *[f"  - 条件：{condition}" for condition in explanation.get("conditions", [])],
+                        *[f"  - 例子：{example}" for example in explanation.get("examples", [])],
+                    ])
+                    if "unknowns" in explanation:
+                        lines.append(f"- 仍需核对：{explanation['unknowns']}")
                 else:
                     lines.append(f"- 通俗解释：{explanation}")
             else:

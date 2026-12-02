@@ -589,6 +589,9 @@ async function verifyOfflineProjects({
           await activate('[data-module-id="production-control"]');
           await activate('[data-module-id="state-and-control-decisions"]');
           assert.match(await detail(), /中断后，怎么知道下一张工单/);
+          const visibleReading = await inPage(() => document.querySelector(".node-reading").innerText);
+          assert.match(visibleReading, /从第一张开始[\s\S]*类比：像按一张名单[\s\S]*关键条件/);
+          assert.doesNotMatch(visibleReading, /术语解释/);
           assert.match(await detail(), /B、A/);
           assert.match(await detail(), /讲解审核：待审核/);
           assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
@@ -615,8 +618,9 @@ async function verifyOfflineProjects({
           await activate('[data-module-id="sealed-checkpoint-manifest-projection"]');
           await activate('[data-module-id="sealed-checkpoint-manifest-projection"]');
           assert.match(await detail(), /恢复时，靠什么认定工单已完成/);
-          assert.equal(await inPage(() => document.querySelector(".reading-analogy").open), false);
-          await activate(".reading-analogy summary");
+          assert.equal(await inPage(() => document.querySelector(".reading-terms").open), false);
+          await activate(".reading-terms summary");
+          assert.equal(await inPage(() => document.querySelector(".reading-terms").open), true);
           assert.match(await detail(), /Checkpoint（检查点）/);
           assert.match(await detail(), /哈希是根据文件内容算出的指纹/);
           await closeDetail();
@@ -625,18 +629,24 @@ async function verifyOfflineProjects({
           await activate('[data-module-id="worker-launch-boundary"]');
         } else {
           await activate('[data-module-id="signer"]');
-          assert.match(await detail(), /谁决定默认签名算法/);
+          const visibleReading = await inPage(() => document.querySelector(".node-reading").innerText);
+          assert.match(visibleReading, /Signer 怎么核对取回的数据/);
+          assert.match(visibleReading, /Signer 是应用用来给数据附上校验值的工具[\s\S]*类比：想象有一枚专用章[\s\S]*没指定算法时用 HMAC[\s\S]*关键条件[\s\S]*例子[\s\S]*术语解释[\s\S]*工程解释[\s\S]*源码 Evidence/);
+          assert.doesNotMatch(visibleReading, /公钥数字签名用私钥生成/);
           assert.match(await detail(), /讲解审核：待审核/);
           assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
           await capture(`itsdangerous-signer-reading-${width}.png`);
-          assert.equal(await inPage(() => document.querySelector(".reading-analogy").open), false);
-          await activate(".reading-analogy summary");
-          assert.match(await detail(), /HMAC 用密钥和数据算出一段校验值/);
+          await activate(".reading-terms summary");
+          assert.equal(await inPage(() => document.querySelector(".reading-terms").open), true);
+          assert.match(await inPage(() => document.querySelector(".node-reading").innerText), /HMAC 是一种消息认证码[\s\S]*公钥数字签名用私钥生成[\s\S]*加密则用于隐藏数据内容/);
           assert.match(await detail(), /候选关系/);
           assert.match(await detail(), /当前页面未列出与此对象直接关联的正式关系/);
           await clickTarget(".reading-evidence summary");
           assert.match(await detail(), /signer-default-algorithm/);
           assert.match(await detail(), /signer-signature/);
+          assert.match(await detail(), /signer-verify-and-unsign/);
+          assert.match(await detail(), /signing-algorithm-verify/);
+          assert.match(await detail(), /hmac-signature/);
           await closeDetail();
         }
         if (!standalone) {
