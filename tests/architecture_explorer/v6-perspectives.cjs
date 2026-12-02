@@ -65,6 +65,12 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
   const hasD050Entry = () => inPage(() => [...document.querySelectorAll("#detail-content button")]
     .some((button) => button.textContent === "打开：精确证据进入请求"));
   const chooseFlow = async (operation = click) => { await operation(toggle); await operation(destination("data-flow")); };
+  const chooseCombined = async () => { await click(toggle); await click(destination("combined")); };
+  const verifyGlobal = async (counts) => {
+    assert.equal(await evaluate(`document.querySelector('${chooser}').open`), false);
+    assert.equal(await evaluate("document.querySelector('#global-view').hidden"), false);
+    assert.deepEqual(await graphCounts(), counts);
+  };
   const verifyOverview = async (notice) => {
     assert.equal(await title(), "数据流总览");
     if (notice) assert.match(await lede(), notice);
@@ -112,9 +118,22 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.deepEqual(combinedCounts, [63, 66, 3]);
     const fitted = await viewBox();
     await chooseFlow(activate);
-    await verifyOverview(/已打开数据流视角总览/);
+    await verifyGlobal([10, 8, 1]);
+    const flowFit = await viewBox();
+    await pressKey("0", { code: "Digit0" });
+    assert.deepEqual(await viewBox(), flowFit);
     await click("#back-button");
     assert.equal(await focused("#global-view-canvas"), true);
+    await click(node(qa));
+    assert.equal(await evaluate(`document.querySelector('${detail}').open`), true);
+    await closeEvidence();
+    assert.equal(await focused(node(qa)), true);
+    await chooseFlow();
+    assert.equal(await evaluate(`document.querySelector('${chooser}').open`), false,
+      "Switching from the global map after closing QA detail must not open a location chooser");
+    await verifyGlobal([10, 8, 1]);
+    await click("#back-button");
+    assert.equal(await focused(node(qa)), true);
     await activate(node(calibration));
     assert.equal(await hasD050Entry(), true, "Combined node detail offers the D050 Evidence");
     await closeEvidence();
@@ -148,11 +167,33 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.notDeepEqual(originalViewport, fitted);
     await focus(node(qa));
     await chooseFlow(activate);
+    await verifyGlobal([10, 8, 1]);
+    assert.deepEqual(await viewBox(), flowFit);
+    await pressKey("=", { code: "Equal" });
+    const zoomedFlow = await viewBox();
+    await pressKey("ArrowLeft");
+    const flowViewport = await viewBox();
+    assert.notDeepEqual(zoomedFlow, flowFit);
+    assert.notDeepEqual(flowViewport, zoomedFlow);
+    await activate(node(qa));
+    await closeEvidence();
+    await chooseCombined();
+    await verifyGlobal([63, 66, 3]);
+    await click("#back-button");
+    assert.deepEqual(await viewBox(), flowViewport);
+    assert.equal(await focused(node(qa)), true);
+    await click("#back-button");
+    assert.deepEqual(await viewBox(), originalViewport);
+    assert.equal(await focused(node(qa)), true);
+
+    await activate(node("checkpoint-evidence-persistence"));
+    await focus(card(qa));
+    await chooseFlow(activate);
     assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${chooser} [data-view-id]'), b => b.textContent)`),
       ["Checkpoint 证据工件", "从封存工件到批次发布"]);
     await pressKey("Escape");
     assert.equal(await focused(toggle), true);
-    assert.deepEqual(await viewBox(), originalViewport);
+    assert.equal(await crumb(), "Checkpoint 证据工件");
     await chooseFlow();
     await click(`${chooser} .dialog-close`);
     assert.equal(await focused(toggle), true);
@@ -175,28 +216,23 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.equal(await evaluate("scrollY"), localScroll);
     assert.equal(await inPage((selector) => document.querySelector(selector).getAttribute("aria-expanded"), card(qa)), "true");
     await click("#back-button");
-    assert.equal(await focused(node(qa)), true);
-    assert.deepEqual(await viewBox(), originalViewport);
-
-    await chooseFlow();
-    await click(destination(handoffView));
     assert.equal(await focused(card(qa)), true);
     await click("#back-button");
     await activate(edge(qaRelation));
     await closeEvidence();
     await chooseFlow();
-    await click(destination(handoffView));
+    await verifyGlobal([10, 8, 1]);
     await click("#back-button");
-    assert.equal(await focused(edge(qaRelation)), true, "Return restores the relationship while location lookup uses the QA Node");
+    assert.equal(await focused(edge(qaRelation)), true, "Return restores the global relationship focus");
     await chooseFlow();
-    await click(destination(handoffView));
+    await verifyGlobal([10, 8, 1]);
     await click("#home-button");
     await verifyOverview();
     await click("#global-view-button");
     await waitForPaint();
     const flowCounts = await graphCounts();
     assert.deepEqual(flowCounts, [10, 8, 1]);
-    const flowFit = await viewBox();
+    assert.deepEqual(await viewBox(), flowFit);
     assert.match(await evaluate("document.querySelector('#global-view-coverage').textContent"), /核验的最终 QA 证据/);
     const clearance = await inPage(() => {
       const { canvas, bounds } = window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW;
@@ -241,9 +277,8 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await click("#global-view-button");
     await chooseFlow();
     assert.equal(await graphCounts().then(([nodes]) => nodes), 10, "Choosing the current perspective preserves the global view");
-    await click(toggle);
-    await click(destination("combined"));
-    assert.match(await lede(), /已打开综合视角总览/);
+    await chooseCombined();
+    await verifyGlobal([63, 66, 3]);
     observations.push({ project: "translate", width, combinedCounts, flowCounts, clearance, originalViewport, flowFit, localScroll, elapsedMs: Date.now() - started });
 
     if (!bundle) continue;
@@ -253,7 +288,16 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await waitFor("location.pathname.endsWith('/itsdangerous/index.html') && document.readyState === 'complete'", "ItsDangerous selector");
     await waitFor("document.querySelector('#perspective-button')?.hidden === false", "ItsDangerous Perspective available");
     await click("#global-view-button");
-    await focus(node("hmac-algorithm"));
+    await click(node("hmac-algorithm"));
+    await closeEvidence();
+    await chooseFlow(activate);
+    await verifyGlobal([3, 2, 0]);
+    assert.match(await evaluate("document.querySelector('#global-view-canvas').getAttribute('aria-label')"), /数据流视角/);
+    await chooseCombined();
+    await verifyGlobal([3, 2, 0]);
+    assert.equal(await evaluate("document.querySelector('#global-view-canvas').getAttribute('aria-label')"), "当前项目的全局架构图");
+    await activate(node("signer"));
+    await focus(card("hmac-algorithm"));
     await chooseFlow(activate);
     assert.equal(await focused(card("hmac-algorithm")), true, "Only one matching location, focused directly");
     await click("#home-button");

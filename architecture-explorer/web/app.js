@@ -2218,14 +2218,17 @@
     toggle.addEventListener("click", () => {
       const frame = currentFrame();
       const activePerspective = currentPerspective();
-      const readingNodeId = readingNodes.get(frame);
-      const nodeId = readingNodeId || (frame.kind === "global" ? null : currentView().scope_node_id);
       const originFocus = readingFocus.get(frame) || captureFocus(toggle);
       chooseDestination("切换视角", Object.values(perspectives).map((item) => ({
         id: item.id, label: item.display_name, current: item === activePerspective,
       })), toggle, (id) => {
         const target = perspectives[id];
         if (target === activePerspective) return;
+        if (frame.kind === "global") {
+          navigate({ type: "GLOBAL_SWITCH_PERSPECTIVE", perspectiveId: id }, originFocus);
+          return;
+        }
+        const nodeId = readingNodes.get(frame) || currentView().scope_node_id;
         const locations = nodeId && Object.hasOwn(target.locations_by_node, nodeId)
           ? target.locations_by_node[nodeId] : [];
         const enter = (location) => navigate({
@@ -2380,9 +2383,11 @@
     };
 
     let drawnPerspective = null;
+    let renderedFrame = null;
     const renderGlobal = (frame) => {
       const showing = frame.kind === "global";
-      if (panel.hidden === !showing) return showing;
+      if (renderedFrame === (showing ? frame : null)) return showing;
+      renderedFrame = showing ? frame : null;
       panel.hidden = !showing;
       toggle.setAttribute("aria-expanded", String(showing));
       main.classList.toggle("show-global-view", showing);

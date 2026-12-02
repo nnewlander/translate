@@ -66,8 +66,11 @@
   };
 
   const reduce = (state, action) => {
-    if (action.type === "GLOBAL_OPEN" && state.navigationPath.at(-1).kind !== "global") {
-      const perspectiveId = state.navigationPath.at(-1).perspectiveId;
+    const frame = state.navigationPath.at(-1);
+    const inGlobal = frame.kind === "global";
+    if ((action.type === "GLOBAL_OPEN" && !inGlobal)
+      || (action.type === "GLOBAL_SWITCH_PERSPECTIVE" && inGlobal && action.perspectiveId !== frame.perspectiveId)) {
+      const perspectiveId = action.perspectiveId || frame.perspectiveId;
       return navigationState(state, [
         ...state.navigationPath,
         {
