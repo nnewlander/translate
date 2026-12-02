@@ -57,6 +57,11 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
   const localQaLabel = `#relationship-label-layer [data-collaboration-id="${qaRelation}"]`;
   const detail = "#relationship-detail";
   const detailId = () => evaluate("document.querySelector('#detail-content').dataset.collaborationId");
+  const closeEvidence = async () => {
+    await pressKey("Escape");
+    await waitFor(`!document.querySelector('${detail}').open`, "close Evidence before activating the graph again");
+    await waitForPaint();
+  };
   const hasD050Entry = () => inPage(() => [...document.querySelectorAll("#detail-content button")]
     .some((button) => button.textContent === "打开：精确证据进入请求"));
   const chooseFlow = async (operation = click) => { await operation(toggle); await operation(destination("data-flow")); };
@@ -112,7 +117,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.equal(await focused("#global-view-canvas"), true);
     await activate(node(calibration));
     assert.equal(await hasD050Entry(), true, "Combined node detail offers the D050 Evidence");
-    await pressKey("Escape");
+    await closeEvidence();
     await activate(node("batch-release-debt-reconciliation"));
     assert.equal(await crumb(), "从封存工件到批次发布");
     await waitFor(`document.querySelector(${JSON.stringify(localQaLabel)})`, "Local QA relationship label");
@@ -178,7 +183,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.equal(await focused(card(qa)), true);
     await click("#back-button");
     await activate(edge(qaRelation));
-    await pressKey("Escape");
+    await closeEvidence();
     await chooseFlow();
     await click(destination(handoffView));
     await click("#back-button");
@@ -215,8 +220,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
       assert.equal(await detailId(), qaRelation);
       assert.match(await evaluate("document.querySelector('#detail-content h2').textContent"), /最终 QA.*→.*发布/);
       assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /release_membership\.py/);
-      await pressKey("Escape");
-      await waitFor(`!document.querySelector('${detail}').open`, "close QA evidence");
+      await closeEvidence();
     };
     await click(`${edge(qaRelation)} .global-wire`, 0.25);
     await assertQa();
@@ -231,7 +235,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await activate(node(calibration));
     assert.equal(await evaluate(`document.querySelector('${detail}').open`), true);
     assert.equal(await hasD050Entry(), false, "The excluded D050 Evidence is absent from data-flow node detail");
-    await pressKey("Escape");
+    await closeEvidence();
     await click("#home-button");
     await verifyOverview();
     await click("#global-view-button");
