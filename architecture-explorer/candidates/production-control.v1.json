@@ -33,10 +33,28 @@
       "id": "state-and-control-decisions",
       "node_type": "responsibility",
       "name": "状态与控制决策",
-      "professional_description": "候选职责：依据可恢复状态与控制条件形成继续、停止、阻断、重试或移交的判断边界。",
-      "plain_explanation": "像调度员读取仪表盘和交接单，再决定继续、暂停、重试还是请人处理。源码能证明若干判断入口与适配器绑定存在，不能证明每次运行实际走了哪条路。",
+      "professional_description": "重建状态时，_selection_for 读取活动批次的冻结清单，存在对账修订时按版本号选择最新修订。_checkpoint_ids 解析封存工件，核对原始响应哈希、最终 QA 通过／失败数和清单计数。_validate_manifest 按清单中的检查点顺序汇总工单，要求序列与冻结清单的等长前缀完全相同，否则拒绝重建。derive_campaign_state 在校验通过后，以完成数为下标取得下一张工单，全完成时返回空值。函数分别生成恢复位置和 campaign_status。",
+      "plain_explanation": "程序按这批工单事先固定的顺序，逐张核对已经封存的完成记录。只有记录从第一张开始完全对得上，且还有剩余，程序才能给出下一张。",
+      "reading": {
+        "title": "中断后，怎么知道下一张工单？",
+        "conditions": [
+          "先找到这批当前有效的工单清单。若清单曾因对账而修订，以有效修订为准。",
+          "先核实已封存的记录和最终质量检查结果，再比对完成记录中的工单及排列顺序。"
+        ],
+        "examples": [
+          "原定 A、B、C，封存记录是 A、B，材料核验通过。下一张是 C。",
+          "原定 A、B、C，封存记录却是 B、A。虽然同样是两张，顺序从第一张就对不上，程序拒绝重建。",
+          "A、B、C 全部按顺序完成并通过核验，这一批就没有下一张。"
+        ],
+        "unknowns": "算出下一张只确定了到哪里接手。能否继续还要看是否有必须人工处理或其他阻断。要确认某次运行实际有没有继续，要看该次的状态和运行记录。",
+        "analogy": "像按一张名单检查已经盖章的单据。既要数张数，也要从头逐张核对姓名和顺序。"
+      },
       "review_status": "candidate",
       "evidence_ids": [
+        "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+        "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+        "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+        "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
         "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
         "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
         "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692"

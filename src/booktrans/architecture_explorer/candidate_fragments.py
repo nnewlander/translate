@@ -46,6 +46,24 @@ def _text(value: object, field: str) -> str:
     return value
 
 
+def _node_reading(raw_node: dict[str, Any]) -> dict[str, Any]:
+    if "reading" not in raw_node:
+        return {}
+    reading = raw_node["reading"]
+    fields = {"title", "conditions", "examples", "unknowns", "analogy"}
+    if not isinstance(reading, dict) or set(reading) != fields:
+        raise ExplorerInputError("Candidate Node reading must use the closed reading schema")
+    for field in ("title", "unknowns", "analogy"):
+        _text(reading[field], f"reading {field}")
+    for field in ("conditions", "examples"):
+        items = reading[field]
+        if not isinstance(items, list) or not items:
+            raise ExplorerInputError(f"Candidate Node reading {field} must be a non-empty list")
+        for item in items:
+            _text(item, f"reading {field} item")
+    return {"reading": deepcopy(reading)}
+
+
 def _reject_decomposition_cycles(relationships: list[dict[str, Any]]) -> None:
     adjacency: dict[str, list[str]] = {}
     for relationship in relationships:
@@ -144,6 +162,7 @@ def _apply_recursive_candidate_fragments(
                     "plain_explanation": _text(
                         raw_node.get("plain_explanation"), "plain explanation"
                     ),
+                    **_node_reading(raw_node),
                     "review_status": "candidate",
                     "source_assignment": {
                         "status": "unverified",
@@ -360,6 +379,7 @@ def apply_candidate_fragments(
                     "plain_explanation": _text(
                         raw_node.get("plain_explanation"), "plain explanation"
                     ),
+                    **_node_reading(raw_node),
                     "review_status": "candidate",
                     "source_assignment": source_assignment,
                 }

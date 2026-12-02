@@ -117,11 +117,12 @@ async function main() {
   };
 
   try {
-    if (scenario === "v5-offline-projects" || scenario === "v5-colliding-project-ids") {
+    if (["v5-offline-projects", "v5-colliding-project-ids", "v6-standalone-reading"].includes(scenario)) {
       const { verifyOfflineProjects } = require("./v5-offline-projects.cjs");
       await verifyOfflineProjects({
         cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl,
         collidingIds: scenario === "v5-colliding-project-ids",
+        standalone: scenario === "v6-standalone-reading",
       });
       cdp.close();
       return;

@@ -18,9 +18,23 @@
       "id": "signer",
       "name": "Signer",
       "node_type": "component",
-      "professional_description": "派生密钥，并委托配置的算法计算签名。",
-      "plain_explanation": "准备参与签名的值和派生密钥。",
+      "professional_description": "Signer.__init__ 仅在 algorithm is None 时创建 HMACAlgorithm，否则保留传入的算法。Signer.get_signature 将值转换为字节，派生密钥，然后调用 self.algorithm.get_signature(key, value)。",
+      "plain_explanation": "调用方指定了签名算法，就用指定的算法。只有没指定时，签名器才选用默认的 HMAC。",
+      "reading": {
+        "title": "谁决定默认签名算法？",
+        "conditions": [
+          "创建签名器时检查是否提供了算法，也就是 algorithm 是否为 None。",
+          "计算签名时，签名器将数据和派生的密钥交给选中的算法。"
+        ],
+        "examples": [
+          "创建签名器时没有提供算法，签名器选用 HMAC。",
+          "创建时明确提供了另一个算法，签名器使用那个算法。"
+        ],
+        "unknowns": "这份源码快照说明默认选择的规则。要知道某次签名用了什么算法，还需要该次调用的配置。",
+        "analogy": "像结账时选择送货方式。选择栏留空时使用默认选项，填了就按填写的选项处理。"
+      },
       "evidence_ids": [
+        "signer-default-algorithm",
         "signer-signature"
       ],
       "review_status": "candidate"

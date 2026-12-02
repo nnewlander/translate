@@ -237,11 +237,21 @@ def render_batch_checklist(batch: dict[str, Any]) -> str:
             responsibility = fact.get("responsibility") or fact.get("professional_description") or fact.get("plain_explanation")
             lines.extend([f"### {number}. {name}（{kind}）", "", f"**职责 / 关系**：{responsibility}", "", "**需要判断的 Claims**", ""])
             if kind == "候选职责":
+                explanation = claims["PLAIN_EXPLANATION"]
                 lines.extend([
                     f"- 职责：{claims['RESPONSIBILITY']}",
                     f"- 分类依据：{claims['CLASSIFICATION']['rationale']}",
-                    f"- 通俗解释：{claims['PLAIN_EXPLANATION']}",
                 ])
+                if isinstance(explanation, dict):
+                    lines.extend([
+                        f"- 阅读问题：{explanation['title']}",
+                        f"- 通俗解释：{explanation['rule']}",
+                        *[f"  - 条件：{condition}" for condition in explanation["conditions"]],
+                        *[f"  - 例子：{example}" for example in explanation["examples"]],
+                        f"- 仍需核对：{explanation['unknowns']}",
+                    ])
+                else:
+                    lines.append(f"- 通俗解释：{explanation}")
             else:
                 endpoints = claims["ENDPOINT_RESPONSIBILITIES"]
                 semantics = claims["SEMANTICS_AND_DIRECTION"]
