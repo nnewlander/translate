@@ -1147,6 +1147,7 @@
       detailContent.append(list);
     } else detailContent.append(text("p", "当前发布数据中没有与此模块直接关联的关系证据；这不等于模块没有关系。", "empty-evidence"));
     openDialog();
+    if (module.reading) dialog.scrollTop = 0;
   };
 
   const dispatch = (action) => { state = stateApi.reduce(state, action); };

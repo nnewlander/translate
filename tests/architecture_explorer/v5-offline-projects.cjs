@@ -591,6 +591,7 @@ async function verifyOfflineProjects({
           assert.match(await detail(), /中断后，怎么知道下一张工单/);
           assert.match(await detail(), /B、A/);
           assert.match(await detail(), /讲解审核：待审核/);
+          assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
           assert.equal(await inPage(() => document.querySelector(".reading-evidence").open), false);
           await capture(`translate-recovery-reading-${width}.png`);
           await activate(".reading-technical summary");
@@ -622,6 +623,7 @@ async function verifyOfflineProjects({
           await activate('[data-module-id="signer"]');
           assert.match(await detail(), /谁决定默认签名算法/);
           assert.match(await detail(), /讲解审核：待审核/);
+          assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
           await capture(`itsdangerous-signer-reading-${width}.png`);
           await clickTarget(".reading-evidence summary");
           assert.match(await detail(), /signer-default-algorithm/);
