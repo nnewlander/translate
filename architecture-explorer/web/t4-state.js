@@ -61,7 +61,7 @@
     return navigationState(state, [...state.navigationPath, {
       viewId: targetViewId, originNodeId,
       ...(perspectiveId ? { perspectiveId } : {}),
-      ...(state.expandedNodeIds.length ? { originExpandedNodeIds: state.expandedNodeIds } : {}),
+      ...(perspectiveId && state.expandedNodeIds.length ? { originExpandedNodeIds: state.expandedNodeIds } : {}),
     }]);
   };
 

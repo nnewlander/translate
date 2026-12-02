@@ -76,6 +76,7 @@
       relationship_ids: [...new Set(Object.values(viewById).flatMap((view) => view.relationship_ids))],
     },
   };
+  const hasPerspectiveChoices = Object.keys(perspectives).length > 1;
   const moduleById = projection.node_index || {};
   const relationshipRecordById = projection.relationship_index || {};
   const relationships = Object.entries(projection.relationship_index || {})
@@ -125,7 +126,9 @@
       (callsByDefinitionEvidenceId[record.call.enclosing_definition_evidence_id] ||= []).push(record.call);
     }
   }
-  let state = stateApi.initialState(projection.root_view_id, defaultPerspectiveId);
+  let state = stateApi.initialState(
+    projection.root_view_id, hasPerspectiveChoices ? defaultPerspectiveId : undefined,
+  );
   let suppressNextClick = false;
   let dialogOpener = null;
   let globalView;
@@ -1114,7 +1117,7 @@
   const dispatch = (action) => { state = stateApi.reduce(state, action); };
   const currentView = () => viewById[state.levelId] || rootView;
   const currentFrame = () => state.navigationPath.at(-1);
-  const currentPerspective = () => perspectives[currentFrame().perspectiveId];
+  const currentPerspective = () => perspectives[currentFrame().perspectiveId || defaultPerspectiveId];
   const relationshipInCurrentSurface = (id) => currentFrame().kind !== "global"
     || currentPerspective().relationship_ids.includes(id);
   const readingNodes = new WeakMap();
@@ -2210,7 +2213,7 @@
 
   const initializePerspectiveNavigation = () => {
     const toggle = document.querySelector("#perspective-button");
-    if (Object.keys(perspectives).length < 2) return;
+    if (!hasPerspectiveChoices) return;
     toggle.hidden = false;
     toggle.addEventListener("click", () => {
       const frame = currentFrame();

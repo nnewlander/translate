@@ -102,6 +102,14 @@ const explicitAncestor = reduce(ordinaryAncestor, {
 assert.equal(explicitAncestor.navigationPath.length, 2);
 assert.equal(explicitAncestor.navigationPath.at(-1).perspectiveId, "combined");
 
+for (const [perspectiveId, restoredExpansions] of [[undefined, []], ["combined", ["production-control"]]]) {
+  const expanded = reduce(initialState("top-level", perspectiveId), {
+    type: "NODE_DETAIL_TOGGLE", moduleId: "production-control",
+  });
+  const drilled = reduce(expanded, productionControl);
+  assert.deepEqual(reduce(drilled, { type: "BACK" }).expandedNodeIds, restoredExpansions);
+}
+
 const relationshipId = "relationship:production-control:launches:translation-execution";
 state = reduce(initialState(), { type: "CONTEXT_OPEN", moduleId: "production-control", x: 12, y: 18 });
 state = reduce(state, { type: "MENU_EVIDENCE", relationshipId });
