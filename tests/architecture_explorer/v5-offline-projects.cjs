@@ -615,6 +615,10 @@ async function verifyOfflineProjects({
           await activate('[data-module-id="sealed-checkpoint-manifest-projection"]');
           await activate('[data-module-id="sealed-checkpoint-manifest-projection"]');
           assert.match(await detail(), /恢复时，靠什么认定工单已完成/);
+          assert.equal(await inPage(() => document.querySelector(".reading-analogy").open), false);
+          await activate(".reading-analogy summary");
+          assert.match(await detail(), /Checkpoint（检查点）/);
+          assert.match(await detail(), /哈希是根据文件内容算出的指纹/);
           await closeDetail();
           await activate("#home-button");
           await activate('[data-module-id="production-control"]');
@@ -625,6 +629,11 @@ async function verifyOfflineProjects({
           assert.match(await detail(), /讲解审核：待审核/);
           assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
           await capture(`itsdangerous-signer-reading-${width}.png`);
+          assert.equal(await inPage(() => document.querySelector(".reading-analogy").open), false);
+          await activate(".reading-analogy summary");
+          assert.match(await detail(), /HMAC 用密钥和数据算出一段校验值/);
+          assert.match(await detail(), /候选关系/);
+          assert.match(await detail(), /当前页面未列出与此对象直接关联的正式关系/);
           await clickTarget(".reading-evidence summary");
           assert.match(await detail(), /signer-default-algorithm/);
           assert.match(await detail(), /signer-signature/);

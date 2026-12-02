@@ -1013,7 +1013,7 @@
     const claims = review?.decision?.claims || [];
     const approvedExplanation = claims.find(({ kind }) => kind === "PLAIN_EXPLANATION")?.value;
     const engineering = claims.find(({ kind }) => kind === "RESPONSIBILITY")?.value;
-    const { analogy, ...core } = reading;
+    const { analogy, terms, ...core } = reading;
     const matches = approvedExplanation?.rule === module.plain_explanation
       && engineering === module.responsibility
       && Object.entries(core).every(([key, value]) => JSON.stringify(approvedExplanation[key]) === JSON.stringify(value));
@@ -1045,8 +1045,9 @@
     for (const evidenceId of module.source_assignment.evidence_ids) {
       evidence.append(candidateEvidenceCard(evidenceId, returnContext));
     }
-    const example = expandable("辅助类比（解释）", "reading-analogy");
-    example.append(text("p", analogy));
+    const example = expandable(terms ? "术语与类比（按需阅读）" : "辅助类比（解释）", "reading-analogy");
+    for (const term of terms || []) example.append(text("p", term));
+    example.append(text("p", `类比：${analogy}`));
     section.append(technical, evidence, example);
     detailContent.append(section);
   };
@@ -1125,7 +1126,7 @@
         }
       }
       if (candidateLinks.length) {
-        detailContent.append(text("h3", "候选协作"));
+        detailContent.append(text("h3", "候选关系"));
         const links = document.createElement("div"); links.className = "module-evidence-links";
         for (const collaboration of candidateLinks) {
           const button = text("button", `打开：${collaboration.name}`, "evidence-link"); button.type = "button";
@@ -1137,7 +1138,7 @@
       statuses.append(text("span", coverageLabels[module.source_coverage.status], `status coverage-${module.source_coverage.status}`)); detailContent.append(statuses);
     }
     appendNodeReviewDetail(module);
-    detailContent.append(text("h3", "关系与源码证据"));
+    detailContent.append(text("h3", "正式关系与证据"));
     if (related.length) {
       const list = document.createElement("div"); list.className = "module-evidence-links";
       for (const relation of related) {
@@ -1145,7 +1146,7 @@
         button.type = "button"; button.dataset.relationshipId = relation.id; button.addEventListener("click", () => showRelationship(relation)); list.append(button);
       }
       detailContent.append(list);
-    } else detailContent.append(text("p", "当前发布数据中没有与此模块直接关联的关系证据；这不等于模块没有关系。", "empty-evidence"));
+    } else detailContent.append(text("p", "当前页面未列出与此对象直接关联的正式关系。", "empty-evidence"));
     openDialog();
     if (module.reading) dialog.scrollTop = 0;
   };

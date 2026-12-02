@@ -261,10 +261,10 @@ def _claims(
     limits = definition["dependencies_and_limits"]
     plain_explanation = target.get("plain_explanation")
     if "reading" in target:
-        # Auxiliary analogies explain the rule without adding an approved claim.
+        # Optional reading aids are outside the core explanation claim.
         plain_explanation = {
             "rule": plain_explanation,
-            **{key: value for key, value in target["reading"].items() if key != "analogy"},
+            **{key: value for key, value in target["reading"].items() if key not in {"analogy", "terms"}},
         }
     claims_by_kind = {
         "IDENTITY": {"kind": "IDENTITY", "value": deepcopy(object_key), "source": "candidate-fact.object-key"},
