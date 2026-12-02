@@ -33,7 +33,10 @@ def make_pruning_fixture(site: Path, fixture: Path) -> None:
     perspectives["test-zero"] = {
         **flow, "id": "test-zero", "display_name": "测试 · 移除共享组",
         "relationship_ids": [key for key in flow["relationship_ids"] if key not in {QA, DEBT}],
-        # Make the target's default action open Node detail in this variant.
+    }
+    # With no scoped View for this target, its default global action opens Node detail.
+    perspectives["test-single-detail"] = {
+        **perspectives["test-single"], "id": "test-single-detail", "display_name": "测试 · 查看发布节点详情",
         "view_ids": [key for key in flow["view_ids"] if projection["view_index"][key]["scope_node_id"] != TARGET],
     }
     garden = data["project_page"]["garden_layout"]

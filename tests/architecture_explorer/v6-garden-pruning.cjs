@@ -8,6 +8,10 @@ async function verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, press
   const qa = "checkpoint-final-qa-evidence";
   const debt = "batch-release-debt-reconciliation";
   const target = "release-membership-derivation";
+  const evidenceIds = {
+    [qa]: "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+    [debt]: "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+  };
   const relationship = (source) => `candidate-collaboration:${source}-to-${target}`;
   const edge = (source) => `#global-view [data-relationship-id="${relationship(source)}"]`;
   const node = (id) => `#global-view [data-node-id="${id}"]`;
@@ -43,16 +47,16 @@ async function verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, press
     await waitForPaint();
   };
   const checkEvidence = async (source) => {
-    const result = await inPage((detail) => {
+    const result = await inPage((detail, evidenceId) => {
       const content = document.querySelector("#detail-content");
       return {
         open: document.querySelector(detail).open,
         id: content.dataset.collaborationId,
         direction: content.querySelector("#detail-title")?.textContent,
         status: content.querySelector(".eyebrow")?.textContent,
-        hasEvidence: /源码依据（[1-9]/.test(content.textContent),
+        hasEvidence: content.textContent.includes(evidenceId),
       };
-    }, detail);
+    }, detail, evidenceIds[source]);
     assert.equal(result.open, true, `Open Evidence for ${source}`);
     assert.equal(result.id, relationship(source));
     const direction = await inPage((source, target) => [source, target]
@@ -99,6 +103,19 @@ async function verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, press
     await waitFor("document.querySelector('#perspective-button')?.hidden === false", "Perspective control");
     await activate("#global-view-button");
 
+    await choose("data-flow");
+    const labelCenter = await center(`${edge(debt)} .global-relation-label`);
+    const oldLabel = await inPage(({ x, y }) => {
+      const canvas = document.querySelector("#global-view-canvas");
+      const point = new DOMPoint(x, y).matrixTransform(canvas.getScreenCTM().inverse());
+      return [point.x, point.y];
+    }, labelCenter);
+    const oldDebtPoints = [[4188, 932.5], oldLabel];
+    for (const point of oldDebtPoints) {
+      await click(await gardenPoint(point));
+      await checkEvidence(debt);
+    }
+
     await choose("test-single");
     for (const id of [qa, debt, target]) {
       assert.equal(await inPage((selector) => Boolean(document.querySelector(selector)), node(id)), true);
@@ -138,7 +155,7 @@ async function verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, press
     }
     assert.ok(visited.includes(relationship(qa)), "QA wire can be reached by Tab");
     assert.ok(!visited.includes(relationship(debt)), "Debt wire is excluded from Tab");
-    for (const point of [[4188, 932.5], [4174.5, 881.75]]) {
+    for (const point of oldDebtPoints) {
       await click(await gardenPoint(point));
       assert.equal(await inPage((selector) => document.querySelector(selector).open, chooser), false);
       const opened = await inPage((detail) => document.querySelector(detail).open
@@ -146,16 +163,20 @@ async function verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, press
       assert.notEqual(opened, relationship(debt));
       if (opened) await close(detail);
     }
+    await choose("test-single-detail");
+    await activate(node(target));
+    const links = await evaluate("[...document.querySelectorAll('#detail-content .module-evidence-links button')].map(button => button.textContent)");
+    assert.ok(links.includes("打开：最终 QA 工件提供发布成员依据"));
+    assert.ok(!links.includes("打开：批次门禁证据补充发布成员派生"));
+    await inPage(() => [...document.querySelectorAll("#detail-content .module-evidence-links button")]
+      .find((button) => button.textContent === "打开：最终 QA 工件提供发布成员依据").focus());
+    await pressKey("Enter");
+    await checkEvidence(qa);
+
     await choose("test-zero");
     await assertAbsent(trunk);
     await assertAbsent(edge(qa));
     await assertAbsent(edge(debt));
-    await activate(node(target));
-    const links = await evaluate("[...document.querySelectorAll('#detail-content .module-evidence-links button')].map(button => button.textContent)");
-    assert.ok(links.some((link) => link.includes("打开：")), "Other visible relation links remain");
-    assert.ok(!links.includes("打开：最终 QA 工件提供发布成员依据"));
-    assert.ok(!links.includes("打开：批次门禁证据补充发布成员派生"));
-    await close(detail);
 
     await choose("test-three");
     await activate(trunk);
