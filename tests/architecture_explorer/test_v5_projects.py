@@ -118,6 +118,12 @@ def test_itsdangerous_build_projects_candidate_navigation_and_pinned_evidence(tm
     data = json.loads((output / "explorer-data.json").read_text(encoding="utf-8"))
     projection = data["view_projection"]
     assert projection["project"] == {"id": "itsdangerous", "name": "ItsDangerous 2.2.0"}
+    flow = projection["perspective_index"]["data-flow"]
+    assert flow["overview_view_id"] == "data-root"
+    assert set(flow["relationship_ids"]) == {"serializer-signs-with-signer", "signer-delegates-to-hmac"}
+    assert flow["locations_by_node"]["hmac-algorithm"] == [
+        {"view_id": "signer-internals", "node_id": "hmac-algorithm", "label": "签名算法"}
+    ]
     assert data["snapshot"]["revision"] == REVISION
     views = projection["view_index"]
     root = views[projection["root_view_id"]]
@@ -171,6 +177,13 @@ def test_both_real_sites_open_global_evidence_offline(tmp_path):
         ("translate", 1440), ("itsdangerous", 1440),
         ("translate", 960), ("itsdangerous", 960),
         ("translate", 480), ("itsdangerous", 480),
+        ("translate", 428), ("itsdangerous", 428),
+    ]
+    perspective_evidence = tmp_path / "perspectives"
+    perspective_evidence.mkdir()
+    evidence = exercise_chrome(output, perspective_evidence, "v6-perspectives")
+    assert [(step["project"], step["width"]) for step in evidence["observations"]] == [
+        ("translate", 1440), ("itsdangerous", 1440),
         ("translate", 428), ("itsdangerous", 428),
     ]
 

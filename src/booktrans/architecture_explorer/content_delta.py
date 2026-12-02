@@ -675,8 +675,13 @@ def _extract_index(
         relationship = content_object.payload
         if relationship.get("source_node_id") not in node_ids or relationship.get("target_node_id") not in node_ids:
             raise ExplorerInputError(f"Candidate Relationship has an unknown endpoint: {content_object.object_id}")
+    overviews = {
+        item["overview_view_id"]
+        for item in projection["view_projection"]["perspective_index"].values()
+    }
     for view in view_records:
-        if view.get("id") != "top-level" and view.get("scope_node_id") not in node_ids:
+        scope = view.get("scope_node_id")
+        if scope not in node_ids and not (scope is None and view.get("id") in overviews):
             raise ExplorerInputError(f"View has an unknown scope Node: {view.get('id')}")
         for appearance in _require_list(view.get("appearances", []), f"{view.get('id')} appearances"):
             if not isinstance(appearance, dict) or appearance.get("node_id") not in node_ids:

@@ -81,7 +81,9 @@ async function main() {
   const cdp = await connect(target.webSocketDebuggerUrl);
   const evaluate = async (expression) => {
     const result = await cdp.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-    if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
+    if (result.exceptionDetails) {
+      throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+    }
     return result.result.value;
   };
   const waitForPaint = () => evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 80))))");
@@ -117,6 +119,12 @@ async function main() {
   };
 
   try {
+    if (scenario === "v6-perspectives") {
+      const { verifyPerspectives } = require("./v6-perspectives.cjs");
+      await verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl });
+      cdp.close();
+      return;
+    }
     if (scenario === "v5-offline-projects" || scenario === "v5-colliding-project-ids") {
       const { verifyOfflineProjects } = require("./v5-offline-projects.cjs");
       await verifyOfflineProjects({

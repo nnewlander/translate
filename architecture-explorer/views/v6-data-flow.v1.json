@@ -1,0 +1,57 @@
+{
+  "schema": "architecture-explorer.view-definitions.v1",
+  "perspectives": [
+    {
+      "id": "data-flow",
+      "display_name": "数据流视角",
+      "overview_view_id": "data-root",
+      "view_ids": [
+        "data-root",
+        "v4-t07-checkpoint-to-request",
+        "checkpoint-evidence-persistence-internal",
+        "checkpoint-to-batch-release",
+        "release-membership-derivation-internal"
+      ],
+      "coverage_note": "追踪两段数据流：冻结顺序如何约束翻译请求，以及 Checkpoint 执行如何产生最终 QA 报告并把它作为封存证据保存。发布成员派生消费经核验的最终 QA 证据；批次就绪后还须核对债务门禁。实际发布结果、其他交接和 DOCX 视觉验收需另查依据。"
+    }
+  ],
+  "views": [
+    {
+      "id": "data-root",
+      "display_name": "数据流总览",
+      "perspective": "data-flow",
+      "coverage_note": "从冻结工单、封存证据或发布成员资格开始追踪工件。",
+      "appearances": [
+        {
+          "node_id": "v4-t07-frozen-checkpoint-slice",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "v4-t07-checkpoint-to-request",
+            "transition_kind": "perspective",
+            "destination_label": "看冻结顺序如何约束请求"
+          }
+        },
+        {
+          "node_id": "checkpoint-evidence-persistence",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "checkpoint-evidence-persistence-internal",
+            "transition_kind": "perspective",
+            "destination_label": "看封存记录与最终 QA 报告"
+          }
+        },
+        {
+          "node_id": "release-membership-derivation",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "release-membership-derivation-internal",
+            "transition_kind": "perspective",
+            "destination_label": "看发布资格如何判断"
+          }
+        }
+      ],
+      "relationship_ids": []
+    }
+  ],
+  "entry_actions": []
+}

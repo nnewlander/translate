@@ -97,6 +97,12 @@
             </svg>
             <span class="floating-nav-tooltip" role="tooltip">全局视野</span>
           </button>
+          <button id="perspective-button" class="floating-nav-button" type="button" aria-label="切换视角" aria-haspopup="dialog" aria-controls="global-view-chooser" hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.5 21 8v8l-9 5.5L3 16V8zM3 8l9 5.5L21 8M12 13.5v8M12 2.5l-4.5 8.25M12 2.5l4.5 8.25"></path>
+            </svg>
+            <span class="floating-nav-tooltip" role="tooltip">切换视角</span>
+          </button>
           <button id="project-selector-button" class="floating-nav-button" type="button" aria-label="返回项目选择" hidden>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6M9 16h6"></path>
@@ -106,6 +112,7 @@
         </div>
       </nav>
       <section id="global-view" aria-label="全局视野" hidden>
+        <p id="global-view-coverage" hidden></p>
         <svg id="global-view-canvas" aria-label="当前项目的全局架构图" aria-describedby="global-view-controls" role="group" tabindex="0" preserveAspectRatio="xMidYMid meet">
           <desc id="global-view-controls">滚轮或双指缩放，拖拽或方向键平移，加减键缩放，0 键适应全图。</desc>
           <defs></defs>
