@@ -54,6 +54,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
   const persistenceView = "checkpoint-evidence-persistence-internal";
   const handoffView = "checkpoint-to-batch-release";
   const qaRelation = `candidate-collaboration:${qa}-to-${release}`;
+  const localQaLabel = `#relationship-label-layer [data-collaboration-id="${qaRelation}"]`;
   const detail = "#relationship-detail";
   const detailId = () => evaluate("document.querySelector('#detail-content').dataset.collaborationId");
   const hasD050Entry = () => inPage(() => [...document.querySelectorAll("#detail-content button")]
@@ -112,6 +113,18 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await activate(node(calibration));
     assert.equal(await hasD050Entry(), true, "Combined node detail offers the D050 Evidence");
     await pressKey("Escape");
+    await activate(node("batch-release-debt-reconciliation"));
+    assert.equal(await crumb(), "从封存工件到批次发布");
+    await waitFor(`document.querySelector(${JSON.stringify(localQaLabel)})`, "Local QA relationship label");
+    await focus(card(qa));
+    await focus(localQaLabel);
+    await chooseFlow();
+    await click(destination(handoffView));
+    await click("#back-button");
+    await waitFor(`document.activeElement.matches(${JSON.stringify(localQaLabel)})`,
+      "Return restores the local QA label after the graph redraw");
+    await click("#back-button");
+    assert.deepEqual(await viewBox(), fitted);
     await mouse("mouseWheel", width / 2, 330, { deltaY: -250, deltaX: 0 });
     await mouse("mousePressed", width / 2, 120, { button: "left", clickCount: 1 });
     await mouse("mouseMoved", width / 2 + 30, 149, { button: "left", buttons: 1 });

@@ -1751,8 +1751,11 @@
     render();
     const visit = visitState.get(frame);
     const focusNode = focusNodeIn(frame, state.focusNodeId || visit?.nodeId);
-    const focusRelationship = visit?.graphFocus && document.querySelector(visit.graphFocus);
-    const originalOpener = visit?.opener !== document.body && visit?.opener?.getClientRects().length
+    const restoreLocalGraphFocus = visit?.graphFocus && frame.kind !== "global";
+    const focusRelationship = visit?.graphFocus && !restoreLocalGraphFocus
+      && document.querySelector(visit.graphFocus);
+    const originalOpener = !restoreLocalGraphFocus
+      && visit?.opener !== document.body && visit?.opener?.getClientRects().length
       ? visit.opener : null;
     const target = focusNode || focusRelationship || originalOpener
       || (frame.kind === "global" ? globalView.canvas : heroTitle);
@@ -1760,10 +1763,10 @@
     if (frame.kind !== "global" && (visit || !state.focusNodeId)) {
       window.scrollTo(visit?.x || 0, visit?.y || 0);
     }
-    if (visit?.graphFocus && frame.kind !== "global") {
+    if (restoreLocalGraphFocus) {
       requestAnimationFrame(() => {
         if (currentFrame() === frame && document.activeElement === target) {
-          document.querySelector(visit.graphFocus)?.focus({ preventScroll: true });
+          document.querySelector(restoreLocalGraphFocus)?.focus({ preventScroll: true });
         }
       });
     }
