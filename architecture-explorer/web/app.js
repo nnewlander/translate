@@ -1039,8 +1039,8 @@
     const technical = expandable("工程解释", "reading-technical");
     technical.append(text("p", module.responsibility));
     const evidence = expandable("源码 Evidence", "reading-evidence");
-    const snapshot = data.source_facts?.source_snapshot;
-    if (snapshot?.revision) evidence.append(text("p", `源码快照：${snapshot.revision}`, "group-description"));
+    const revision = projection.source_snapshot?.revision ?? data.implementation?.revision;
+    if (revision) evidence.append(text("p", `源码快照：${revision}`, "group-description"));
     const returnContext = { kind: "candidate-node", module };
     for (const evidenceId of module.source_assignment.evidence_ids) {
       evidence.append(candidateEvidenceCard(evidenceId, returnContext));
