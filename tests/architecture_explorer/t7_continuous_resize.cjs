@@ -119,6 +119,12 @@ async function main() {
   };
 
   try {
+    if (scenario === "v6-garden-pruning") {
+      const { verifyGardenPruning } = require("./v6-garden-pruning.cjs");
+      await verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl });
+      cdp.close();
+      return;
+    }
     if (scenario === "v6-perspectives") {
       const { verifyPerspectives } = require("./v6-perspectives.cjs");
       await verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl });

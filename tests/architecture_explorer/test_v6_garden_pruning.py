@@ -1,0 +1,84 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from uuid import uuid4
+
+import pytest
+
+from tests.architecture_explorer.test_v4_checkpoint_release_content import reviewed_build_args
+from tests.architecture_explorer.test_v5_projects import REPOSITORY, exercise_chrome
+
+
+TARGET = "release-membership-derivation"
+QA = f"candidate-collaboration:checkpoint-final-qa-evidence-to-{TARGET}"
+DEBT = f"candidate-collaboration:batch-release-debt-reconciliation-to-{TARGET}"
+
+
+def make_pruning_fixture(site: Path, fixture: Path) -> None:
+    shutil.copytree(site, fixture)
+    translate = fixture / "translate" if (fixture / "translate").is_dir() else fixture
+    data = json.loads((translate / "explorer-data.json").read_text(encoding="utf-8"))
+    projection = data["view_projection"]
+    perspectives = projection["perspective_index"]
+    flow = perspectives["data-flow"]
+
+    perspectives["test-single"] = {
+        **flow, "id": "test-single", "display_name": "测试 · 保留最终 QA",
+        "relationship_ids": [key for key in flow["relationship_ids"] if key != DEBT],
+    }
+    perspectives["test-zero"] = {
+        **flow, "id": "test-zero", "display_name": "测试 · 移除共享组",
+        "relationship_ids": [key for key in flow["relationship_ids"] if key not in {QA, DEBT}],
+        # Make the target's default action open Node detail in this variant.
+        "view_ids": [key for key in flow["view_ids"] if projection["view_index"][key]["scope_node_id"] != TARGET],
+    }
+    garden = data["project_page"]["garden_layout"]
+    trunk = next(item for item in garden["trunks"] if item["relationships"] == [QA, DEBT])
+    third = "test-third-release-relationship"
+    trunk["relationships"].append(third)
+    garden["routes"].append([third, {
+        "points": [[3811, 233], [3950, 233], trunk["points"][0]], "label": [4060, 536.5],
+    }])
+    projection["relationship_index"][third] = {
+        **projection["relationship_index"][QA], "id": third,
+        "source_node_id": "checkpoint-raw-artifacts", "name": "测试 · 第三条发布关系",
+    }
+    perspectives["test-three"] = {
+        **flow, "id": "test-three", "display_name": "测试 · 三条共享关系",
+        "relationship_ids": [*flow["relationship_ids"], third],
+    }
+    (translate / "explorer-data.js").write_text(
+        f"window.ARCHITECTURE_EXPLORER_DATA = {json.dumps(data, ensure_ascii=False)};\n",
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("entry", ["reviewed", "bundle"])
+def test_garden_pruning_preserves_exact_evidence_through_real_entry(tmp_path, entry):
+    output = Path("output/architecture-explorer/v6-garden-tests") / uuid4().hex
+    args = reviewed_build_args()
+    if entry == "reviewed":
+        command = [
+            "scripts/architecture_explorer/generate_reviewed_relationship.py", "build",
+            "--web-assets", str(REPOSITORY / "architecture-explorer/web"),
+            "--output-directory", str(output), *args,
+        ]
+    else:
+        command = [
+            "-m", "booktrans.architecture_explorer.v5", "bundle",
+            "--output-directory", str(output), "--translate-build-args", *args,
+        ]
+    build = subprocess.run(
+        [sys.executable, *command], cwd=REPOSITORY, capture_output=True,
+        text=True, encoding="utf-8", check=False,
+    )
+    assert build.returncode == 0, build.stderr or build.stdout
+
+    fixture = tmp_path / "site"
+    make_pruning_fixture(REPOSITORY / output, fixture)
+    evidence = exercise_chrome(fixture, tmp_path, "v6-garden-pruning")
+    assert [item["width"] for item in evidence["observations"]] == [1440, 428]
