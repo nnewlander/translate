@@ -40,11 +40,9 @@
   };
 
   const appearancePrimaryAction = (state, primaryAction, isScopeNode) => {
-    const perspectiveId = state.navigationPath.at(-1).perspectiveId;
     if (isScopeNode || (
       primaryAction?.kind === "open-view"
-      && state.navigationPath.some((frame) => frame.perspectiveId === perspectiveId
-        && frame.viewId === primaryAction.target_view_id)
+      && state.navigationPath.some(({ viewId }) => viewId === primaryAction.target_view_id)
     )) return null;
     return primaryAction;
   };
@@ -114,9 +112,7 @@
     }
     if (action.type === "APPEARANCE_EXPLICIT_VIEW") {
       if (action.targetViewId === state.levelId) return state;
-      const perspectiveId = state.navigationPath.at(-1).perspectiveId;
-      const index = state.navigationPath.findLastIndex((frame) => frame.perspectiveId === perspectiveId
-        && frame.viewId === action.targetViewId);
+      const index = state.navigationPath.findLastIndex(({ viewId }) => viewId === action.targetViewId);
       return index < 0
         ? enterView(state, action.targetViewId, action.nodeId)
         : returnToFrame(state, index);

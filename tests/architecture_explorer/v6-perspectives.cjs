@@ -49,12 +49,15 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
   const node = (id) => `#global-view [data-node-id="${id}"]`;
   const edge = (id) => `#global-view [data-relationship-id="${id}"]`;
   const qa = "checkpoint-final-qa-evidence";
+  const calibration = "v4-t07-calibration-request";
   const release = "release-membership-derivation";
   const persistenceView = "checkpoint-evidence-persistence-internal";
   const handoffView = "checkpoint-to-batch-release";
   const qaRelation = `candidate-collaboration:${qa}-to-${release}`;
   const detail = "#relationship-detail";
   const detailId = () => evaluate("document.querySelector('#detail-content').dataset.collaborationId");
+  const hasD050Entry = () => inPage(() => [...document.querySelectorAll("#detail-content button")]
+    .some((button) => button.textContent === "打开：精确证据进入请求"));
   const chooseFlow = async (operation = click) => { await operation(toggle); await operation(destination("data-flow")); };
   const verifyOverview = async (notice) => {
     assert.equal(await title(), "数据流总览");
@@ -102,6 +105,13 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     const combinedCounts = await graphCounts();
     assert.deepEqual(combinedCounts, [63, 66, 3]);
     const fitted = await viewBox();
+    await chooseFlow(activate);
+    await verifyOverview(/已打开数据流视角总览/);
+    await click("#back-button");
+    assert.equal(await focused("#global-view-canvas"), true);
+    await activate(node(calibration));
+    assert.equal(await hasD050Entry(), true, "Combined node detail offers the D050 Evidence");
+    await pressKey("Escape");
     await mouse("mouseWheel", width / 2, 330, { deltaY: -250, deltaX: 0 });
     await mouse("mousePressed", width / 2, 120, { button: "left", clickCount: 1 });
     await mouse("mouseMoved", width / 2 + 30, 149, { button: "left", buttons: 1 });
@@ -143,6 +153,15 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await chooseFlow();
     await click(destination(handoffView));
     assert.equal(await focused(card(qa)), true);
+    await click("#back-button");
+    await activate(edge(qaRelation));
+    await pressKey("Escape");
+    await chooseFlow();
+    await click(destination(handoffView));
+    await click("#back-button");
+    assert.equal(await focused(edge(qaRelation)), true, "Return restores the relationship while location lookup uses the QA Node");
+    await chooseFlow();
+    await click(destination(handoffView));
     await click("#home-button");
     await verifyOverview();
     await click("#global-view-button");
@@ -186,9 +205,9 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.equal(await evaluate("document.querySelectorAll('#global-trunk-chooser li').length"), 2);
     await activate("#global-trunk-chooser li:first-child button");
     await assertQa();
-    await activate(node("v4-t07-calibration-request"));
+    await activate(node(calibration));
     assert.equal(await evaluate(`document.querySelector('${detail}').open`), true);
-    assert.doesNotMatch(await evaluate("document.querySelector('#detail-content').textContent"), /D050 精确匹配 → 标定请求/);
+    assert.equal(await hasD050Entry(), false, "The excluded D050 Evidence is absent from data-flow node detail");
     await pressKey("Escape");
     await click("#home-button");
     await verifyOverview();

@@ -1118,6 +1118,7 @@
   const relationshipInCurrentSurface = (id) => currentFrame().kind !== "global"
     || currentPerspective().relationship_ids.includes(id);
   const readingNodes = new WeakMap();
+  const readingFocus = new WeakMap();
   const visitState = new WeakMap();
   const nodeAt = (element) => element?.closest("[data-module-id], [data-node-id]");
   const nodeIdOf = (element) => {
@@ -1125,6 +1126,9 @@
     return node?.dataset.moduleId || node?.dataset.nodeId;
   };
   document.addEventListener("focusin", (event) => {
+    if (event.target.closest("main") && !event.target.closest("#bottom-navigation")) {
+      readingFocus.set(currentFrame(), event.target);
+    }
     const nodeId = nodeIdOf(event.target);
     if (nodeId) readingNodes.set(currentFrame(), nodeId);
   });
@@ -1722,11 +1726,21 @@
       ? document.querySelector(`#global-view-nodes [data-node-id="${escaped}"]`)
       : grid.querySelector(`[data-module-id="${escaped}"]`);
   };
+  const graphFocusSelector = (element) => {
+    if (!element) return null;
+    const parent = element.closest("#global-view-edges")
+      ? "#global-view-edges"
+      : element.closest("#relationship-label-layer") ? "#relationship-label-layer" : null;
+    if (!parent) return null;
+    const attributes = ["data-relationship-id", "data-collaboration-id", "data-decomposition-id", "data-target-node-id"];
+    const attribute = attributes.find((key) => element.hasAttribute(key));
+    return attribute ? `${parent} [${attribute}="${CSS.escape(element.getAttribute(attribute))}"]` : null;
+  };
   const navigate = (action, opener = document.activeElement) => {
     const previous = currentFrame();
     const saved = {
       opener, nodeId: nodeIdOf(opener),
-      relationshipId: previous.kind === "global" ? opener?.dataset.relationshipId : null,
+      graphFocus: graphFocusSelector(opener),
       x: window.scrollX, y: window.scrollY,
       viewport: previous.kind === "global" ? globalView.readViewport() : null,
     };
@@ -1737,9 +1751,7 @@
     render();
     const visit = visitState.get(frame);
     const focusNode = focusNodeIn(frame, state.focusNodeId || visit?.nodeId);
-    const focusRelationship = visit?.relationshipId && document.querySelector(
-      `#global-view-edges [data-relationship-id="${CSS.escape(visit.relationshipId)}"]`,
-    );
+    const focusRelationship = visit?.graphFocus && document.querySelector(visit.graphFocus);
     const originalOpener = visit?.opener !== document.body && visit?.opener?.getClientRects().length
       ? visit.opener : null;
     const target = focusNode || focusRelationship || originalOpener
@@ -1747,6 +1759,13 @@
     target.focus({ preventScroll: Boolean(visit) });
     if (frame.kind !== "global" && (visit || !state.focusNodeId)) {
       window.scrollTo(visit?.x || 0, visit?.y || 0);
+    }
+    if (visit?.graphFocus && frame.kind !== "global") {
+      requestAnimationFrame(() => {
+        if (currentFrame() === frame && document.activeElement === target) {
+          document.querySelector(visit.graphFocus)?.focus({ preventScroll: true });
+        }
+      });
     }
     if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
   };
@@ -2183,7 +2202,7 @@
       const activePerspective = currentPerspective();
       const readingNodeId = readingNodes.get(frame);
       const nodeId = readingNodeId || (frame.kind === "global" ? null : currentView().scope_node_id);
-      const opener = focusNodeIn(frame, readingNodeId) || toggle;
+      const opener = readingFocus.get(frame) || toggle;
       chooseDestination("切换视角", Object.values(perspectives).map((item) => ({
         id: item.id, label: item.display_name, current: item === activePerspective,
       })), toggle, (id) => {
@@ -2196,7 +2215,7 @@
           perspectiveId: id,
           targetViewId: location?.view_id || target.overview_view_id,
           nodeId: location?.node_id,
-          originNodeId: readingNodeId,
+          originNodeId: nodeIdOf(opener),
           notice: location ? null : nodeId
             ? `${target.display_name}尚未收录「${moduleById[nodeId].name}」的位置，已打开总览。`
             : `已打开${target.display_name}总览。`,
