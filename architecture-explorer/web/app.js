@@ -1134,6 +1134,7 @@
   });
   let edgeFrame = 0;
   let edgeTimer = 0;
+  let pendingLocalGraphFocus;
 
   const visibleGraphEdges = () => {
     const view = currentView();
@@ -1437,11 +1438,20 @@
   const drawRelationshipGraph = () => {
     edgeFrame = 0;
     edgeTimer = 0;
+    const activeElement = document.activeElement;
+    const pending = pendingLocalGraphFocus;
+    pendingLocalGraphFocus = null;
+    const focusAfterDraw = relationshipLabelLayer.contains(activeElement)
+      ? graphFocusSelector(activeElement)
+      : pending?.frame === currentFrame() && pending.fallback === activeElement ? pending.selector : null;
     relationshipEdgeLayer.replaceChildren(); relationshipLabelLayer.replaceChildren();
     delete graphSurface.dataset.layoutStatus;
     const visibleEdges = visibleGraphEdges();
     relationshipGraph.hidden = visibleEdges.length === 0;
-    if (!visibleEdges.length) return;
+    if (!visibleEdges.length) {
+      if (focusAfterDraw) heroTitle.focus({ preventScroll: true });
+      return;
+    }
     const surfaceRect = graphSurface.getBoundingClientRect();
     const width = Math.max(1, graphSurface.clientWidth); const height = Math.max(1, graphSurface.clientHeight);
     relationshipGraph.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -1519,6 +1529,9 @@
       );
       failure.setAttribute("role", "alert");
       relationshipLabelLayer.append(failure);
+    }
+    if (focusAfterDraw) {
+      (document.querySelector(focusAfterDraw) || heroTitle).focus({ preventScroll: true });
     }
   };
 
@@ -1747,6 +1760,7 @@
     dispatch(action);
     const frame = currentFrame();
     if (frame === previous) return;
+    pendingLocalGraphFocus = null;
     visitState.set(previous, saved);
     render();
     const visit = visitState.get(frame);
@@ -1764,11 +1778,7 @@
       window.scrollTo(visit?.x || 0, visit?.y || 0);
     }
     if (localGraphFocus) {
-      requestAnimationFrame(() => {
-        if (currentFrame() === frame && document.activeElement === target) {
-          document.querySelector(localGraphFocus)?.focus({ preventScroll: true });
-        }
-      });
+      pendingLocalGraphFocus = { frame, fallback: target, selector: localGraphFocus };
     }
     if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
   };
