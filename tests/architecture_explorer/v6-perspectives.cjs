@@ -118,7 +118,17 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await waitFor(`document.querySelector(${JSON.stringify(localQaLabel)})`, "Local QA relationship label");
     await focus(card(qa));
     await focus(localQaLabel);
-    await chooseFlow();
+    const switchPoint = await inPage((selector) => {
+      const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    }, toggle);
+    const activateSwitch = { button: "left", clickCount: 1 };
+    await mouse("mousePressed", switchPoint.x, switchPoint.y, activateSwitch);
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 899, mobile: false, deviceScaleFactor: 1 });
+    await waitForPaint();
+    await mouse("mouseReleased", switchPoint.x, switchPoint.y, activateSwitch);
+    await click(destination("data-flow"));
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, mobile: false, deviceScaleFactor: 1 });
     await click(destination(handoffView));
     await click("#back-button");
     await waitFor(`document.activeElement.matches(${JSON.stringify(localQaLabel)})`,

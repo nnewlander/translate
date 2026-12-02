@@ -1127,7 +1127,7 @@
   };
   document.addEventListener("focusin", (event) => {
     if (event.target.closest("main") && !event.target.closest("#bottom-navigation")) {
-      readingFocus.set(currentFrame(), event.target);
+      readingFocus.set(currentFrame(), captureFocus(event.target));
     }
     const nodeId = nodeIdOf(event.target);
     if (nodeId) readingNodes.set(currentFrame(), nodeId);
@@ -1614,7 +1614,7 @@
       const action = { type: "APPEARANCE_PRIMARY", nodeId: module.id, primaryAction: appearance.primary_action, isScopeNode };
       readingNodes.set(currentFrame(), module.id);
       if (!wasMenuOpen && primaryAction?.kind === "open-view") {
-        navigate(action, article);
+        navigate(action, captureFocus(article));
         return;
       }
       dispatch(action);
@@ -1749,11 +1749,13 @@
     const attribute = attributes.find((key) => element.hasAttribute(key));
     return attribute ? `${parent} [${attribute}="${CSS.escape(element.getAttribute(attribute))}"]` : null;
   };
-  const navigate = (action, opener = document.activeElement) => {
+  const captureFocus = (opener) => ({
+    opener, nodeId: nodeIdOf(opener), graphFocus: graphFocusSelector(opener),
+  });
+  const navigate = (action, focus = captureFocus(document.activeElement)) => {
     const previous = currentFrame();
     const saved = {
-      opener, nodeId: nodeIdOf(opener),
-      graphFocus: graphFocusSelector(opener),
+      ...focus,
       x: window.scrollX, y: window.scrollY,
       viewport: previous.kind === "global" ? globalView.readViewport() : null,
     };
@@ -2215,7 +2217,7 @@
       const activePerspective = currentPerspective();
       const readingNodeId = readingNodes.get(frame);
       const nodeId = readingNodeId || (frame.kind === "global" ? null : currentView().scope_node_id);
-      const opener = readingFocus.get(frame) || toggle;
+      const originFocus = readingFocus.get(frame) || captureFocus(toggle);
       chooseDestination("切换视角", Object.values(perspectives).map((item) => ({
         id: item.id, label: item.display_name, current: item === activePerspective,
       })), toggle, (id) => {
@@ -2228,11 +2230,11 @@
           perspectiveId: id,
           targetViewId: location?.view_id || target.overview_view_id,
           nodeId: location?.node_id,
-          originNodeId: nodeIdOf(opener),
+          originNodeId: originFocus.nodeId,
           notice: location ? null : nodeId
             ? `${target.display_name}尚未收录「${moduleById[nodeId].name}」的位置，已打开总览。`
             : `已打开${target.display_name}总览。`,
-        }, opener);
+        }, originFocus);
         if (locations.length < 2) enter(locations[0]);
         else chooseDestination(
           `在${target.display_name}继续阅读「${moduleById[nodeId].name}」`,
@@ -2294,7 +2296,7 @@
         .filter((view) => view.scope_node_id === node.id);
       const enter = (viewId) => navigate({
         type: "GLOBAL_ENTER_VIEW", nodeId: node.id, targetViewId: viewId,
-      }, opener);
+      }, captureFocus(opener));
       if (!options.length) {
         dialogOpener = opener;
         showModuleDetail(node);
