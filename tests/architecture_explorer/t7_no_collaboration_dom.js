@@ -15,8 +15,7 @@
 
     document.querySelector('[data-module-id="document-package-extraction"]').click();
     const detail = document.querySelector("#detail-content");
-    assert(detail.textContent.includes("当前发布数据中没有与此模块直接关联的关系证据"), "empty relationship evidence notice disappeared");
-    assert(detail.textContent.includes("这不等于模块没有关系"), "empty collaboration state overclaims that no relationship exists");
+    assert(detail.querySelector(".empty-evidence")?.textContent === "当前页面未列出与此对象直接关联的正式关系。", "empty notice must be limited to formal relationships shown on this page");
 
     document.documentElement.dataset.t7NoCollaboration = "pass";
   } catch (error) {

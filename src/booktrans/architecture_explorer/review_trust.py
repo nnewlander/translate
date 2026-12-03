@@ -44,6 +44,8 @@ PRODUCTION_RELATIONSHIP_REVIEW_APPROVAL_ANCHORS: tuple[
 PRODUCTION_BATCH_INSTALLATION_DIGESTS: frozenset[str] = frozenset({
     # Issue #84 second confirmation. The exact installed batch is still required.
     "1041dab86073f3ea4aea04a9b492d27e4310566b203ac360f858275780a10a08",
+    # Issue #113 second confirmation for the two translate node reviews.
+    "e9fdb2df7948e1fa56f6f804eafc15ab46857e3fa2ee0b4707d788e031a8a20a",
 })
 
 # Per-owner host state shared by every local Worktree. Neither the selected

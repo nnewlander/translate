@@ -1069,3 +1069,33 @@ html:has(.show-global-view) { overflow: hidden; overscroll-behavior: none; }
 #global-trunk-chooser li button { width: 100%; }
 .global-trunk-direction { display: block; margin-top: 3px; font-size: .8em; }
 .candidate-evidence-revision { overflow-wrap: anywhere; }
+.node-reading {
+  display: grid;
+  gap: .65rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #d9ded5;
+  border-radius: 12px;
+  background: #f8faf6;
+  overflow-wrap: anywhere;
+}
+
+.node-reading > :is(h3, h4, p, ul) {
+  margin: 0;
+}
+
+.node-reading > ul {
+  padding-inline-start: 1.35rem;
+}
+
+.node-reading > ul > li + li {
+  margin-block-start: .3rem;
+}
+
+.node-reading > .status {
+  justify-self: start;
+}
+
+.node-reading > details {
+  min-width: 0;
+}

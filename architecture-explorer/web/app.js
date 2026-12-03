@@ -413,7 +413,13 @@
     }
     const focusSelector = returnContext.returnFocusSelector
       ?? `.browse-definitions[data-evidence-id="${CSS.escape(returnEvidenceId)}"]`;
-    window.setTimeout(() => detailContent.querySelector(focusSelector)?.focus(), 0);
+    window.setTimeout(() => {
+      const target = detailContent.querySelector(focusSelector);
+      for (let layer = target?.closest("details"); layer; layer = layer.parentElement.closest("details")) {
+        layer.open = true;
+      }
+      target?.focus();
+    }, 0);
   };
 
   const sourceTrailCrumbs = (entries) => entries.map((entry) => {
@@ -1018,13 +1024,65 @@
     if (progressive) detailContent.append(container);
   };
 
+  const appendNodeReading = (module) => {
+    const { reading } = module;
+    const review = nodeReviewFor(module);
+    const claims = review?.decision?.claims || [];
+    const approvedExplanation = claims.find(({ kind }) => kind === "PLAIN_EXPLANATION")?.value;
+    const engineering = claims.find(({ kind }) => kind === "RESPONSIBILITY")?.value;
+    const { analogy, terms, ...core } = reading;
+    const matches = approvedExplanation?.rule === module.plain_explanation
+      && engineering === module.responsibility
+      && Object.keys(approvedExplanation).length === Object.keys(core).length + 1
+      && Object.entries(core).every(([key, value]) => JSON.stringify(approvedExplanation[key]) === JSON.stringify(value));
+    const status = !matches ? "待审核"
+      : review.decision.result === "REJECTED" ? "节点审核有拒绝决定，本讲解无批准"
+      : nodeReviewLabels[review.projection] || nodeReviewLabels.Unknown;
+    const section = text("section", "", "node-reading");
+    const statusClass = matches ? nodeDetailReviewStatusClass(review) : "pending";
+    section.append(text("h3", reading.title), text("p", reading.overview || module.plain_explanation));
+    if (analogy) section.append(text("p", `类比：${analogy}`, "reading-analogy"));
+    if (reading.overview) section.append(text("p", module.plain_explanation));
+    section.append(
+      text("p", `讲解审核：${status}`, `status ${statusClass}`),
+      text("p", statusClass === "approved"
+        ? `当前批准范围：本节点的核心讲解与职责主张 · ${review.decision.decision_id}`
+        : "当前讲解批准范围：无", "group-description"),
+    );
+    for (const [heading, items] of [["关键条件", reading.conditions], ["例子", reading.examples]]) {
+      if (!items?.length) continue;
+      const list = document.createElement("ul");
+      for (const item of items) list.append(text("li", item));
+      section.append(text("h4", heading), list);
+    }
+    if (reading.unknowns) section.append(text("h4", "还需要核对什么"), text("p", reading.unknowns));
+    if (terms?.length) {
+      const glossary = expandable("术语解释", "reading-terms");
+      for (const term of terms) glossary.append(text("p", term));
+      section.append(glossary);
+    }
+    const technical = expandable("工程解释", "reading-technical");
+    technical.append(text("p", module.responsibility));
+    const evidence = expandable("源码 Evidence", "reading-evidence");
+    const revision = projection.source_snapshot?.revision ?? data.implementation?.revision;
+    if (revision) evidence.append(text("p", `源码快照：${revision}`, "group-description"));
+    const returnContext = { kind: "candidate-node", module };
+    for (const evidenceId of module.source_assignment.evidence_ids) {
+      evidence.append(candidateEvidenceCard(evidenceId, returnContext));
+    }
+    section.append(technical, evidence);
+    detailContent.append(section);
+  };
+
   const showModuleDetail = (module) => {
     const isCandidate = module.object_key?.kind === "candidate-node";
     const candidateKind = candidateKindFor(module);
     const related = relationshipsForModule(module.id);
     detailContent.replaceChildren(); clearDefinitionFileState(); delete detailContent.dataset.relationshipId; delete detailContent.dataset.collaborationId; delete detailContent.dataset.evidenceId;
     const title = text("h2", module.name, "detail-title"); title.id = "detail-title";
-    detailContent.append(text("p", isCandidate ? `候选${candidateKind}` : "模块详情", "eyebrow"), title, text("p", module.responsibility, "relationship-summary"));
+    detailContent.append(text("p", isCandidate ? `候选${candidateKind}` : "模块详情", "eyebrow"), title);
+    if (module.reading) appendNodeReading(module);
+    else detailContent.append(text("p", module.responsibility, "relationship-summary"));
     const view = currentFrame().kind === "global" ? null : currentView();
     const declared = view?.appearances.find(({ node_id }) => node_id === module.id)?.primary_action;
     const primary = stateApi.appearancePrimaryAction(state, declared, view?.scope_node_id === module.id);
@@ -1049,7 +1107,7 @@
       const destination = crossNodeDestination(module.id, declared);
       if (destination) detailContent.append(text("p", `目标：${destination}`, "view-destination"));
     }
-    if (isCandidate && module.plain_explanation) detailContent.append(text("p", module.plain_explanation, "plain-collaboration-explanation candidate-plain-explanation"));
+    if (isCandidate && module.plain_explanation && !module.reading) detailContent.append(text("p", module.plain_explanation, "plain-collaboration-explanation candidate-plain-explanation"));
     const statuses = document.createElement("div"); statuses.className = "statuses detail-statuses";
     const nodeReview = nodeReviewFor(module);
     const progressive = isProgressiveNodeDetail(module);
@@ -1082,7 +1140,7 @@
           && record?.source_node_id === module.id;
       });
       if (visibleDecomposition) detailContent.append(text("p", "此节点既有审核只适用于已批准的职责主张；不批准当前 View 中新增的候选分解、候选协作或子节点。", "candidate-warning node-review-scope-limit"));
-      if (module.source_assignment.evidence_ids?.length) {
+      if (module.source_assignment.evidence_ids?.length && !module.reading) {
         detailContent.append(text("h3", `源码依据（${module.source_assignment.evidence_ids.length}）`));
         const returnContext = { kind: "candidate-node", module };
         for (const evidenceId of module.source_assignment.evidence_ids) {
@@ -1090,7 +1148,7 @@
         }
       }
       if (candidateLinks.length) {
-        detailContent.append(text("h3", "候选协作"));
+        detailContent.append(text("h3", "候选关系"));
         const links = document.createElement("div"); links.className = "module-evidence-links";
         for (const collaboration of candidateLinks) {
           const button = text("button", `打开：${collaboration.name}`, "evidence-link"); button.type = "button";
@@ -1102,7 +1160,7 @@
       statuses.append(text("span", coverageLabels[module.source_coverage.status], `status coverage-${module.source_coverage.status}`)); detailContent.append(statuses);
     }
     appendNodeReviewDetail(module);
-    detailContent.append(text("h3", "关系与源码证据"));
+    detailContent.append(text("h3", "正式关系与证据"));
     if (related.length) {
       const list = document.createElement("div"); list.className = "module-evidence-links";
       for (const relation of related) {
@@ -1110,8 +1168,9 @@
         button.type = "button"; button.dataset.relationshipId = relation.id; button.addEventListener("click", () => showRelationship(relation)); list.append(button);
       }
       detailContent.append(list);
-    } else detailContent.append(text("p", "当前发布数据中没有与此模块直接关联的关系证据；这不等于模块没有关系。", "empty-evidence"));
+    } else detailContent.append(text("p", "当前页面未列出与此对象直接关联的正式关系。", "empty-evidence"));
     openDialog();
+    if (module.reading) dialog.scrollTop = 0;
   };
 
   const dispatch = (action) => { state = stateApi.reduce(state, action); };

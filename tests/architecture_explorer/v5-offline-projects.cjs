@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 async function verifyOfflineProjects({
-  cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl, collidingIds,
+  cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl, collidingIds, standalone,
 }) {
   const inPage = (func, ...args) => evaluate(`(${func})(...${JSON.stringify(args)})`);
   const activate = async (selector) => {
@@ -315,19 +315,22 @@ async function verifyOfflineProjects({
   await cdp.send("Page.navigate", { url: pageUrl });
   await readyAt(pageUrl);
   const selectorInk = await inPage(() => getComputedStyle(document.querySelector("h1")).color);
-  assert.equal(selectorInk, "rgb(40, 51, 38)");
+  if (!standalone) assert.equal(selectorInk, "rgb(40, 51, 38)");
   const projects = [];
-  const widths = collidingIds ? [1440, 480] : [1440, 960, 480, 428];
+  const widths = standalone ? [1440, 428] : collidingIds ? [1440, 480] : [1440, 960, 480, 428];
+  const projectIds = standalone ? ["translate"] : ["translate", "itsdangerous"];
   for (const width of widths) {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width, height: 900, mobile: false, deviceScaleFactor: 1 });
     assert.equal(await evaluate("innerWidth"), width);
     assert.equal(await evaluate("navigator.onLine"), false);
-    await capture(`selector-${width}.png`);
-    for (const project of ["translate", "itsdangerous"]) {
-      await activate(`[data-project-id="${project}"]`);
-      await readyAt(new URL(`${project}/index.html`, pageUrl).href);
+    if (!standalone) await capture(`selector-${width}.png`);
+    for (const project of projectIds) {
+      if (!standalone) {
+        await activate(`[data-project-id="${project}"]`);
+        await readyAt(new URL(`${project}/index.html`, pageUrl).href);
+      }
       assert.equal(await isVisible("#load-error"), false);
-      const rootScrolled = !collidingIds && await checkNavigation(true);
+      const rootScrolled = !collidingIds && !standalone && await checkNavigation(true);
       const selectorTop = () => evaluate('document.querySelector("#project-selector-button").getBoundingClientRect().top');
       const selectorY = await selectorTop();
       assert.equal(await isVisible("#global-view-button"), true);
@@ -335,7 +338,7 @@ async function verifyOfflineProjects({
       await pressKey("Tab");
       assert.equal(await focused("#global-view-button"), true);
       await pressKey("Enter");
-      assert.equal(await selectorTop(), selectorY, "Selector must stay at the same height when opening the full map");
+      if (!standalone) assert.equal(await selectorTop(), selectorY, "Selector must stay at the same height when opening the full map");
       assert.equal(await isVisible("#global-view"), true);
       if (!collidingIds) {
         const graph = await inPage(() => {
@@ -362,7 +365,7 @@ async function verifyOfflineProjects({
               .map((label) => getComputedStyle(label).fill),
           ])];
         });
-        assert.deepEqual(graphInk, [selectorInk]);
+        assert.deepEqual(graphInk, [standalone ? "rgb(40, 51, 38)" : selectorInk]);
         const surface = await inPage(() => {
           const canvas = document.querySelector("#global-view-canvas");
           const canvasStyle = getComputedStyle(canvas);
@@ -581,8 +584,75 @@ async function verifyOfflineProjects({
         assert.equal(await isVisible('[data-module-id="hmac-algorithm"]'), true);
       }
       if (!collidingIds) {
-        const localScrolled = await checkNavigation(false);
-        assert.ok(rootScrolled || localScrolled, `${project} fixture must actually scroll at ${width}px`);
+        if (project === "translate") {
+          await activate("#home-button");
+          await activate('[data-module-id="production-control"]');
+          await activate('[data-module-id="state-and-control-decisions"]');
+          assert.match(await detail(), /中断后，怎么知道下一张工单/);
+          const visibleReading = await inPage(() => document.querySelector(".node-reading").innerText);
+          assert.match(visibleReading, /从第一张开始[\s\S]*类比：像按一张名单[\s\S]*关键条件/);
+          assert.doesNotMatch(visibleReading, /术语解释/);
+          assert.match(await detail(), /B、A/);
+          assert.match(await detail(), /讲解审核：待审核/);
+          assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
+          assert.equal(await inPage(() => document.querySelector(".reading-evidence").open), false);
+          await capture(`translate-recovery-reading-${width}.png`);
+          await activate(".reading-technical summary");
+          assert.equal(await isVisible(".reading-technical p"), true);
+          await clickTarget(".reading-evidence summary");
+          assert.equal(await inPage(() => document.querySelector(".reading-evidence").open), true);
+          assert.match(await detail(), /SEALED_CHECKPOINT_SELECTION_PREFIX_MISMATCH/);
+          assert.match(await detail(), /CHECKPOINT_FINAL_QA_NOT_SEALED/);
+          assert.match(await detail(), /next_logical_work_order_id/);
+          const sourceButton = ".reading-evidence .browse-definitions";
+          await activate(sourceButton);
+          assert.match(await detail(), /rebuild_production_campaign_state\.py/);
+          await activate(".definition-back");
+          await waitForPaint();
+          assert.equal(await inPage(() => document.querySelector(".reading-evidence").open), true);
+          assert.equal(await focused(sourceButton), true);
+          await closeDetail();
+          await activate("#home-button");
+          await activate('[data-module-id="production-evidence"]');
+          await activate('[data-module-id="checkpoint-manifest-seal"]');
+          await activate('[data-module-id="sealed-checkpoint-manifest-projection"]');
+          await activate('[data-module-id="sealed-checkpoint-manifest-projection"]');
+          assert.match(await detail(), /恢复时，靠什么认定工单已完成/);
+          assert.equal(await inPage(() => document.querySelector(".reading-terms").open), false);
+          await activate(".reading-terms summary");
+          assert.equal(await inPage(() => document.querySelector(".reading-terms").open), true);
+          assert.match(await detail(), /Checkpoint（检查点）/);
+          assert.match(await detail(), /哈希是根据文件内容算出的指纹/);
+          await closeDetail();
+          await activate("#home-button");
+          await activate('[data-module-id="production-control"]');
+          await activate('[data-module-id="worker-launch-boundary"]');
+        } else {
+          await activate('[data-module-id="signer"]');
+          const visibleReading = await inPage(() => document.querySelector(".node-reading").innerText);
+          assert.match(visibleReading, /Signer 怎么核对取回的数据/);
+          assert.match(visibleReading, /Signer 是应用用来给数据附上校验值的工具[\s\S]*类比：想象有一枚专用章[\s\S]*没指定算法时用 HMAC[\s\S]*关键条件[\s\S]*例子[\s\S]*术语解释[\s\S]*工程解释[\s\S]*源码 Evidence/);
+          assert.doesNotMatch(visibleReading, /公钥数字签名用私钥生成/);
+          assert.match(await detail(), /讲解审核：待审核/);
+          assert.equal(await inPage(() => document.querySelector("#relationship-detail").scrollTop), 0);
+          await capture(`itsdangerous-signer-reading-${width}.png`);
+          await activate(".reading-terms summary");
+          assert.equal(await inPage(() => document.querySelector(".reading-terms").open), true);
+          assert.match(await inPage(() => document.querySelector(".node-reading").innerText), /HMAC 是一种消息认证码[\s\S]*公钥数字签名用私钥生成[\s\S]*加密则用于隐藏数据内容/);
+          assert.match(await detail(), /候选关系/);
+          assert.match(await detail(), /当前页面未列出与此对象直接关联的正式关系/);
+          await clickTarget(".reading-evidence summary");
+          assert.match(await detail(), /signer-default-algorithm/);
+          assert.match(await detail(), /signer-signature/);
+          assert.match(await detail(), /signer-verify-and-unsign/);
+          assert.match(await detail(), /signing-algorithm-verify/);
+          assert.match(await detail(), /hmac-signature/);
+          await closeDetail();
+        }
+        if (!standalone) {
+          const localScrolled = await checkNavigation(false);
+          assert.ok(rootScrolled || localScrolled, `${project} fixture must actually scroll at ${width}px`);
+        }
         await capture(`${project}-navigation-${width}.png`);
         const route = project === "translate"
           ? ['[data-module-id="production-control"]', '[data-module-id="worker-launch-boundary"]']
@@ -601,19 +671,22 @@ async function verifyOfflineProjects({
       const assets = await inPage(() => [...document.querySelectorAll("script[src],link[rel=stylesheet]")]
         .map((element) => new URL(element.src || element.href).protocol));
       assert.deepEqual(assets, ["file:", "file:", "file:", "file:", "file:"]);
-      await activate("#project-selector-button");
-      await readyAt(pageUrl);
-      if (!collidingIds) {
-        await activate(`[data-project-id="${project}"]`);
-        await readyAt(new URL(`${project}/index.html`, pageUrl).href);
-        await clickTarget("#project-selector-button");
+      if (!standalone) {
+        await activate("#project-selector-button");
         await readyAt(pageUrl);
+        if (!collidingIds) {
+          await activate(`[data-project-id="${project}"]`);
+          await readyAt(new URL(`${project}/index.html`, pageUrl).href);
+          await clickTarget("#project-selector-button");
+          await readyAt(pageUrl);
+        }
       }
       projects.push({ project, width });
     }
   }
-  assert.ok(requestedURLs.some((url) => url.endsWith("/translate/explorer-data.js")));
-  assert.ok(requestedURLs.some((url) => url.endsWith("/itsdangerous/explorer-data.js")));
+  const expectedAssets = standalone ? ["explorer-data.js"]
+    : projectIds.map((project) => `${project}/explorer-data.js`);
+  for (const asset of expectedAssets) assert.ok(requestedURLs.includes(new URL(asset, pageUrl).href));
   const networkRequests = requestedURLs.filter((url) => /^https?:/.test(url));
   assert.deepEqual(networkRequests, []);
   fs.writeFileSync(evidencePath, JSON.stringify({

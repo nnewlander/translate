@@ -259,12 +259,19 @@ def _claims(
 ) -> list[dict[str, Any]]:
     object_key = definition["object_key"]
     limits = definition["dependencies_and_limits"]
+    plain_explanation = target.get("plain_explanation")
+    if "reading" in target:
+        # Optional reading aids are outside the core explanation claim.
+        plain_explanation = {
+            "rule": plain_explanation,
+            **{key: value for key, value in target["reading"].items() if key not in {"analogy", "terms"}},
+        }
     claims_by_kind = {
         "IDENTITY": {"kind": "IDENTITY", "value": deepcopy(object_key), "source": "candidate-fact.object-key"},
         "NAME": {"kind": "NAME", "value": target.get("name"), "source": "candidate-fact.name"},
         "CLASSIFICATION": {"kind": "CLASSIFICATION", "value": {"node_type": target.get("node_type"), "rationale": definition["classification_rationale"]}, "source": "node-review-definition.classification"},
         "RESPONSIBILITY": {"kind": "RESPONSIBILITY", "value": target.get("responsibility"), "source": "candidate-fact.responsibility"},
-        "PLAIN_EXPLANATION": {"kind": "PLAIN_EXPLANATION", "value": target.get("plain_explanation"), "source": "candidate-fact.plain-explanation"},
+        "PLAIN_EXPLANATION": {"kind": "PLAIN_EXPLANATION", "value": plain_explanation, "source": "candidate-fact.plain-explanation"},
         "SOURCE_ASSIGNMENT": {"kind": "SOURCE_ASSIGNMENT", "value": deepcopy(target.get("source_assignment")), "source": "candidate-fact.source-assignment"},
         "CANDIDATE_EVIDENCE": {"kind": "CANDIDATE_EVIDENCE", "value": [{"evidence_id": item["evidence_id"], "role": item["evidence_kind"]} for item in candidate_evidence], "source": "node-review-definition.candidate-evidence-ids"},
         "DEPENDENCIES_AND_LIMITS": {"kind": "DEPENDENCIES_AND_LIMITS", "value": {"dependencies": dependencies, "zero_dependency_reason": limits["zero_dependency_reason"], "retained_unknowns": deepcopy(limits["retained_unknowns"])}, "source": "node-review-definition.dependencies-and-limits"},

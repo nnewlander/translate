@@ -18,10 +18,34 @@
       "id": "signer",
       "name": "Signer",
       "node_type": "component",
-      "professional_description": "派生密钥，并委托配置的算法计算签名。",
-      "plain_explanation": "准备参与签名的值和派生密钥。",
+      "professional_description": "Signer.sign 将数据转换为字节，附上分隔符和编码后的校验值。Signer.get_signature 派生密钥并委托 self.algorithm 计算校验值。Signer.unsign 拆出数据与校验值，核验通过才返回数据，否则抛出 BadSignature。构造器仅在 algorithm is None 时选用 HMACAlgorithm。默认算法用派生密钥和数据计算 HMAC，核验时重算并与收到的值比较。",
+      "plain_explanation": "签名时，Signer 把校验值附在数据后面。取回时，它拆出数据和校验值，核验通过才返回数据。没指定算法时用 HMAC，明确指定时由所选算法负责计算和核验。",
+      "reading": {
+        "title": "Signer 怎么核对取回的数据？",
+        "overview": "Signer 是应用用来给数据附上校验值的工具。应用把数据交给外部保存，再取回时，可以用这段校验值检查收到的内容是否与原先一致。数据本身仍可读取。",
+        "conditions": [
+          "默认 HMAC 根据数据和从秘密密钥派生出的密钥计算校验值。核验时用匹配的密钥和设置重算，再与收到的校验值比对。",
+          "创建 Signer 时未提供算法才采用默认 HMAC。明确配置了算法，校验的行为由该算法决定。"
+        ],
+        "examples": [
+          "应用把「页面语言为中文」和默认 HMAC 算出的校验值一起交出去。原数据和原校验值一起返回，且核验设置匹配时，Signer 返回原数据。",
+          "如果回来的是「页面语言为英文」和原校验值，用同样的设置核验会失败。",
+          "应用创建 Signer 时明确提供另一种算法，Signer 会调用那种算法。"
+        ],
+        "unknowns": "这份源码快照说明默认选择的规则。要知道某次签名用了什么算法，还需要该次调用的配置。",
+        "analogy": "想象有一枚专用章，会根据收据上的文字留下不同的印记。取回收据时，用同一枚章按上面的文字再盖一次，看印记能否对上。收据一直看得见。",
+        "terms": [
+          "HMAC 是一种消息认证码。持有同一密钥的一方既能生成，也能核验这种校验值。",
+          "源码把这段校验值称为 signature。默认 HMAC 使用共享密钥。公钥数字签名用私钥生成、用公钥核验。加密则用于隐藏数据内容。"
+        ]
+      },
       "evidence_ids": [
-        "signer-signature"
+        "signer-default-algorithm",
+        "signer-signature",
+        "signer-attach-signature",
+        "signer-verify-and-unsign",
+        "signing-algorithm-verify",
+        "hmac-signature"
       ],
       "review_status": "candidate"
     },

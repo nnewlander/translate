@@ -1,0 +1,61 @@
+{
+  "schema": "architecture-explorer.node-review-state.v2",
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "state-and-control-decisions"
+  },
+  "decision_id": "github-comment:7363830116",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+    "worktree_state": "clean",
+    "source_facts_sha256": "9a20ce8957a6f2327b0bc8411425416da6a8e9b5fef01d8070e4ddbff8ba9b0d"
+  },
+  "assessed_at": "2026-12-03T01:08:52+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "line_start": 146,
+      "line_end": 164
+    },
+    {
+      "evidence_id": "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "line_start": 167,
+      "line_end": 184
+    },
+    {
+      "evidence_id": "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "line_start": 187,
+      "line_end": 212
+    },
+    {
+      "evidence_id": "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "line_start": 226,
+      "line_end": 286
+    },
+    {
+      "evidence_id": "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+      "path": "scripts/production/production_campaign_supervisor.ps1",
+      "line_start": 465,
+      "line_end": 490
+    },
+    {
+      "evidence_id": "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+      "path": "scripts/production/production_campaign_supervisor.ps1",
+      "line_start": 418,
+      "line_end": 424
+    },
+    {
+      "evidence_id": "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692",
+      "path": "scripts/production/production_campaign_supervisor.ps1",
+      "line_start": 975,
+      "line_end": 987
+    }
+  ]
+}

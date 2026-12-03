@@ -1,0 +1,26 @@
+{
+  "schema": "architecture-explorer.batch-import.v1",
+  "batch_id": "502666b5aa10054130e00ff3cd109c2ea999e591f093e77826c526ca77e59600",
+  "batch_sha256": "88d285ac171a215096610cfb467f00100190228cd6674d2c52c4efb7bc0eb873",
+  "confirmation_sha256": "ddb8062a2bc189e9e3e98a2ff8cd747eb6e5cd4268f18e1f0384e24984c30d6f",
+  "installation_sha256": "e9fdb2df7948e1fa56f6f804eafc15ab46857e3fa2ee0b4707d788e031a8a20a",
+  "assessed_at": "2026-12-03T01:08:52+00:00",
+  "imported_objects": [
+    "candidate-node::sealed-checkpoint-manifest-projection",
+    "candidate-node::state-and-control-decisions"
+  ],
+  "pending_objects": [],
+  "objects": {
+    "candidate-node::sealed-checkpoint-manifest-projection": {
+      "decision_sha256": "c5e3bf6a91f8c66655bb6651e0c552cdfc90744f1300a8f2c02f8cc1f3ca6935",
+      "source_receipt_sha256": "9897dcfeef58568c060d23d8392bfe57964d72e437aa45f0e0b806cd946195ee",
+      "state_sha256": "4eab430fbbc8a1c03dd6b37784136bc8ddcf59716561d6e6b43d0b8d90a77cbe"
+    },
+    "candidate-node::state-and-control-decisions": {
+      "decision_sha256": "5b13f9a9ca9a685666cd6de801ae82c8cacf7fff05ee0f054fe0f8ca4d4e5518",
+      "source_receipt_sha256": "e79be9ce860524b2296352d7570239428b949f27dbfa6777d82328f2d04d374b",
+      "state_sha256": "3a5d72ad9ba1ebd3fdb76a8692100f0229a2687e04c1d40dd66731f5745de63b"
+    }
+  },
+  "import_sha256": "fa2309b4cb5458d8230c7871f01c7a27b97937350014349d969adee6a5f509d7"
+}

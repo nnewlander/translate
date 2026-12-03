@@ -12,6 +12,7 @@ from .source_evidence import build_source_evidence_index
 
 CANDIDATE_FRAGMENT_SCHEMA = "architecture-explorer.candidate-fragment.v1"
 RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA = "architecture-explorer.candidate-fragment.v2"
+CANDIDATE_READINGS_SCHEMA = "architecture-explorer.candidate-readings.v1"
 CANDIDATE_FRAGMENT_DIRECTORIES = (
     PurePosixPath("architecture-explorer/candidates"),
     PurePosixPath("architecture-explorer/recursive-candidates"),
@@ -44,6 +45,57 @@ def _text(value: object, field: str) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ExplorerInputError(f"Candidate fragment {field} must be a non-empty string")
     return value
+
+
+def _node_reading(raw_node: dict[str, Any]) -> dict[str, Any]:
+    if "reading" not in raw_node:
+        return {}
+    reading = raw_node["reading"]
+    text_fields = {"title", "overview", "unknowns", "analogy"}
+    list_fields = {"conditions", "examples", "terms"}
+    if not isinstance(reading, dict) or "title" not in reading or set(reading) - text_fields - list_fields:
+        raise ExplorerInputError("Candidate Node reading must use the closed reading schema")
+    for field, items in reading.items():
+        if field in text_fields:
+            _text(items, f"reading {field}")
+            continue
+        if not isinstance(items, list) or not items:
+            raise ExplorerInputError(f"Candidate Node reading {field} must be a non-empty list")
+        for item in items:
+            _text(item, f"reading {field} item")
+    return {"reading": deepcopy(reading)}
+
+
+def _attach_candidate_readings(
+    documents: list[dict[str, Any]],
+    nodes: dict[str, dict[str, Any]],
+    known_evidence_ids: set[str],
+) -> None:
+    fields = {"id", "reading", "professional_description", "plain_explanation", "evidence_ids"}
+    for document in documents:
+        entries = document.get("nodes")
+        if set(document) != {"schema", "nodes"} or not isinstance(entries, list) or not entries:
+            raise ExplorerInputError("Candidate readings document must contain Node readings")
+        for entry in entries:
+            if not isinstance(entry, dict) or set(entry) != fields:
+                raise ExplorerInputError("Candidate reading entry must use the closed schema")
+            node_id = _text(entry["id"], "reading Node id")
+            node = nodes.get(node_id)
+            if node is None or "reading" in node:
+                raise ExplorerInputError(f"Candidate reading references an unknown or already annotated Node: {node_id}")
+            evidence_ids = entry["evidence_ids"]
+            if not isinstance(evidence_ids, list) or not evidence_ids or not all(
+                isinstance(item, str) and item in known_evidence_ids for item in evidence_ids
+            ) or len(evidence_ids) != len(set(evidence_ids)):
+                raise ExplorerInputError(f"Candidate reading has invalid Evidence references: {node_id}")
+            node.update(
+                **_node_reading(entry),
+                responsibility=_text(entry["professional_description"], "reading professional description"),
+                plain_explanation=_text(entry["plain_explanation"], "reading plain explanation"),
+            )
+            node["source_assignment"]["evidence_ids"] = list(dict.fromkeys(
+                [*evidence_ids, *node["source_assignment"]["evidence_ids"]]
+            ))
 
 
 def _reject_decomposition_cycles(relationships: list[dict[str, Any]]) -> None:
@@ -144,6 +196,7 @@ def _apply_recursive_candidate_fragments(
                     "plain_explanation": _text(
                         raw_node.get("plain_explanation"), "plain explanation"
                     ),
+                    **_node_reading(raw_node),
                     "review_status": "candidate",
                     "source_assignment": {
                         "status": "unverified",
@@ -279,7 +332,15 @@ def apply_candidate_fragments(
         if isinstance(fragment, dict)
         and fragment.get("schema") == RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA
     ]
-    legacy_fragments = [fragment for fragment in fragments if fragment not in recursive_fragments]
+    reading_documents = [
+        fragment
+        for fragment in fragments
+        if isinstance(fragment, dict) and fragment.get("schema") == CANDIDATE_READINGS_SCHEMA
+    ]
+    legacy_fragments = [
+        fragment for fragment in fragments
+        if fragment not in recursive_fragments and fragment not in reading_documents
+    ]
     for fragment in legacy_fragments:
         if not isinstance(fragment, dict):
             raise ExplorerInputError("Candidate fragment must be an object")
@@ -360,6 +421,7 @@ def apply_candidate_fragments(
                     "plain_explanation": _text(
                         raw_node.get("plain_explanation"), "plain explanation"
                     ),
+                    **_node_reading(raw_node),
                     "review_status": "candidate",
                     "source_assignment": source_assignment,
                 }
@@ -451,6 +513,16 @@ def apply_candidate_fragments(
         global_collaboration_ids,
         allow_root_fragment=allow_root_fragment,
     )
+    if reading_documents:
+        _attach_candidate_readings(
+            reading_documents,
+            {
+                node["id"]: node
+                for fragment in [*validated_fragments, *validated_recursive]
+                for node in (fragment["children"] if "children" in fragment else fragment["nodes"])
+            },
+            known_evidence_ids,
+        )
     canonical = json.dumps(
         [*validated_fragments, *validated_recursive],
         ensure_ascii=False,
