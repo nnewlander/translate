@@ -2,3 +2,4 @@
 *.json -text whitespace=cr-at-eol
 *.md -text whitespace=cr-at-eol
 README.txt text eol=lf
+evidence/checklist.md whitespace=cr-at-eol,-blank-at-eof

@@ -16,3 +16,17 @@ e9fdb2df7948e1fa56f6f804eafc15ab46857e3fa2ee0b4707d788e031a8a20a。
 
 批准仅覆盖两项各自 Packet 的静态解释。保留未知事项和既有源码归属，
 其余未审核对象继续 Pending。
+
+逐项 Claims 与 Evidence 见 evidence/checklist.md。packet-bindings.json
+保存发布前的指纹核对，其中 Pending 是当时的状态。试读记录中的绝对
+路径记录原取证环境；交付时可从干净受审检出按 evidence/checklist.md
+里的相对源码路径和行号复核。
+
+双入口交付验证使用原 reviewed CLI 的 build 和 booktrans.architecture_explorer.v5
+的 bundle 子命令。两者均传入 --review-batch-directory 指向本目录的 published/。
+节点 Definitions 由本目录和 reviews/t84 的 node-definitions.json 合并；
+关系沿用 reviews/t84 的 relationship-definitions.json。历史 #84 使用其
+原 Decision 和 Receipt，再对受审快照刷新 State；旧 supervisor-worker
+逐对象 Decision、Receipt 及 State 沿用 reviewed CLI 的原有输入。
+本地交接中的 output/v6e/reproduction.json 保存历史输入的生成命令，
+output/v6e/delivery/build-commands.json 保存本次完整双入口命令。

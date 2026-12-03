@@ -1,0 +1,167 @@
+{
+  "baseline": "bcec1b45b91f1fc9a3fe82badf0bc00b30259cd7",
+  "head": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+  "batch_sha256": "88d285ac171a215096610cfb467f00100190228cd6674d2c52c4efb7bc0eb873",
+  "previous_batch_sha256": "1669f45fd8bf3c6ca9f6f94eaaa585b20bf03204cf52e255289fd085c05b18b0",
+  "prior_claims_and_evidence_equal": true,
+  "objects": {
+    "candidate-node::sealed-checkpoint-manifest-projection": {
+      "packet_sha256": "79b4000cb01f4107293515d14d6d65a75f8f886fb538de73a699cded14e6d334",
+      "claims_sha256": "9e9ecfbe2f7e24b06d58563b00cb9b61debec697ee6934b0997865db34277b96",
+      "evidence_count": 5,
+      "owner_status": "Pending"
+    },
+    "candidate-node::state-and-control-decisions": {
+      "packet_sha256": "9907c613eca2efd466f1ab8da073abcd69cebd7a21544bd35a6511bced76d4be",
+      "claims_sha256": "26d6ae6cc313546139ad5a594c6fd62f02a23e1eea9a4213af389b53afeb4a3b",
+      "evidence_count": 7,
+      "owner_status": "Pending"
+    }
+  },
+  "evidence": {
+    "evidence:sha256:14202e1b6a52c1432d376afe1d67272e56a7243d71e748009b90753e609d3986": {
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "evidence_kind": "python_definition",
+      "symbol": "booktrans.production_worker.production_checkpoint._prepared_generation_ready_for_commit",
+      "structural_anchor": "python:definition:function:booktrans.production_worker.production_checkpoint._prepared_generation_ready_for_commit/lexical:1-of-1",
+      "syntax_position": "booktrans.production_worker.production_checkpoint/function:_prepared_generation_ready_for_commit/lexical:1-of-1",
+      "normalized_snippet_sha256": "e8fb17fa182b273b468de85989ea344dd1dd707e6c3951a4b9c0d9bb9c2949f6",
+      "baseline_blob": "12cf21224ee677d2a3b2e2a92b22c0a8eaec9df1",
+      "location": {
+        "line_start": 3502,
+        "line_end": 3528,
+        "column_start": 0,
+        "column_end": 5
+      }
+    },
+    "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda": {
+      "path": "src/booktrans/harness/batch_manifest.py",
+      "evidence_kind": "python_definition",
+      "symbol": "booktrans.harness.batch_manifest.sealed_checkpoint_manifest_projection",
+      "structural_anchor": "python:definition:function:booktrans.harness.batch_manifest.sealed_checkpoint_manifest_projection/lexical:1-of-1",
+      "syntax_position": "booktrans.harness.batch_manifest/function:sealed_checkpoint_manifest_projection/lexical:1-of-1",
+      "normalized_snippet_sha256": "2b98250c2d01d5f5ef736c5fa62a3cc647420aa814214d9ab296c8a38d6ae3a0",
+      "baseline_blob": "058f4401387733098a42eb2458c0cf197c7c0f8b",
+      "location": {
+        "line_start": 191,
+        "line_end": 215,
+        "column_start": 0,
+        "column_end": 18
+      }
+    },
+    "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a": {
+      "path": "src/booktrans/harness/batch_manifest.py",
+      "evidence_kind": "python_definition",
+      "symbol": "booktrans.harness.batch_manifest._checkpoint_summary",
+      "structural_anchor": "python:definition:function:booktrans.harness.batch_manifest._checkpoint_summary/lexical:1-of-1",
+      "syntax_position": "booktrans.harness.batch_manifest/function:_checkpoint_summary/lexical:1-of-1",
+      "normalized_snippet_sha256": "b6a9965629048562f7ddc0800e0cdbd16f940aeb3e30617ffb9c608fa4dd4bd5",
+      "baseline_blob": "058f4401387733098a42eb2458c0cf197c7c0f8b",
+      "location": {
+        "line_start": 218,
+        "line_end": 303,
+        "column_start": 0,
+        "column_end": 18
+      }
+    },
+    "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836": {
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "evidence_kind": "python_definition",
+      "symbol": "scripts.production.rebuild_production_campaign_state._checkpoint_ids",
+      "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._checkpoint_ids/lexical:1-of-1",
+      "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_checkpoint_ids/lexical:1-of-1",
+      "normalized_snippet_sha256": "5c8b40e8855e8191fe056c132afa9c822024a8ebcedbfe139a3095d3a13298c1",
+      "baseline_blob": "f6e23ec7ca65fce8a2c759e49e16703f832b675d",
+      "location": {
+        "line_start": 167,
+        "line_end": 184,
+        "column_start": 0,
+        "column_end": 14
+      }
+    },
+    "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617": {
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "evidence_kind": "python_definition",
+      "symbol": "scripts.production.rebuild_production_campaign_state._validate_manifest",
+      "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._validate_manifest/lexical:1-of-1",
+      "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_validate_manifest/lexical:1-of-1",
+      "normalized_snippet_sha256": "21d178193709525be594ef3f040da8e8864dd78b1fa64125a06decda4b4d843e",
+      "baseline_blob": "f6e23ec7ca65fce8a2c759e49e16703f832b675d",
+      "location": {
+        "line_start": 187,
+        "line_end": 212,
+        "column_start": 0,
+        "column_end": 21
+      }
+    },
+    "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f": {
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "evidence_kind": "python_definition",
+      "symbol": "scripts.production.rebuild_production_campaign_state._selection_for",
+      "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._selection_for/lexical:1-of-1",
+      "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_selection_for/lexical:1-of-1",
+      "normalized_snippet_sha256": "d74c465aca8cc74a83943cac98f1c5fdd1b0203409f36b5c2b57485198e12be7",
+      "baseline_blob": "f6e23ec7ca65fce8a2c759e49e16703f832b675d",
+      "location": {
+        "line_start": 146,
+        "line_end": 164,
+        "column_start": 0,
+        "column_end": 26
+      }
+    },
+    "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584": {
+      "path": "scripts/production/rebuild_production_campaign_state.py",
+      "evidence_kind": "python_definition",
+      "symbol": "scripts.production.rebuild_production_campaign_state.derive_campaign_state",
+      "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state.derive_campaign_state/lexical:1-of-1",
+      "syntax_position": "scripts.production.rebuild_production_campaign_state/function:derive_campaign_state/lexical:1-of-1",
+      "normalized_snippet_sha256": "002b555ce7b79b53f44dc46bccd17901687a981b391d8f4a370197b1ec5978de",
+      "baseline_blob": "f6e23ec7ca65fce8a2c759e49e16703f832b675d",
+      "location": {
+        "line_start": 226,
+        "line_end": 286,
+        "column_start": 0,
+        "column_end": 5
+      }
+    },
+    "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d": {
+      "path": "scripts/production/production_campaign_supervisor.ps1",
+      "evidence_kind": "powershell_function_entry",
+      "symbol": "Refresh-State",
+      "structural_anchor": "powershell:function:Refresh-State",
+      "syntax_position": "supervisor/function:Refresh-State",
+      "normalized_snippet_sha256": "ca0702796afbe8b5f393d44f121faf13b4c1364cfbc94834c09ec47b0527e0a3",
+      "baseline_blob": "258f02df1ec410a69b7d60b324c50a3aa5471e87",
+      "location": {
+        "line_start": 465,
+        "line_end": 490
+      }
+    },
+    "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff": {
+      "path": "scripts/production/production_campaign_supervisor.ps1",
+      "evidence_kind": "powershell_function_entry",
+      "symbol": "Invoke-AuthoritativeHandoffDecision",
+      "structural_anchor": "powershell:function:Invoke-AuthoritativeHandoffDecision",
+      "syntax_position": "supervisor/function:Invoke-AuthoritativeHandoffDecision",
+      "normalized_snippet_sha256": "96d121b99c221c578f43c089127fb6105c986e60661bf3476165d3f822a58940",
+      "baseline_blob": "258f02df1ec410a69b7d60b324c50a3aa5471e87",
+      "location": {
+        "line_start": 418,
+        "line_end": 424
+      }
+    },
+    "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692": {
+      "path": "scripts/production/production_campaign_supervisor.ps1",
+      "evidence_kind": "powershell_function_entry",
+      "symbol": "Get-AutoRecoveryPolicy",
+      "structural_anchor": "powershell:function:Get-AutoRecoveryPolicy",
+      "syntax_position": "supervisor/function:Get-AutoRecoveryPolicy",
+      "normalized_snippet_sha256": "8f7a470af265b5bcae63b6c59d123192f03d96cfe1ca6610092800e63169fb6f",
+      "baseline_blob": "258f02df1ec410a69b7d60b324c50a3aa5471e87",
+      "location": {
+        "line_start": 975,
+        "line_end": 987
+      }
+    }
+  }
+}
