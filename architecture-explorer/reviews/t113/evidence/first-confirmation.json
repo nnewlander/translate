@@ -1,0 +1,49 @@
+{
+  "schema": "architecture-explorer.batch-first-confirmation.v1",
+  "batch_sha256": "88d285ac171a215096610cfb467f00100190228cd6674d2c52c4efb7bc0eb873",
+  "checklist_sha256": "f57d9b552679823e20f27bfcc87e989f5567d2738d38696c7e5b07b0fb756c18",
+  "final_decision_list_sha256": "0a3779f2cb9035f6881286f33dd39b3ed3560f8576b804ef914f2ce51cc6e3e2",
+  "decisions": {
+    "candidate-node::sealed-checkpoint-manifest-projection": {
+      "result": "APPROVED",
+      "reason": "认可工件完整性、Checkpoint 顺序、批次目标上限、清单投影及恢复核验相关主张和核心讲解。",
+      "scope": "FULL_PACKET"
+    },
+    "candidate-node::state-and-control-decisions": {
+      "result": "APPROVED",
+      "reason": "认可有效冻结清单选择、封存记录核验、错序拒绝、下一工单计算及继续条件相关主张和核心讲解。",
+      "scope": "FULL_PACKET"
+    }
+  },
+  "bindings": {
+    "candidate-node::sealed-checkpoint-manifest-projection": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "sealed-checkpoint-manifest-projection"
+      },
+      "packet_sha256": "79b4000cb01f4107293515d14d6d65a75f8f886fb538de73a699cded14e6d334",
+      "claims_sha256": "9e9ecfbe2f7e24b06d58563b00cb9b61debec697ee6934b0997865db34277b96",
+      "candidate_evidence_sha256": "faf9140e44c04185c09ca42d337de929bf0e471f16bee523646b5767ff50c4bd",
+      "reviewed_source_snapshot": {
+        "revision": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "05485654cb129eb2d2ea60fa72b08eca28c8b27be9aa5d3561d3a4d15028a36f"
+    },
+    "candidate-node::state-and-control-decisions": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "state-and-control-decisions"
+      },
+      "packet_sha256": "9907c613eca2efd466f1ab8da073abcd69cebd7a21544bd35a6511bced76d4be",
+      "claims_sha256": "26d6ae6cc313546139ad5a594c6fd62f02a23e1eea9a4213af389b53afeb4a3b",
+      "candidate_evidence_sha256": "ad8d63d6e40097b8cadbcd317da20ccec5ee7e36343cb15c2314fa0ac17ae147",
+      "reviewed_source_snapshot": {
+        "revision": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "4e736772d87dccdaa2f0d4aa4aebd0fab3a870eb8ca0370fa54a96a7fd1fc8ef"
+    }
+  },
+  "confirmation_sha256": "ddb8062a2bc189e9e3e98a2ff8cd747eb6e5cd4268f18e1f0384e24984c30d6f"
+}

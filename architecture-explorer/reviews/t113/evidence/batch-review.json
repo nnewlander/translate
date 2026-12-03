@@ -1,0 +1,541 @@
+{
+  "schema": "architecture-explorer.batch-review.v1",
+  "objects": {
+    "candidate-node::sealed-checkpoint-manifest-projection": {
+      "packet": {
+        "schema": "architecture-explorer.node-review-packet.v2",
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "sealed-checkpoint-manifest-projection"
+        },
+        "reviewed_source_snapshot": {
+          "revision": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+          "worktree_state": "clean"
+        },
+        "allowed_results": [
+          "APPROVED",
+          "REJECTED"
+        ],
+        "candidate_fact": {
+          "id": "sealed-checkpoint-manifest-projection",
+          "node_type": "responsibility",
+          "name": "Checkpoint 封存投影",
+          "responsibility": "校验工件完整性、预期 Checkpoint 顺序及批次目标上限，派生清单条目和下一步进度。",
+          "plain_explanation": "清单记录封存证据的位置和汇总。投影函数计算该索引，实际发布由调用方决定。",
+          "review_status": "candidate",
+          "source_assignment": {
+            "status": "unverified",
+            "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+            "relationship_ids": [],
+            "evidence_ids": [
+              "evidence:sha256:14202e1b6a52c1432d376afe1d67272e56a7243d71e748009b90753e609d3986",
+              "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda",
+              "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+              "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+              "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617"
+            ]
+          }
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "sealed-checkpoint-manifest-projection"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "Checkpoint 封存投影",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "清单条目登记封存工件，恢复读取该记录时须重做工件与合计核验。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "校验工件完整性、预期 Checkpoint 顺序及批次目标上限，派生清单条目和下一步进度。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "清单记录封存证据的位置和汇总。投影函数计算该索引，实际发布由调用方决定。",
+              "title": "恢复时，靠什么认定工单已完成？",
+              "conditions": [
+                "从批次清单登记的封存记录找到工单和最终质量检查结果。",
+                "恢复时核对封存材料、原始响应哈希、最终质量检查的通过数与失败数，以及清单上的登记数量。"
+              ],
+              "examples": [
+                "两张工单都有封存记录，最终质量检查通过两张、失败零张，且其他核验也通过，这两张才进入恢复时的顺序核对。",
+                "即使清单写着完成两张，只要最终质量检查记录有失败，程序就会拒绝将这份封存当作有效完成记录。"
+              ],
+              "unknowns": "核对通过后仍要检查这些工单是否从冻结清单的第一张起顺序匹配。要确认某一批次实际封存了什么，需要读取该次的清单和工件。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:14202e1b6a52c1432d376afe1d67272e56a7243d71e748009b90753e609d3986",
+                "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda",
+                "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+                "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+                "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:14202e1b6a52c1432d376afe1d67272e56a7243d71e748009b90753e609d3986",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "主张由此节点直接绑定的候选静态 Evidence 支持，无需借用既有 Worker 启动关系的批准。",
+              "retained_unknowns": [
+                "某个真实批次已经封存、实际发布、成功恢复或形成完整源码归属。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ],
+        "candidate_evidence": [
+          {
+            "evidence_id": "evidence:sha256:14202e1b6a52c1432d376afe1d67272e56a7243d71e748009b90753e609d3986",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "src/booktrans/production_worker/production_checkpoint.py",
+            "symbol": "booktrans.production_worker.production_checkpoint._prepared_generation_ready_for_commit",
+            "structural_anchor": "python:definition:function:booktrans.production_worker.production_checkpoint._prepared_generation_ready_for_commit/lexical:1-of-1",
+            "syntax_position": "booktrans.production_worker.production_checkpoint/function:_prepared_generation_ready_for_commit/lexical:1-of-1",
+            "current_location": {
+              "line_start": 3502,
+              "line_end": 3528,
+              "column_start": 0,
+              "column_end": 5
+            },
+            "snippet": "def _prepared_generation_ready_for_commit(\r\n    checkpoint_dir: Path, generation: Mapping[str, Any], manifest: Mapping[str, Any],\r\n) -> dict[str, Any] | None:\r\n    \"\"\"Return the manifest projection only for a complete, valid precommit generation.\"\"\"\r\n    relative = generation.get(\"path\")\r\n    if not isinstance(relative, str):\r\n        raise CandidateAuthorityError(\"PREPARED_OUTPUT_GENERATION_INVALID\")\r\n    seal_dir = (checkpoint_dir / relative).resolve()\r\n    if checkpoint_dir.resolve() not in seal_dir.parents:\r\n        raise CandidateAuthorityError(\"PREPARED_OUTPUT_GENERATION_PATH_ESCAPE\")\r\n    required = (\r\n        \"prepared_state.json\",\r\n        \"translation_repaired_response.jsonl\",\r\n        \"translation_normalized_qa_report.json\",\r\n        \"semantic_review_report.json\",\r\n        \"translation_final_qa_report.json\",\r\n        \"checkpoint_evidence.json\",\r\n    )\r\n    if not all((seal_dir / name).is_file() for name in required):\r\n        return None\r\n    # The existing manifest projection is the closure validator: it checks\r\n    # membership, all QA/review counts, and evidence/final-QA bindings using\r\n    # the selected seal directory.  A complete but invalid generation fails\r\n    # closed rather than replaying any create-once producer.\r\n    return sealed_checkpoint_manifest_projection(\r\n        dict(manifest), checkpoint_dir, seal_generation=dict(generation),\r\n    )",
+            "normalized_snippet_sha256": "e8fb17fa182b273b468de85989ea344dd1dd707e6c3951a4b9c0d9bb9c2949f6",
+            "file_sha256": "e8cd85709860d975f92208d87037b89e1f15dc40c4f0f1ec8727694d1d6eac9c"
+          },
+          {
+            "evidence_id": "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "src/booktrans/harness/batch_manifest.py",
+            "symbol": "booktrans.harness.batch_manifest.sealed_checkpoint_manifest_projection",
+            "structural_anchor": "python:definition:function:booktrans.harness.batch_manifest.sealed_checkpoint_manifest_projection/lexical:1-of-1",
+            "syntax_position": "booktrans.harness.batch_manifest/function:sealed_checkpoint_manifest_projection/lexical:1-of-1",
+            "current_location": {
+              "line_start": 191,
+              "line_end": 215,
+              "column_start": 0,
+              "column_end": 18
+            },
+            "snippet": "def sealed_checkpoint_manifest_projection(\r\n    latest: dict[str, Any], checkpoint_dir: Path, *, seal_generation: dict[str, Any] | None = None,\r\n) -> dict[str, Any]:\r\n    \"\"\"Build, but do not publish, the next manifest projection from evidence.\"\"\"\r\n    checkpoint = _checkpoint_summary(checkpoint_dir, seal_generation=seal_generation)\r\n    expected = latest.get(\"next_checkpoint\")\r\n    if checkpoint[\"id\"] != expected:\r\n        raise ValueError(\r\n            f\"MANIFEST_UNEXPECTED_CHECKPOINT: expected {expected!r}, got {checkpoint['id']!r}\"\r\n        )\r\n    if any(item.get(\"id\") == checkpoint[\"id\"] for item in latest.get(\"checkpoints\", [])):\r\n        raise ValueError(f\"MANIFEST_DUPLICATE_CHECKPOINT: {checkpoint['id']}\")\r\n\r\n    completed = latest[\"completed_count\"] + checkpoint[\"actual_count\"]\r\n    target = latest[\"target_count\"]\r\n    if completed > target:\r\n        raise ValueError(f\"MANIFEST_TARGET_EXCEEDED: {completed}>{target}\")\r\n    updated = dict(latest)\r\n    updated[\"completed_count\"] = completed\r\n    updated[\"checkpoint_count\"] = len(latest.get(\"checkpoints\", [])) + 1\r\n    updated[\"remaining_in_batch\"] = target - completed\r\n    updated[\"checkpoints\"] = [*latest.get(\"checkpoints\", []), checkpoint]\r\n    updated[\"status\"] = \"COMPLETE\" if completed == target else \"OPEN_PROGRESS\"\r\n    updated[\"next_checkpoint\"] = None if completed == target else _next_checkpoint_id(checkpoint[\"id\"])\r\n    return updated",
+            "normalized_snippet_sha256": "2b98250c2d01d5f5ef736c5fa62a3cc647420aa814214d9ab296c8a38d6ae3a0",
+            "file_sha256": "d0519e2b2ec5e0124557c29d42e4c10ecfb89778e6079dac7e5e07b03ccd53ae"
+          },
+          {
+            "evidence_id": "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "src/booktrans/harness/batch_manifest.py",
+            "symbol": "booktrans.harness.batch_manifest._checkpoint_summary",
+            "structural_anchor": "python:definition:function:booktrans.harness.batch_manifest._checkpoint_summary/lexical:1-of-1",
+            "syntax_position": "booktrans.harness.batch_manifest/function:_checkpoint_summary/lexical:1-of-1",
+            "current_location": {
+              "line_start": 218,
+              "line_end": 303,
+              "column_start": 0,
+              "column_end": 18
+            },
+            "snippet": "def _checkpoint_summary(checkpoint_dir: Path, *, seal_generation: dict[str, Any] | None = None) -> dict[str, Any]:\r\n    raw_path = checkpoint_dir / \"translation_raw_response.jsonl\"\r\n    request_records = _jsonl_records(checkpoint_dir / \"translation_request.jsonl\")\r\n    raw_records = _jsonl_records(raw_path)\r\n    normalized_records = _jsonl_records(checkpoint_dir / \"translation_normalized_response.jsonl\")\r\n    # A selected generation is one immutable seal boundary.  Every output\r\n    # derived while preparing that seal must be read from that same directory;\r\n    # falling back to the checkpoint root would mix historical and current\r\n    # prepared state.  RAW/request/normalization artifacts predate the seal\r\n    # and intentionally remain rooted at the checkpoint.\r\n    seal_dir = _checkpoint_seal_dir(checkpoint_dir, seal_generation)\r\n    repaired_records = _jsonl_records(seal_dir / \"translation_repaired_response.jsonl\")\r\n    request_rows, raw_rows = len(request_records), len(raw_records)\r\n    normalized_rows, repaired_rows = len(normalized_records), len(repaired_records)\r\n    # A bounded Human initial candidate is authoritative membership but is\r\n    # deliberately never provider RAW.  Count only its versioned, QA-clean\r\n    # artifact; every other row remains subject to the normal RAW invariant.\r\n    human_dir = checkpoint_dir / \"human_approved_candidates\"\r\n    human_initial = []\r\n    if human_dir.is_dir():\r\n        for path in sorted(human_dir.glob(\"*.json\")):\r\n            record = _load_json(path, \"CHECKPOINT_HUMAN_INITIAL_INVALID\")\r\n            if (\r\n                record.get(\"origin\") == \"HUMAN_INITIAL_CANDIDATE\"\r\n                and record.get(\"artifact_type\") == \"PRODUCTION_HUMAN_APPROVED_CANDIDATE\"\r\n                and record.get(\"semantic_terminal\") == \"HUMAN_APPROVED\"\r\n                and isinstance(record.get(\"working\"), dict)\r\n                and bool((record.get(\"qa\") or {}).get(\"passed\"))\r\n            ):\r\n                human_initial.append(record)\r\n    request_uids = _unique_unit_uids(request_records, \"REQUEST\")\r\n    raw_uids = _unique_unit_uids(raw_records, \"RAW\")\r\n    human_uids = _unique_human_initial_uids(human_initial)\r\n    candidate_uids = raw_uids | human_uids\r\n    # Completeness is frozen-plan membership, not provider provenance count.\r\n    # Human initial candidates are valid membership only at their own exact\r\n    # unit UID, and may never collide with a provider RAW candidate.\r\n    if raw_uids & human_uids or candidate_uids != request_uids:\r\n        raise ValueError(\"CHECKPOINT_CANDIDATE_MEMBERSHIP_MISMATCH\")\r\n    candidate_rows = len(candidate_uids)\r\n    if not request_rows or candidate_rows != request_rows or normalized_rows + len(human_initial) != request_rows or repaired_rows != request_rows:\r\n        raise ValueError(\"CHECKPOINT_ARTIFACT_COUNT_MISMATCH\")\r\n\r\n    raw_qa = _load_json(checkpoint_dir / \"translation_raw_qa_report.json\", \"CHECKPOINT_RAW_QA_MISSING\")\r\n    normalized_qa = _load_json(seal_dir / \"translation_normalized_qa_report.json\", \"CHECKPOINT_NORMALIZED_QA_MISSING\")\r\n    final_qa = _load_json(seal_dir / \"translation_final_qa_report.json\", \"CHECKPOINT_FINAL_QA_MISSING\")\r\n    normalization = _load_json(checkpoint_dir / \"translation_normalization_report.json\", \"CHECKPOINT_NORMALIZATION_MISSING\")\r\n    review = _load_json(seal_dir / \"semantic_review_report.json\", \"CHECKPOINT_REVIEW_MISSING\")\r\n    actual_count = request_rows\r\n    _validate_qa_report(raw_qa, actual_count, \"RAW\")\r\n    _validate_qa_report(normalized_qa, actual_count, \"NORMALIZED\")\r\n    _validate_qa_report(final_qa, actual_count, \"FINAL\")\r\n    raw_sha = sha256(raw_path.read_bytes()).hexdigest()\r\n    raw_artifact = normalization.get(\"raw_artifact\", {})\r\n    if raw_artifact.get(\"sha256_before\") != raw_sha or raw_artifact.get(\"sha256_after\") != raw_sha:\r\n        raise ValueError(\"CHECKPOINT_RAW_SHA_MISMATCH\")\r\n    if normalization.get(\"input_unit_count\") + len(human_initial) != actual_count:\r\n        raise ValueError(\"CHECKPOINT_NORMALIZATION_COUNT_MISMATCH\")\r\n    reviewed = sum(int(review.get(key, 0)) for key in (\r\n        \"accept_count\", \"material_repair_count\", \"human_required_count\",\r\n        \"reviewer_contract_error_count\", \"not_reviewed_deterministic_fail_count\",\r\n    ))\r\n    if reviewed != actual_count:\r\n        raise ValueError(f\"CHECKPOINT_REVIEW_COUNT_MISMATCH: {reviewed}!={actual_count}\")\r\n    summary = {\r\n        \"id\": checkpoint_dir.name,\r\n        \"actual_count\": actual_count,\r\n        \"raw_sha256\": raw_sha,\r\n        \"raw_pass\": raw_qa[\"pass_count\"],\r\n        \"final_pass\": final_qa[\"pass_count\"],\r\n        \"normalization_changed\": normalization[\"normalized_unit_count\"],\r\n    }\r\n    if seal_generation is not None:\r\n        evidence = seal_dir / \"checkpoint_evidence.json\"\r\n        if not evidence.is_file():\r\n            raise ValueError(\"CHECKPOINT_SEAL_GENERATION_EVIDENCE_MISSING\")\r\n        if \"finalization_input_fingerprint\" in seal_generation:\r\n            prepared_state = _load_json(seal_dir / \"prepared_state.json\", \"CHECKPOINT_SEAL_GENERATION_PREPARED_STATE_MISSING\")\r\n            if prepared_state.get(\"finalization_input_fingerprint\") != seal_generation[\"finalization_input_fingerprint\"]:\r\n                raise ValueError(\"CHECKPOINT_SEAL_GENERATION_INPUT_FINGERPRINT_MISMATCH\")\r\n        summary[\"seal_generation\"] = {\r\n            **seal_generation,\r\n            \"checkpoint_evidence_sha256\": manifest_sha256(evidence),\r\n            \"final_qa_sha256\": manifest_sha256(seal_dir / \"translation_final_qa_report.json\"),\r\n        }\r\n    return summary",
+            "normalized_snippet_sha256": "b6a9965629048562f7ddc0800e0cdbd16f940aeb3e30617ffb9c608fa4dd4bd5",
+            "file_sha256": "d0519e2b2ec5e0124557c29d42e4c10ecfb89778e6079dac7e5e07b03ccd53ae"
+          },
+          {
+            "evidence_id": "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "scripts/production/rebuild_production_campaign_state.py",
+            "symbol": "scripts.production.rebuild_production_campaign_state._checkpoint_ids",
+            "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._checkpoint_ids/lexical:1-of-1",
+            "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_checkpoint_ids/lexical:1-of-1",
+            "current_location": {
+              "line_start": 167,
+              "line_end": 184,
+              "column_start": 0,
+              "column_end": 14
+            },
+            "snippet": "def _checkpoint_ids(checkpoint: dict[str, Any], directory: Path) -> list[str]:\r\n    try:\r\n        checkpoint_dir, evidence_path, final_path, _generation = resolve_checkpoint_seal_artifacts(directory.parent, checkpoint)\r\n    except ValueError as exc:\r\n        raise RuntimeError(str(exc)) from exc\r\n    evidence = _load_json(evidence_path, \"CHECKPOINT_EVIDENCE_INVALID\")\r\n    ids = evidence.get(\"logical_work_orders\")\r\n    if not isinstance(ids, list) or not ids or not all(isinstance(item, str) for item in ids):\r\n        raise RuntimeError(f\"CHECKPOINT_EVIDENCE_IDS_INVALID:{directory.name}\")\r\n    raw = checkpoint_dir / \"translation_raw_response.jsonl\"\r\n    if not raw.is_file() or checkpoint.get(\"raw_sha256\") != _sha(raw):\r\n        raise RuntimeError(f\"CHECKPOINT_RAW_SHA_MISMATCH:{directory.name}\")\r\n    final = _load_json(final_path, \"CHECKPOINT_FINAL_QA_INVALID\")\r\n    if final.get(\"pass_count\") != len(ids) or final.get(\"fail_count\") != 0:\r\n        raise RuntimeError(f\"CHECKPOINT_FINAL_QA_NOT_SEALED:{directory.name}\")\r\n    if checkpoint.get(\"actual_count\") != len(ids) or checkpoint.get(\"final_pass\") != len(ids):\r\n        raise RuntimeError(f\"CHECKPOINT_MANIFEST_DRIFT:{directory.name}\")\r\n    return ids",
+            "normalized_snippet_sha256": "5c8b40e8855e8191fe056c132afa9c822024a8ebcedbfe139a3095d3a13298c1",
+            "file_sha256": "45d35e13ba616dc78651178d167077c1d5b0cea7faf0f2b15ebf68111e04d27e"
+          },
+          {
+            "evidence_id": "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "scripts/production/rebuild_production_campaign_state.py",
+            "symbol": "scripts.production.rebuild_production_campaign_state._validate_manifest",
+            "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._validate_manifest/lexical:1-of-1",
+            "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_validate_manifest/lexical:1-of-1",
+            "current_location": {
+              "line_start": 187,
+              "line_end": 212,
+              "column_start": 0,
+              "column_end": 21
+            },
+            "snippet": "def _validate_manifest(batch_dir: Path, manifest: dict[str, Any], selection_ids: list[str]) -> list[Path]:\r\n    target, completed, checkpoints = manifest.get(\"target_count\"), manifest.get(\"completed_count\"), manifest.get(\"checkpoints\")\r\n    if not isinstance(target, int) or not isinstance(completed, int) or not isinstance(checkpoints, list):\r\n        raise RuntimeError(\"BATCH_MANIFEST_SCHEMA_INVALID\")\r\n    if target != len(selection_ids) or completed < 0 or completed > target:\r\n        raise RuntimeError(\"BATCH_SELECTION_MANIFEST_COUNT_MISMATCH\")\r\n    observed: list[str] = []\r\n    d050_paths: list[Path] = []\r\n    for index, checkpoint in enumerate(checkpoints, start=1):\r\n        if not isinstance(checkpoint, dict) or checkpoint.get(\"id\") != f\"checkpoint_{index:02d}\":\r\n            raise RuntimeError(\"CHECKPOINT_SEQUENCE_INVALID\")\r\n        directory = batch_dir / checkpoint[\"id\"]\r\n        observed.extend(_checkpoint_ids(checkpoint, directory))\r\n        _, evidence_path, _, _ = resolve_checkpoint_seal_artifacts(batch_dir, checkpoint)\r\n        artifacts = _load_json(evidence_path, \"CHECKPOINT_EVIDENCE_INVALID\").get(\"d050_evidence_artifacts\", [])\r\n        if not isinstance(artifacts, list) or not all(isinstance(item, str) for item in artifacts):\r\n            raise RuntimeError(f\"CHECKPOINT_D050_EVIDENCE_INVALID:{checkpoint['id']}\")\r\n        d050_paths.extend(Path(item) for item in artifacts)\r\n    if observed != selection_ids[:completed] or len(observed) != completed:\r\n        raise RuntimeError(\"SEALED_CHECKPOINT_SELECTION_PREFIX_MISMATCH\")\r\n    if manifest.get(\"checkpoint_count\") != len(checkpoints):\r\n        raise RuntimeError(\"BATCH_MANIFEST_CHECKPOINT_COUNT_MISMATCH\")\r\n    expected_next = None if completed == target else f\"checkpoint_{len(checkpoints) + 1:02d}\"\r\n    if manifest.get(\"next_checkpoint\") != expected_next:\r\n        raise RuntimeError(\"BATCH_MANIFEST_NEXT_CHECKPOINT_MISMATCH\")\r\n    return d050_paths",
+            "normalized_snippet_sha256": "21d178193709525be594ef3f040da8e8864dd78b1fa64125a06decda4b4d843e",
+            "file_sha256": "45d35e13ba616dc78651178d167077c1d5b0cea7faf0f2b15ebf68111e04d27e"
+          }
+        ],
+        "dependency_evidence": [],
+        "inputs": {
+          "definition_sha256": "fb106ce6c932136718ed714865ae95c132ee40d8cea24d5c689829c147fecd75",
+          "candidate_fact_sha256": "b4cf20a10212af0646c46be25f016a8a07ed8202f2f4c56c48ac5af019c24f94",
+          "claims_sha256": "9e9ecfbe2f7e24b06d58563b00cb9b61debec697ee6934b0997865db34277b96",
+          "candidate_evidence_sha256": "faf9140e44c04185c09ca42d337de929bf0e471f16bee523646b5767ff50c4bd",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "packet_sha256": "79b4000cb01f4107293515d14d6d65a75f8f886fb538de73a699cded14e6d334"
+      },
+      "analysis": {
+        "topic": "中断后从封存记录判断恢复位置",
+        "display_name": "Checkpoint 封存投影",
+        "source_check": "封存投影校验材料后派生清单条目。_checkpoint_ids 使用封存记录解析工件并核对 RAW、最终 QA 数量和清单计数。_validate_manifest 使用其工单序列继续核对。",
+        "assessment": "某个真实批次已经封存、实际发布、成功恢复或形成完整源码归属。",
+        "concerns": [],
+        "risk": "把静态校验结果扩大为运行成功或证据范围之外的架构保证。",
+        "suggestion": "DEFERRED",
+        "suggestion_reason": "先完成独立试读，再由 Owner 对核心文字和限定范围作决定。"
+      }
+    },
+    "candidate-node::state-and-control-decisions": {
+      "packet": {
+        "schema": "architecture-explorer.node-review-packet.v2",
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "state-and-control-decisions"
+        },
+        "reviewed_source_snapshot": {
+          "revision": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+          "worktree_state": "clean"
+        },
+        "allowed_results": [
+          "APPROVED",
+          "REJECTED"
+        ],
+        "candidate_fact": {
+          "id": "state-and-control-decisions",
+          "node_type": "responsibility",
+          "name": "状态与控制决策",
+          "responsibility": "重建状态时，_selection_for 读取活动批次的冻结清单，存在对账修订时按版本号选择最新修订。_checkpoint_ids 解析封存工件，核对原始响应哈希、最终 QA 通过／失败数和清单计数。_validate_manifest 按清单中的检查点顺序汇总工单，要求序列与冻结清单的等长前缀完全相同，否则拒绝重建。derive_campaign_state 在校验通过后，以完成数为下标取得下一张工单，全完成时返回空值。函数分别生成恢复位置和 campaign_status。",
+          "plain_explanation": "程序按这批工单事先固定的顺序，逐张核对已经封存的完成记录。只有记录从第一张开始完全对得上，且还有剩余，程序才能给出下一张。",
+          "review_status": "candidate",
+          "source_assignment": {
+            "status": "unverified",
+            "note": "内部职责和源码归属尚未完整核验，当前仅作为导航候选。",
+            "relationship_ids": [],
+            "evidence_ids": [
+              "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+              "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+              "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+              "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+              "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+              "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+              "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692"
+            ]
+          }
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "state-and-control-decisions"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "状态与控制决策",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "状态重建核对活动批次的有效冻结清单及封存序列，再派生下一单位置和继续条件。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "重建状态时，_selection_for 读取活动批次的冻结清单，存在对账修订时按版本号选择最新修订。_checkpoint_ids 解析封存工件，核对原始响应哈希、最终 QA 通过／失败数和清单计数。_validate_manifest 按清单中的检查点顺序汇总工单，要求序列与冻结清单的等长前缀完全相同，否则拒绝重建。derive_campaign_state 在校验通过后，以完成数为下标取得下一张工单，全完成时返回空值。函数分别生成恢复位置和 campaign_status。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "程序按这批工单事先固定的顺序，逐张核对已经封存的完成记录。只有记录从第一张开始完全对得上，且还有剩余，程序才能给出下一张。",
+              "title": "中断后，怎么知道下一张工单？",
+              "conditions": [
+                "先找到这批当前有效的工单清单。若清单曾因对账而修订，以有效修订为准。",
+                "先核实已封存的记录和最终质量检查结果，再比对完成记录中的工单及排列顺序。"
+              ],
+              "examples": [
+                "原定 A、B、C，封存记录是 A、B，材料核验通过。下一张是 C。",
+                "原定 A、B、C，封存记录却是 B、A。虽然同样是两张，顺序从第一张就对不上，程序拒绝重建。",
+                "A、B、C 全部按顺序完成并通过核验，这一批就没有下一张。"
+              ],
+              "unknowns": "算出下一张只确定了到哪里接手。能否继续还要看是否有必须人工处理或其他阻断。要确认某次运行实际有没有继续，要看该次的状态和运行记录。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "内部职责和源码归属尚未完整核验，当前仅作为导航候选。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+                "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+                "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+                "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+                "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+                "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+                "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+                "role": "powershell_function_entry"
+              },
+              {
+                "evidence_id": "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+                "role": "powershell_function_entry"
+              },
+              {
+                "evidence_id": "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692",
+                "role": "powershell_function_entry"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "主张由此节点直接绑定的候选静态 Evidence 支持，无需借用既有 Worker 启动关系的批准。",
+              "retained_unknowns": [
+                "某次运行通过前置校验、解除阻断或成功继续。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ],
+        "candidate_evidence": [
+          {
+            "evidence_id": "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "scripts/production/rebuild_production_campaign_state.py",
+            "symbol": "scripts.production.rebuild_production_campaign_state._selection_for",
+            "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._selection_for/lexical:1-of-1",
+            "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_selection_for/lexical:1-of-1",
+            "current_location": {
+              "line_start": 146,
+              "line_end": 164,
+              "column_start": 0,
+              "column_end": 26
+            },
+            "snippet": "def _selection_for(run: Path, batch_number: int) -> tuple[Path, dict[str, Any]]:\r\n    stem = f\"full_book_batch_{batch_number:03d}_selection\"\r\n    # Version is explicit authority metadata, never filesystem ordering.  A\r\n    # lexical sort would incorrectly prefer v9 over v10 and could revive a\r\n    # superseded selector during a later reconciliation.\r\n    version_pattern = re.compile(rf\"{re.escape(stem)}_reconciled_v(\\d+)\\.json$\")\r\n    candidates = [\r\n        (int(match.group(1)), path)\r\n        for path in run.glob(f\"{stem}_reconciled_v*.json\")\r\n        if (match := version_pattern.fullmatch(path.name))\r\n    ]\r\n    path = max(candidates, default=(0, run / f\"{stem}.json\"), key=lambda item: item[0])[1]\r\n    selection = _load_json(path, \"ACTIVE_SELECTION_INVALID\")\r\n    ids = selection.get(\"selected_logical_work_order_ids\")\r\n    if selection.get(\"batch\") != f\"FULL_BOOK_BATCH_{batch_number:03d}\" or not isinstance(ids, list) or not ids or not all(isinstance(item, str) for item in ids):\r\n        raise RuntimeError(\"ACTIVE_SELECTION_SCHEMA_INVALID\")\r\n    if len(ids) != len(set(ids)):\r\n        raise RuntimeError(\"ACTIVE_SELECTION_DUPLICATE_ID\")\r\n    return path, selection",
+            "normalized_snippet_sha256": "d74c465aca8cc74a83943cac98f1c5fdd1b0203409f36b5c2b57485198e12be7",
+            "file_sha256": "45d35e13ba616dc78651178d167077c1d5b0cea7faf0f2b15ebf68111e04d27e"
+          },
+          {
+            "evidence_id": "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "scripts/production/rebuild_production_campaign_state.py",
+            "symbol": "scripts.production.rebuild_production_campaign_state._checkpoint_ids",
+            "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._checkpoint_ids/lexical:1-of-1",
+            "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_checkpoint_ids/lexical:1-of-1",
+            "current_location": {
+              "line_start": 167,
+              "line_end": 184,
+              "column_start": 0,
+              "column_end": 14
+            },
+            "snippet": "def _checkpoint_ids(checkpoint: dict[str, Any], directory: Path) -> list[str]:\r\n    try:\r\n        checkpoint_dir, evidence_path, final_path, _generation = resolve_checkpoint_seal_artifacts(directory.parent, checkpoint)\r\n    except ValueError as exc:\r\n        raise RuntimeError(str(exc)) from exc\r\n    evidence = _load_json(evidence_path, \"CHECKPOINT_EVIDENCE_INVALID\")\r\n    ids = evidence.get(\"logical_work_orders\")\r\n    if not isinstance(ids, list) or not ids or not all(isinstance(item, str) for item in ids):\r\n        raise RuntimeError(f\"CHECKPOINT_EVIDENCE_IDS_INVALID:{directory.name}\")\r\n    raw = checkpoint_dir / \"translation_raw_response.jsonl\"\r\n    if not raw.is_file() or checkpoint.get(\"raw_sha256\") != _sha(raw):\r\n        raise RuntimeError(f\"CHECKPOINT_RAW_SHA_MISMATCH:{directory.name}\")\r\n    final = _load_json(final_path, \"CHECKPOINT_FINAL_QA_INVALID\")\r\n    if final.get(\"pass_count\") != len(ids) or final.get(\"fail_count\") != 0:\r\n        raise RuntimeError(f\"CHECKPOINT_FINAL_QA_NOT_SEALED:{directory.name}\")\r\n    if checkpoint.get(\"actual_count\") != len(ids) or checkpoint.get(\"final_pass\") != len(ids):\r\n        raise RuntimeError(f\"CHECKPOINT_MANIFEST_DRIFT:{directory.name}\")\r\n    return ids",
+            "normalized_snippet_sha256": "5c8b40e8855e8191fe056c132afa9c822024a8ebcedbfe139a3095d3a13298c1",
+            "file_sha256": "45d35e13ba616dc78651178d167077c1d5b0cea7faf0f2b15ebf68111e04d27e"
+          },
+          {
+            "evidence_id": "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "scripts/production/rebuild_production_campaign_state.py",
+            "symbol": "scripts.production.rebuild_production_campaign_state._validate_manifest",
+            "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state._validate_manifest/lexical:1-of-1",
+            "syntax_position": "scripts.production.rebuild_production_campaign_state/function:_validate_manifest/lexical:1-of-1",
+            "current_location": {
+              "line_start": 187,
+              "line_end": 212,
+              "column_start": 0,
+              "column_end": 21
+            },
+            "snippet": "def _validate_manifest(batch_dir: Path, manifest: dict[str, Any], selection_ids: list[str]) -> list[Path]:\r\n    target, completed, checkpoints = manifest.get(\"target_count\"), manifest.get(\"completed_count\"), manifest.get(\"checkpoints\")\r\n    if not isinstance(target, int) or not isinstance(completed, int) or not isinstance(checkpoints, list):\r\n        raise RuntimeError(\"BATCH_MANIFEST_SCHEMA_INVALID\")\r\n    if target != len(selection_ids) or completed < 0 or completed > target:\r\n        raise RuntimeError(\"BATCH_SELECTION_MANIFEST_COUNT_MISMATCH\")\r\n    observed: list[str] = []\r\n    d050_paths: list[Path] = []\r\n    for index, checkpoint in enumerate(checkpoints, start=1):\r\n        if not isinstance(checkpoint, dict) or checkpoint.get(\"id\") != f\"checkpoint_{index:02d}\":\r\n            raise RuntimeError(\"CHECKPOINT_SEQUENCE_INVALID\")\r\n        directory = batch_dir / checkpoint[\"id\"]\r\n        observed.extend(_checkpoint_ids(checkpoint, directory))\r\n        _, evidence_path, _, _ = resolve_checkpoint_seal_artifacts(batch_dir, checkpoint)\r\n        artifacts = _load_json(evidence_path, \"CHECKPOINT_EVIDENCE_INVALID\").get(\"d050_evidence_artifacts\", [])\r\n        if not isinstance(artifacts, list) or not all(isinstance(item, str) for item in artifacts):\r\n            raise RuntimeError(f\"CHECKPOINT_D050_EVIDENCE_INVALID:{checkpoint['id']}\")\r\n        d050_paths.extend(Path(item) for item in artifacts)\r\n    if observed != selection_ids[:completed] or len(observed) != completed:\r\n        raise RuntimeError(\"SEALED_CHECKPOINT_SELECTION_PREFIX_MISMATCH\")\r\n    if manifest.get(\"checkpoint_count\") != len(checkpoints):\r\n        raise RuntimeError(\"BATCH_MANIFEST_CHECKPOINT_COUNT_MISMATCH\")\r\n    expected_next = None if completed == target else f\"checkpoint_{len(checkpoints) + 1:02d}\"\r\n    if manifest.get(\"next_checkpoint\") != expected_next:\r\n        raise RuntimeError(\"BATCH_MANIFEST_NEXT_CHECKPOINT_MISMATCH\")\r\n    return d050_paths",
+            "normalized_snippet_sha256": "21d178193709525be594ef3f040da8e8864dd78b1fa64125a06decda4b4d843e",
+            "file_sha256": "45d35e13ba616dc78651178d167077c1d5b0cea7faf0f2b15ebf68111e04d27e"
+          },
+          {
+            "evidence_id": "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "python_definition",
+            "path": "scripts/production/rebuild_production_campaign_state.py",
+            "symbol": "scripts.production.rebuild_production_campaign_state.derive_campaign_state",
+            "structural_anchor": "python:definition:function:scripts.production.rebuild_production_campaign_state.derive_campaign_state/lexical:1-of-1",
+            "syntax_position": "scripts.production.rebuild_production_campaign_state/function:derive_campaign_state/lexical:1-of-1",
+            "current_location": {
+              "line_start": 226,
+              "line_end": 286,
+              "column_start": 0,
+              "column_end": 5
+            },
+            "snippet": "def derive_campaign_state(run: Path, source: Path, *, baseline_test_count: int = 119) -> dict[str, Any]:\r\n    source_sha = fingerprint(source).sha256\r\n    progress_path, progress = _latest_progress(run, source_sha)\r\n    completed_label = progress.get(\"latest_completed_batch\")\r\n    match = re.fullmatch(r\"FULL_BOOK_BATCH_(\\d{3})\", completed_label) if isinstance(completed_label, str) else None\r\n    if not match:\r\n        raise RuntimeError(\"AUTHORITATIVE_PROGRESS_LATEST_BATCH_INVALID\")\r\n    latest_completed_batch = int(match.group(1))\r\n    terminal_boundary = False\r\n    canonical_closed = False\r\n    try:\r\n        batch_number, batch_dir, manifest_path, manifest = _open_batch(run, latest_completed_batch)\r\n    except RuntimeError as error:\r\n        # Zero OPEN_PROGRESS batches is normal only for a fully sealed next\r\n        # batch awaiting release-boundary work.  Any other open-batch error\r\n        # remains fail-closed.\r\n        if str(error) != \"ACTIVE_BATCH_COUNT_INVALID:0\":\r\n            raise\r\n        terminal = _terminal_complete_batch(run, latest_completed_batch)\r\n        if terminal is None:\r\n            closed = _canonical_closed_batch(run, latest_completed_batch, progress)\r\n            if closed is None:\r\n                raise\r\n            batch_number, batch_dir, manifest_path, manifest = closed\r\n            canonical_closed = True\r\n        else:\r\n            batch_number, batch_dir, manifest_path, manifest = terminal\r\n            terminal_boundary = True\r\n    selection_path, selection = _selection_for(run, batch_number)\r\n    ids = selection[\"selected_logical_work_order_ids\"]\r\n    d050_paths = _validate_manifest(batch_dir, manifest, ids)\r\n    completed = manifest[\"completed_count\"]\r\n    recovery = progress.get(\"recovery_queue\", [])\r\n    if not isinstance(recovery, list):\r\n        raise RuntimeError(\"PROGRESS_RECOVERY_QUEUE_INVALID\")\r\n    if canonical_closed:\r\n        status, stop_reason = \"BATCH_CANONICALLY_CLOSED\", \"HARDENING_CERTIFICATION_REQUIRED\"\r\n    elif terminal_boundary:\r\n        status, stop_reason = \"BATCH_BOUNDARY_READY\", \"LATEST_BATCH_COMPLETE\"\r\n    elif progress.get(\"unresolved_deterministic_fail\", 0):\r\n        status, stop_reason = \"SYSTEMIC_BLOCKER\", \"UNRESOLVED_DETERMINISTIC_FAILURE\"\r\n    elif progress.get(\"human_required\", 0):\r\n        status, stop_reason = \"HUMAN_REQUIRED\", \"PROGRESS_HUMAN_REQUIRED\"\r\n    elif progress.get(\"status\") != \"FULL_BOOK_PRODUCTION_IN_PROGRESS\":\r\n        status, stop_reason = \"SYSTEMIC_BLOCKER\", \"PROGRESS_STATUS_NOT_CONTINUABLE\"\r\n    else:\r\n        status, stop_reason = \"CONTINUE\", None\r\n    return {\r\n        \"schema_version\": 1, \"artifact_type\": \"PRODUCTION_CAMPAIGN_STATE\", \"derived_from_immutable_artifacts\": True,\r\n        \"source_sha256\": source_sha,\r\n        \"latest_authoritative_progress\": {\"path\": str(progress_path), \"sha256\": _sha(progress_path)},\r\n        \"active_batch\": f\"FULL_BOOK_BATCH_{batch_number:03d}\",\r\n        \"active_manifest\": {\"path\": str(manifest_path), \"sha256\": _sha(manifest_path)},\r\n        \"active_selection\": {\"path\": str(selection_path), \"sha256\": _sha(selection_path)},\r\n        \"target_count\": manifest[\"target_count\"], \"completed_count\": completed,\r\n        \"completed_checkpoints\": [item[\"id\"] for item in manifest[\"checkpoints\"]],\r\n        \"next_checkpoint\": manifest[\"next_checkpoint\"],\r\n        \"next_logical_work_order_id\": None if completed == len(ids) else ids[completed],\r\n        \"recovery_queue\": recovery, \"latest_d050_registries\": _existing_paths(d050_paths, run, batch_number),\r\n        \"baseline_test_count\": baseline_test_count, \"campaign_status\": status, \"stop_reason\": stop_reason,\r\n    }",
+            "normalized_snippet_sha256": "002b555ce7b79b53f44dc46bccd17901687a981b391d8f4a370197b1ec5978de",
+            "file_sha256": "45d35e13ba616dc78651178d167077c1d5b0cea7faf0f2b15ebf68111e04d27e"
+          },
+          {
+            "evidence_id": "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "powershell_function_entry",
+            "path": "scripts/production/production_campaign_supervisor.ps1",
+            "symbol": "Refresh-State",
+            "structural_anchor": "powershell:function:Refresh-State",
+            "syntax_position": "supervisor/function:Refresh-State",
+            "current_location": {
+              "line_start": 465,
+              "line_end": 490
+            },
+            "snippet": "function Refresh-State {\r\n    # $LASTEXITCODE can retain BatchReady's nonzero result when this rebuild\r\n    # emits no output.  Use the rebuild process's own exit code and streams.\r\n    $process = [System.Diagnostics.Process]::new()\r\n    $process.StartInfo.FileName = $python\r\n    $process.StartInfo.Arguments = ('\"{0}\" --run \"{1}\" --source \"{2}\"' -f $stateScript, $run, $source)\r\n    $process.StartInfo.UseShellExecute = $false\r\n    $process.StartInfo.RedirectStandardOutput = $true\r\n    $process.StartInfo.RedirectStandardError = $true\r\n    $process.StartInfo.CreateNoWindow = $true\r\n    try {\r\n        if (-not $process.Start()) { throw 'CAMPAIGN_STATE_REBUILD_PROCESS_START_FAILED' }\r\n        $stdout = $process.StandardOutput.ReadToEnd()\r\n        $stderr = $process.StandardError.ReadToEnd()\r\n        $process.WaitForExit()\r\n        $validationExit = $process.ExitCode\r\n    } finally {\r\n        $process.Dispose()\r\n    }\r\n    if ($validationExit -ne 0) {\r\n        # A failed derived projection is not evidence that immutable artifacts\r\n        # are corrupt; preserve the exact child diagnostics for classification.\r\n        throw \"CAMPAIGN_STATE_VALIDATION_FAILED:exit=$validationExit stdout=[$stdout] stderr=[$stderr]\"\r\n    }\r\n    return Get-Content -LiteralPath (Join-Path $run \"production_campaign_state.json\") -Raw -Encoding utf8 | ConvertFrom-Json\r\n}",
+            "normalized_snippet_sha256": "ca0702796afbe8b5f393d44f121faf13b4c1364cfbc94834c09ec47b0527e0a3",
+            "file_sha256": "63c6c8556f684d2b12d695869be456ac0d9614d7c778a998d1731df54811ed47"
+          },
+          {
+            "evidence_id": "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "powershell_function_entry",
+            "path": "scripts/production/production_campaign_supervisor.ps1",
+            "symbol": "Invoke-AuthoritativeHandoffDecision",
+            "structural_anchor": "powershell:function:Invoke-AuthoritativeHandoffDecision",
+            "syntax_position": "supervisor/function:Invoke-AuthoritativeHandoffDecision",
+            "current_location": {
+              "line_start": 418,
+              "line_end": 424
+            },
+            "snippet": "function Invoke-AuthoritativeHandoffDecision([string]$WorkerId, $Handoff, $After, $Facts) {\r\n    $started = Get-Date\r\n    $decision = Invoke-HandoffDecisionAdapter $WorkerId $Handoff $After $Facts\r\n    $script:handoffDecisionCount++\r\n    $script:handoffDecisionTotalMilliseconds += ((Get-Date) - $started).TotalMilliseconds\r\n    return $decision\r\n}",
+            "normalized_snippet_sha256": "96d121b99c221c578f43c089127fb6105c986e60661bf3476165d3f822a58940",
+            "file_sha256": "63c6c8556f684d2b12d695869be456ac0d9614d7c778a998d1731df54811ed47"
+          },
+          {
+            "evidence_id": "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692",
+            "source_role": "automatic_source_fact",
+            "evidence_kind": "powershell_function_entry",
+            "path": "scripts/production/production_campaign_supervisor.ps1",
+            "symbol": "Get-AutoRecoveryPolicy",
+            "structural_anchor": "powershell:function:Get-AutoRecoveryPolicy",
+            "syntax_position": "supervisor/function:Get-AutoRecoveryPolicy",
+            "current_location": {
+              "line_start": 975,
+              "line_end": 987
+            },
+            "snippet": "function Get-AutoRecoveryPolicy($Handoff, $State) {\r\n    $evidence = Get-ValidatedRecoveryPolicyEvidence $Handoff $State\r\n    if ($evidence.canonical_qa_failure) {\r\n        $canonical = $evidence.canonical_qa_failure\r\n        Write-Log \"QA_FAILURE_CANONICALIZED stage=$($canonical.stage) qa_codes=$(@($canonical.qa_codes) -join ',') failing_count=$($canonical.failure_count) density=$($canonical.density) valid=$($canonical.valid)\"\r\n    }\r\n    Write-Log \"TRIAGE_EVIDENCE family_candidate=$($evidence.failure_family_candidate) qa_codes=$(@($evidence.qa_codes) -join ',') failing_count=$($evidence.failure_count) raw_sha_valid=$($evidence.raw_sha_valid) source_sha_valid=$($evidence.source_sha_valid)\"\r\n    $registry = Invoke-RecoveryPolicyRegistry $evidence\r\n    Write-Log \"REGISTRY_POLICY_DECISION family=$($registry.Family) policy=$($registry.Policy) eligible=$($registry.Allowed) latency_ms=$($registry.LatencyMs)\"\r\n    $qaTriage = if (@($evidence.qa_codes).Count -gt 0) { $evidence.repair_contract } else { $null }\r\n    $registry | Add-Member -NotePropertyName Triage -NotePropertyValue $qaTriage -Force\r\n    return $registry\r\n}",
+            "normalized_snippet_sha256": "8f7a470af265b5bcae63b6c59d123192f03d96cfe1ca6610092800e63169fb6f",
+            "file_sha256": "63c6c8556f684d2b12d695869be456ac0d9614d7c778a998d1731df54811ed47"
+          }
+        ],
+        "dependency_evidence": [],
+        "inputs": {
+          "definition_sha256": "f5b5112cfc40c4d0d922c605a7e40ef17e7eeb6f4424c5f4993c1c112921cde4",
+          "candidate_fact_sha256": "b6205a1787e17eaac4b022c74facd3d175607daeb1e1a4d3ea2e5e273bb243c4",
+          "claims_sha256": "26d6ae6cc313546139ad5a594c6fd62f02a23e1eea9a4213af389b53afeb4a3b",
+          "candidate_evidence_sha256": "ad8d63d6e40097b8cadbcd317da20ccec5ee7e36343cb15c2314fa0ac17ae147",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "packet_sha256": "9907c613eca2efd466f1ab8da073abcd69cebd7a21544bd35a6511bced76d4be"
+      },
+      "analysis": {
+        "topic": "中断后从封存记录判断恢复位置",
+        "display_name": "状态与控制决策",
+        "source_check": "_selection_for 选用数字版本最高的对账清单，_checkpoint_ids 核对封存与最终 QA，_validate_manifest 拒绝错序，derive_campaign_state 分别派生下一单位置和状态。",
+        "assessment": "某次运行通过前置校验、解除阻断或成功继续。",
+        "concerns": [],
+        "risk": "把静态校验结果扩大为运行成功或证据范围之外的架构保证。",
+        "suggestion": "DEFERRED",
+        "suggestion_reason": "先完成独立试读，再由 Owner 对核心文字和限定范围作决定。"
+      }
+    }
+  },
+  "batch_sha256": "88d285ac171a215096610cfb467f00100190228cd6674d2c52c4efb7bc0eb873"
+}

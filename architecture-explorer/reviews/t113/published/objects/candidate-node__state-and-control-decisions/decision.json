@@ -1,0 +1,132 @@
+{
+  "batch_publication_sha256": "17acdf58a91072310b3192d3e82230a8c7ccc06463bd09c2c081cd051e22ec90",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "state-and-control-decisions"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "状态与控制决策"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "状态重建核对活动批次的有效冻结清单及封存序列，再派生下一单位置和继续条件。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "重建状态时，_selection_for 读取活动批次的冻结清单，存在对账修订时按版本号选择最新修订。_checkpoint_ids 解析封存工件，核对原始响应哈希、最终 QA 通过／失败数和清单计数。_validate_manifest 按清单中的检查点顺序汇总工单，要求序列与冻结清单的等长前缀完全相同，否则拒绝重建。derive_campaign_state 在校验通过后，以完成数为下标取得下一张工单，全完成时返回空值。函数分别生成恢复位置和 campaign_status。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "先找到这批当前有效的工单清单。若清单曾因对账而修订，以有效修订为准。",
+          "先核实已封存的记录和最终质量检查结果，再比对完成记录中的工单及排列顺序。"
+        ],
+        "examples": [
+          "原定 A、B、C，封存记录是 A、B，材料核验通过。下一张是 C。",
+          "原定 A、B、C，封存记录却是 B、A。虽然同样是两张，顺序从第一张就对不上，程序拒绝重建。",
+          "A、B、C 全部按顺序完成并通过核验，这一批就没有下一张。"
+        ],
+        "rule": "程序按这批工单事先固定的顺序，逐张核对已经封存的完成记录。只有记录从第一张开始完全对得上，且还有剩余，程序才能给出下一张。",
+        "title": "中断后，怎么知道下一张工单？",
+        "unknowns": "算出下一张只确定了到哪里接手。能否继续还要看是否有必须人工处理或其他阻断。要确认某次运行实际有没有继续，要看该次的状态和运行记录。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+          "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+          "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+          "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+          "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+          "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+          "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692"
+        ],
+        "note": "内部职责和源码归属尚未完整核验，当前仅作为导航候选。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b357173663cd2d1a1c65a61f5e3d6a21b0824f4accf3d0f86856c5a6f6c8584f",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:1858836ae2d86887370ca2276d0a360f2bfddad06cd7faf2f1036ec585d3a836",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:f7d457f95620dae438d0442772057f01c474bd2b043eed0fdf82f702008b0617",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:a0591d41b501f6c09df798d41204d56ccab85302ed50008bd9c89c9c6e65b584",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:6972e39e21b49c4853e9763f549b5fb5fdf039cc0a15f3184ed74f0d613b0b7d",
+          "role": "powershell_function_entry"
+        },
+        {
+          "evidence_id": "evidence:sha256:3289d8975d805468296e9a2bc30e1e1e276899ad97b3c17323ed6b55c9c210ff",
+          "role": "powershell_function_entry"
+        },
+        {
+          "evidence_id": "evidence:sha256:d2b5c8a38a7c98c892a06003fee65d5be4ecb926e9b00d9b2acfe9feee7a5692",
+          "role": "powershell_function_entry"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "某次运行通过前置校验、解除阻断或成功继续。"
+        ],
+        "zero_dependency_reason": "主张由此节点直接绑定的候选静态 Evidence 支持，无需借用既有 Worker 启动关系的批准。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7363830116",
+  "inputs": {
+    "candidate_evidence_sha256": "ad8d63d6e40097b8cadbcd317da20ccec5ee7e36343cb15c2314fa0ac17ae147",
+    "candidate_fact_sha256": "b6205a1787e17eaac4b022c74facd3d175607daeb1e1a4d3ea2e5e273bb243c4",
+    "claims_sha256": "26d6ae6cc313546139ad5a594c6fd62f02a23e1eea9a4213af389b53afeb4a3b",
+    "definition_sha256": "f5b5112cfc40c4d0d922c605a7e40ef17e7eeb6f4424c5f4993c1c112921cde4",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "state-and-control-decisions"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "9f029d918e462222ac6e2ee95fe616b31eaf5f0b",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "e79be9ce860524b2296352d7570239428b949f27dbfa6777d82328f2d04d374b"
+}

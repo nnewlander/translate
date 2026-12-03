@@ -1,0 +1,31 @@
+{
+  "schema": "architecture-explorer.batch-anchor-confirmation.v1",
+  "candidate_sha256": "e3c9b3800346581f4edb2cad8d116cb9361458607c53c1510996066ffa509823",
+  "batch_sha256": "88d285ac171a215096610cfb467f00100190228cd6674d2c52c4efb7bc0eb873",
+  "first_confirmation_sha256": "ddb8062a2bc189e9e3e98a2ff8cd747eb6e5cd4268f18e1f0384e24984c30d6f",
+  "receipts_sha256": "864a830fe0cdb91b2f84b78fa7cff5440f1e30705a8caefa0457a39cd61881a2",
+  "object_keys": [
+    "candidate-node::sealed-checkpoint-manifest-projection",
+    "candidate-node::state-and-control-decisions"
+  ],
+  "anchors": {
+    "candidate-node::sealed-checkpoint-manifest-projection": {
+      "issue_id": 6739996983,
+      "issue_number": 113,
+      "comment_id": 7363827150,
+      "comment_created_at": "2026-12-03T00:59:40Z",
+      "comment_updated_at": "2026-12-03T00:59:46Z",
+      "source_receipt_sha256": "9897dcfeef58568c060d23d8392bfe57964d72e437aa45f0e0b806cd946195ee"
+    },
+    "candidate-node::state-and-control-decisions": {
+      "issue_id": 6739996983,
+      "issue_number": 113,
+      "comment_id": 7363830116,
+      "comment_created_at": "2026-12-03T00:59:50Z",
+      "comment_updated_at": "2026-12-03T00:59:55Z",
+      "source_receipt_sha256": "e79be9ce860524b2296352d7570239428b949f27dbfa6777d82328f2d04d374b"
+    }
+  },
+  "checklist_sha256": "07bf1a2950310faa0a19150c505add2c9290c851b9b708f31063890cd0b5f922",
+  "second_confirmation_sha256": "502666b5aa10054130e00ff3cd109c2ea999e591f093e77826c526ca77e59600"
+}
