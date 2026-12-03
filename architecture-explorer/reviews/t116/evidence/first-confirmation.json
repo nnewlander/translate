@@ -1,0 +1,106 @@
+{
+  "schema": "architecture-explorer.batch-first-confirmation.v1",
+  "batch_sha256": "7731fb538b043e09a002cd11e01780278cef2755845fb91d551d9b341c4f0b3b",
+  "checklist_sha256": "9a79dd227a10be40d7bb1254f3a666e5b956e6655606e000e1eab6e4677b93f8",
+  "final_decision_list_sha256": "2498c6c6dd48f55cf52a8395ff077dd2ef8ed795acb811aeca7b387c9318f074",
+  "decisions": {
+    "candidate-node::quality-human-required-triage": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可质量分诊与人工裁决的条件。"
+    },
+    "candidate-node::quality-review-context-gaps": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可审核材料缺口的检查规则。"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可 QA 摘要交接及快速通过时跳过审核的条件。"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可复处理终态与审核材料交给分诊的真实交接。"
+    },
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可核对审核材料属于分诊的内部职责。"
+    }
+  },
+  "bindings": {
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+      },
+      "packet_sha256": "f16e95bbbd42c97cb115406145b35ceaaf2b7d45d98b04bd0e18c09367c94b6a",
+      "claims_sha256": "0ab3204a977e6fd7cae069d2040eec23e24a2cd1702588b4a73eacf5f8251c33",
+      "candidate_evidence_sha256": "2a1bf03da04e667e493fd2ef298aded3610007fa311fdb4ada8cb7c7efb1e254",
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "46dae95721eea1c539947ba7f9229af19d96690802df8f056f5af662bd90cc80"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+      },
+      "packet_sha256": "276be49b18949ca66da4d5a7cb52d8dbf7d2822355d7701833b955a6ee44ae34",
+      "claims_sha256": "2f5f8e3effda0cbd0fbb64f0045d642d4d8a4f72591c96ba2e423137df7204c8",
+      "candidate_evidence_sha256": "9ccff79690217e1cd8f22203da73d2683168349f8c95411b05edd35a86cbc46c",
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "d3df1ef2047adb3a4243dbebb2901c4dbd69ba6e904479c842d1b30e803b1719"
+    },
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps": {
+      "object_key": {
+        "kind": "candidate-decomposition",
+        "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+      },
+      "packet_sha256": "6f072f7c1aa51b2af82ed37defa73ea9f47fe305a03da208ab19e26eb4e12f31",
+      "claims_sha256": "b1d30d6e52ea9c2995842cb859e4dd0b0a9e17ed37bfc78a9422b731f0201970",
+      "candidate_evidence_sha256": "a7e0253c5a1f5b350668bf3a184ea55461665fef9dea3fbe797cf7322ecf0843",
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "4b2b1e3dcbd0fbd41ae982b6847aa22e82e49e307fc1ad6c7a2ad3f3e620afbf"
+    },
+    "candidate-node::quality-human-required-triage": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "quality-human-required-triage"
+      },
+      "packet_sha256": "f0b9b79929e30b7372aa7c4b7397e252f006d8cc279b7ba7f4cb3b6864b014f6",
+      "claims_sha256": "5659c5e582fc9a5aae63a4f92531b6068fbdc938fb3de327008ae3ce0665e714",
+      "candidate_evidence_sha256": "66efe693b95c77d2752e59111a91b3cac8d428869bd041b24712af9a6ae367a9",
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "d5ca6c9c53ee8efd3480e514c0144d25dda31f627442e2b640a8eded20d7881f"
+    },
+    "candidate-node::quality-review-context-gaps": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "quality-review-context-gaps"
+      },
+      "packet_sha256": "88be5ee9eec59bbd02e5a08fad19358afa1b7515efd4eb42525fce25312af3a8",
+      "claims_sha256": "acbf2863532ef73d09c2a1612ec8274ea3856ed891cd37976f2f45e0a4327d33",
+      "candidate_evidence_sha256": "ebcb7ef63e108ae1b4dc795eda41a9d409b2e5460f17e5d8551b5c1aab16955f",
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "f64931107450eb3fcc8b19a2b1b0492180804609a25cf3cec2f43d3c7471b18a"
+    }
+  },
+  "confirmation_sha256": "f9feb8be04f39314a52232ec7578a21cc741ed187c4f5e9883103ae0c74717f1"
+}

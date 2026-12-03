@@ -1,0 +1,125 @@
+{
+  "schema": "architecture-explorer.batch-first-confirmation.v1",
+  "batch_sha256": "7deefd61c340189c4855e70fc8539eb835cef3eab0824c3b9d539a3da96cad11",
+  "checklist_sha256": "08822353e60706384cb4639b9dd13530563592610e32c946fbd3914aeb9a4886",
+  "final_decision_list_sha256": "fe0efc45fa38dd64f04d8aab07d4fa20c73654f4d24f13d0ebe883000b8b533b",
+  "decisions": {
+    "candidate-node::batch-canonical-close-records": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可批次收口与实际完成记录的判断规则。"
+    },
+    "candidate-node::batch-release-debt-reconciliation": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可语义债务核对与终结门禁条件。"
+    },
+    "candidate-node::checkpoint-final-qa-evidence": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可最终 QA、发布资格及实际发布之间的区别。"
+    },
+    "candidate-node::release-membership-evidence-rules": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可发布成员准入及后补证据规则。"
+    },
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可终结门禁交给批次收口的关系。"
+    },
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可发布集合供批次收口核对的关系。"
+    }
+  },
+  "bindings": {
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records"
+      },
+      "packet_sha256": "7c694ba50a8835c15f658b76c639167b9d5c70deb6be4b51e8ac5c012d630158",
+      "claims_sha256": "0dd88be72bf6654c451bfcf5998580974d282f03cb1012e3701c51e71c8e0d34",
+      "candidate_evidence_sha256": "ddedb2256eef22eba5174cdf2bc3a6af3b008efa1ee0d3e3bc65f71fa3dd4797",
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "35fc2f6a88c3d3d42978665adf660cbed8d3357e1b9aa4911c7ad46535cee5fe"
+    },
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+      },
+      "packet_sha256": "46f1869185552bf5188cb3b36255377c7d8c4566c944f03ce1b0dbc25502d8a8",
+      "claims_sha256": "5321c13f9f660ab143c6f8752072865defe37e6e8bc9146eb2f099064b5a43bb",
+      "candidate_evidence_sha256": "a32650b14c4b7b65782b7a0efaf607243eb64980750861a8869afaabc7fecdbe",
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "129c308863c9cf311dfdd50226cb2080cc7d97530d8a3579cce0b7805693ffb1"
+    },
+    "candidate-node::batch-canonical-close-records": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "batch-canonical-close-records"
+      },
+      "packet_sha256": "1a33185e3ce55ed471398846258fb7ffe3f57b1cc6b4db731ae32e1f1c4203b8",
+      "claims_sha256": "6d263d5113d89b4826874d25b46d9d925348497d56976accf81ddd53e14e78da",
+      "candidate_evidence_sha256": "19224105f84324d3932d5919675a6439ed078812eae44686edfee31b57fb81e3",
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "2407ea7b5eee0d3d531647bbb3afe1fe4cbdbe24e8b97c369a834616e0c29511"
+    },
+    "candidate-node::batch-release-debt-reconciliation": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "batch-release-debt-reconciliation"
+      },
+      "packet_sha256": "fa2eb7d18f4d8c94fb28c57c1d273073b1d85765fe1890fd966818c8cd9fb27e",
+      "claims_sha256": "1002dd1a6c7407d1fe23b8fc0605b31d24f9e2a1bd2ae993a921f71d3b050089",
+      "candidate_evidence_sha256": "e62fca5348e7acfd3b40b0233245c9f9010acd0467c9f7f0bfb0e1ec5ab02110",
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "9eb6bc7be3537d58eac7b82299a056a3e6a84976b628f600ab66043906e5e98f"
+    },
+    "candidate-node::checkpoint-final-qa-evidence": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "checkpoint-final-qa-evidence"
+      },
+      "packet_sha256": "14a0939999f9e6cc681bd9fbb4a89566f07f625f9e32c5f44edded1a592a2962",
+      "claims_sha256": "3daedba35b687a088f06a3a1b934036d9bbb4fe990b45f0acb8a70706c3fe792",
+      "candidate_evidence_sha256": "82d70a8750403821e1234a77a90bed7d1208db413c07a99bb029eb1aeb6941a3",
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "a5904f32af19f480ab0af5357b372591e3e871e34ed2f9d0d7ac407a90cc1384"
+    },
+    "candidate-node::release-membership-evidence-rules": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "release-membership-evidence-rules"
+      },
+      "packet_sha256": "54aac939d0bc65be86206b608898fd20c9fd7447d3f22f37c5fc258cac4a026f",
+      "claims_sha256": "a77805fad9436bb8cc15caf35558ab671a0e6e879861bf54953ef429662b4525",
+      "candidate_evidence_sha256": "0c866c9560d85714be4c41a1ae8480208eec26f89cae28242a4bdcda788ec4e6",
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "494108536a09657dab85d88a3bcc4936952de8d8efcd4910802136c8699a6a27"
+    }
+  },
+  "confirmation_sha256": "84a7a70d0848efb419e98d08421d734c4ae32a91a5f2f6f7978022c8bde1fb8a"
+}

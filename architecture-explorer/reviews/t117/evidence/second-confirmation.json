@@ -1,0 +1,67 @@
+{
+  "schema": "architecture-explorer.batch-anchor-confirmation.v1",
+  "candidate_sha256": "ab52b62b6f1f07af4600155e3babd3f41ac4028289973b120ab4ac6394fb4290",
+  "batch_sha256": "7deefd61c340189c4855e70fc8539eb835cef3eab0824c3b9d539a3da96cad11",
+  "first_confirmation_sha256": "84a7a70d0848efb419e98d08421d734c4ae32a91a5f2f6f7978022c8bde1fb8a",
+  "receipts_sha256": "404f8a1fbe3b1e7aca50e2f3c7177f5c696f1eafcc61702182ce6d33a951fb9a",
+  "object_keys": [
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records",
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records",
+    "candidate-node::batch-canonical-close-records",
+    "candidate-node::batch-release-debt-reconciliation",
+    "candidate-node::checkpoint-final-qa-evidence",
+    "candidate-node::release-membership-evidence-rules"
+  ],
+  "anchors": {
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records": {
+      "issue_id": 6740008560,
+      "issue_number": 117,
+      "comment_id": 7374633375,
+      "comment_created_at": "2026-12-03T10:01:55Z",
+      "comment_updated_at": "2026-12-03T10:02:03Z",
+      "source_receipt_sha256": "3f9236d8263ab4f23614f87f480b69178f340a5df68453f66173d90d7bc59bd8"
+    },
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records": {
+      "issue_id": 6740008560,
+      "issue_number": 117,
+      "comment_id": 7374640036,
+      "comment_created_at": "2026-12-03T10:02:12Z",
+      "comment_updated_at": "2026-12-03T10:02:20Z",
+      "source_receipt_sha256": "17375dac99e6ff1d7d22351e1ee3221295621e25a6f0e48c8d0329ae657d7031"
+    },
+    "candidate-node::batch-canonical-close-records": {
+      "issue_id": 6740008560,
+      "issue_number": 117,
+      "comment_id": 7374646885,
+      "comment_created_at": "2026-12-03T10:02:29Z",
+      "comment_updated_at": "2026-12-03T10:02:36Z",
+      "source_receipt_sha256": "f2038fe853690c658de106a0ac4b8d3b7dedcdd2411d63d9a562d9aa95af8882"
+    },
+    "candidate-node::batch-release-debt-reconciliation": {
+      "issue_id": 6740008560,
+      "issue_number": 117,
+      "comment_id": 7374652287,
+      "comment_created_at": "2026-12-03T10:02:42Z",
+      "comment_updated_at": "2026-12-03T10:02:51Z",
+      "source_receipt_sha256": "f2fce69c5bf2537a27c9e882431f310c1a832b9416abd7bfe944af1b2ee9c244"
+    },
+    "candidate-node::checkpoint-final-qa-evidence": {
+      "issue_id": 6740008560,
+      "issue_number": 117,
+      "comment_id": 7374660127,
+      "comment_created_at": "2026-12-03T10:03:02Z",
+      "comment_updated_at": "2026-12-03T10:03:11Z",
+      "source_receipt_sha256": "7a095dbf567dbd2b029cfe7029602f77801a43a6852ff9120590e3e7819ce98a"
+    },
+    "candidate-node::release-membership-evidence-rules": {
+      "issue_id": 6740008560,
+      "issue_number": 117,
+      "comment_id": 7374667331,
+      "comment_created_at": "2026-12-03T10:03:20Z",
+      "comment_updated_at": "2026-12-03T10:03:28Z",
+      "source_receipt_sha256": "d4b24ac5d06b3dce748683f9c5fe77acad8a3d7867f6fe20d300490e6860d926"
+    }
+  },
+  "checklist_sha256": "e8d1a27c00feb3dd18e67467d89bb23fbe6ecf6e02d59ac91f5c4c78f60463d4",
+  "second_confirmation_sha256": "4407327702235e954f14cfde1dab979349cb9968a1513a230c2f5598b2fa2ea3"
+}

@@ -1,0 +1,670 @@
+{
+  "schema": "architecture-explorer.batch-anchor-confirmation-candidate.v1",
+  "status": "READY",
+  "publication_sha256": "78e7dc444402e101752eec82d16c1d810a8796e3d4a94b5fd1db8c7744191621",
+  "receipts_sha256": "a4cb11b9eac4556c101115821363747894fe1b8cc6573784dcae60fb8cc26efa",
+  "batch_sha256": "7731fb538b043e09a002cd11e01780278cef2755845fb91d551d9b341c4f0b3b",
+  "first_confirmation_sha256": "f9feb8be04f39314a52232ec7578a21cc741ed187c4f5e9883103ae0c74717f1",
+  "object_keys": [
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary",
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage",
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps",
+    "candidate-node::quality-human-required-triage",
+    "candidate-node::quality-review-context-gaps"
+  ],
+  "entries": {
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary": {
+      "decision": {
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可 QA 摘要交接及快速通过时跳过审核的条件。",
+        "packet_sha256": "f16e95bbbd42c97cb115406145b35ceaaf2b7d45d98b04bd0e18c09367c94b6a",
+        "reviewed_source_snapshot": {
+          "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "ea9a66b3472fdc50dbbeac269250ff9ec3873a83b7983de30abcd33f982acea0",
+          "candidate_fact_sha256": "d40d31f3f18735c62088cf09649e33402e1a81810d58555b5dd347a3778bafa6",
+          "endpoint_bindings_sha256": "dd537cee180baaf1b9e4fea58a06edd6e169f9df727c6439d208717242972d08",
+          "claims_sha256": "0ab3204a977e6fd7cae069d2040eec23e24a2cd1702588b4a73eacf5f8251c33",
+          "candidate_evidence_sha256": "2a1bf03da04e667e493fd2ef298aded3610007fa311fdb4ada8cb7c7efb1e254"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "quality-qa-record",
+                "responsibility": "生产 harness_qa_record 从响应段构造带标签的候选，调用 FormatAnchorQA，并输出 unit_uid、display_id、passed 与 diagnostics。qa_codes 从诊断提取代码。"
+              },
+              "target": {
+                "node_id": "semantic-review-contract-boundary",
+                "responsibility": "候选职责：根据本地调度理由把任务绑定的候选结果送入审核合同边界，并验证审核返回类型、请求绑定和审核结果合同；具体 reviewer receiver dispatch 仍未知，静态事实不证明运行可达。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "collaboration",
+              "direction": {
+                "source_node_id": "quality-qa-record",
+                "target_node_id": "semantic-review-contract-boundary"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "提供 QA 摘要",
+              "professional_description": "process_unit 到达语义审核调用时传入确定性 QA 摘要。审核由 reviewer 合同处理。满足 DIRECT_CORE_PASS 的 v2 快速路径可以跳过此次审核调用。",
+              "plain_explanation": "语义审核可参考检查单来判断译文含义。检查单记录固定规则的结果。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:1330bb40914dc1def7813d5192e5543a35f76d203a505ea8193c09b403976925",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:21bdd7d118512a9003b58a70c49bed4c10f42a27df0ef5a88614b4f5e363b8e5",
+                "role": "python_call"
+              },
+              {
+                "evidence_id": "evidence:sha256:fb6927f10564c9c02c296502861b6e10148849dc6470f19a3653a05a4a7b6dfd",
+                "role": "python_call"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。",
+              "retained_unknowns": [
+                "具体运行的 reviewer 接单者、实际调用及后续分诊情况。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "display_name": "提供 QA 摘要",
+      "publication_key": "d0fbcac29ab571e17649423139ddf82a54cbc7e9c7350a7055d44d01608bf7d5",
+      "decision_sha256": "04c3489767b4e52460443aa01c5fec3283936cc4c7a95003300b0514b995c808",
+      "packet_sha256": "f16e95bbbd42c97cb115406145b35ceaaf2b7d45d98b04bd0e18c09367c94b6a",
+      "comment_body_sha256": "2a5eb0a3269ae01f0c2ac427104684c2710116389798a4d04e33985fc7c4432d",
+      "source_receipt_sha256": "d729992b07328bf407f45828cf84d5e6582188290ddd9147c262c8a7cebf7999",
+      "comment": {
+        "decision_id": "github-comment:7374594996",
+        "id": 7374594996,
+        "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7374594996",
+        "created_at": "2026-12-03T10:00:21Z",
+        "updated_at": "2026-12-03T10:00:29Z",
+        "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374594996\nResult: APPROVED\nObject-Key: candidate-collaboration + candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary\nClaims-SHA256: 0ab3204a977e6fd7cae069d2040eec23e24a2cd1702588b4a73eacf5f8251c33\nCandidate-Fact-SHA256: d40d31f3f18735c62088cf09649e33402e1a81810d58555b5dd347a3778bafa6\nReviewed-Revision: 1cce68ddbd9f75cd0344a6547ccf792e93bf9758\nPublication-Key: d0fbcac29ab571e17649423139ddf82a54cbc7e9c7350a7055d44d01608bf7d5",
+        "author_login": "nnewlander",
+        "author_association": "OWNER",
+        "permission": "admin",
+        "role_name": "admin"
+      },
+      "anchor": {
+        "issue_id": 6740006247,
+        "issue_number": 116,
+        "comment_id": 7374594996,
+        "comment_created_at": "2026-12-03T10:00:21Z",
+        "comment_updated_at": "2026-12-03T10:00:29Z",
+        "source_receipt_sha256": "d729992b07328bf407f45828cf84d5e6582188290ddd9147c262c8a7cebf7999"
+      },
+      "errors": []
+    },
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage": {
+      "decision": {
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可复处理终态与审核材料交给分诊的真实交接。",
+        "packet_sha256": "276be49b18949ca66da4d5a7cb52d8dbf7d2822355d7701833b955a6ee44ae34",
+        "reviewed_source_snapshot": {
+          "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "9555e1d1512686b4c5417af489432f901e86a32a9a5e06874234e086ab63c603",
+          "candidate_fact_sha256": "e234cc53b21ebc2b069426f2990e1158eba437aa359127cc86912009661fb543",
+          "endpoint_bindings_sha256": "12aa6bbd6271b92804c15da4241e85fe79095cc6717611ccd8f6f70b859e4a14",
+          "claims_sha256": "2f5f8e3effda0cbd0fbb64f0045d642d4d8a4f72591c96ba2e423137df7204c8",
+          "candidate_evidence_sha256": "9ccff79690217e1cd8f22203da73d2683168349f8c95411b05edd35a86cbc46c"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "quality-reprocessing-record",
+                "responsibility": "run_production_checkpoint 的既有 RAW 复处理分支（production_checkpoint.py 第 7441–7511 行）重建审核组、保存审核载荷、运行审核，再按单元首次保存 production_reprocess。_reprocess_binding_matches_current_group 校验可复用记录对应当前组及候选。分诊读取复处理后的语义终态。"
+              },
+              "target": {
+                "node_id": "quality-human-required-triage",
+                "responsibility": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "collaboration",
+              "direction": {
+                "source_node_id": "quality-reprocessing-record",
+                "target_node_id": "quality-human-required-triage"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "把复处理终态交给分诊",
+              "professional_description": "production_checkpoint.py 第 7489–7511 行从复处理结果取语义终态，与重建的上下文要求和持久化审核载荷一并交给 classify_human_required。该调用未传升级理由，且保留已有分诊记录。",
+              "plain_explanation": "复查结果和当时实际保存的材料一起用来判去向。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。",
+              "retained_unknowns": [
+                "某次复处理已运行、已通过或已满足人工入口。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "display_name": "把复处理终态交给分诊",
+      "publication_key": "df8698f2e7ca0106ae35229f0aedfd42a5943806e4b62344de976d7660b60a7b",
+      "decision_sha256": "c42f31aa625b38b17e05a172a69ac6be9601ad58f7a425d7af2cd410199455f8",
+      "packet_sha256": "276be49b18949ca66da4d5a7cb52d8dbf7d2822355d7701833b955a6ee44ae34",
+      "comment_body_sha256": "911716b0739cc12e8719fe56a351204d5b37b8c9ff946c793b023c9df2f736e1",
+      "source_receipt_sha256": "34b765fc597d8e051200f8be9c87e6fd4620ccc7a1f410b46c85755ff14c26fd",
+      "comment": {
+        "decision_id": "github-comment:7374601281",
+        "id": 7374601281,
+        "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7374601281",
+        "created_at": "2026-12-03T10:00:36Z",
+        "updated_at": "2026-12-03T10:00:44Z",
+        "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374601281\nResult: APPROVED\nObject-Key: candidate-collaboration + candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage\nClaims-SHA256: 2f5f8e3effda0cbd0fbb64f0045d642d4d8a4f72591c96ba2e423137df7204c8\nCandidate-Fact-SHA256: e234cc53b21ebc2b069426f2990e1158eba437aa359127cc86912009661fb543\nReviewed-Revision: 1cce68ddbd9f75cd0344a6547ccf792e93bf9758\nPublication-Key: df8698f2e7ca0106ae35229f0aedfd42a5943806e4b62344de976d7660b60a7b",
+        "author_login": "nnewlander",
+        "author_association": "OWNER",
+        "permission": "admin",
+        "role_name": "admin"
+      },
+      "anchor": {
+        "issue_id": 6740006247,
+        "issue_number": 116,
+        "comment_id": 7374601281,
+        "comment_created_at": "2026-12-03T10:00:36Z",
+        "comment_updated_at": "2026-12-03T10:00:44Z",
+        "source_receipt_sha256": "34b765fc597d8e051200f8be9c87e6fd4620ccc7a1f410b46c85755ff14c26fd"
+      },
+      "errors": []
+    },
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps": {
+      "decision": {
+        "object_key": {
+          "kind": "candidate-decomposition",
+          "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可核对审核材料属于分诊的内部职责。",
+        "packet_sha256": "6f072f7c1aa51b2af82ed37defa73ea9f47fe305a03da208ab19e26eb4e12f31",
+        "reviewed_source_snapshot": {
+          "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "0203a769cf998ccb10934c280693d6b431deddf0a1ca8595be322b24e1482ddb",
+          "candidate_fact_sha256": "6b46712cb4f80b22e4696e0d3b50961175ab004c76e91cc231dcd330503549f8",
+          "endpoint_bindings_sha256": "50078668334121f86e639ea74bf06d5591a2b7eec70078cbb24220bef9b5f446",
+          "claims_sha256": "b1d30d6e52ea9c2995842cb859e4dd0b0a9e17ed37bfc78a9422b731f0201970",
+          "candidate_evidence_sha256": "a7e0253c5a1f5b350668bf3a184ea55461665fef9dea3fbe797cf7322ecf0843"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-decomposition",
+              "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "quality-human-required-triage",
+                "responsibility": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+              },
+              "target": {
+                "node_id": "quality-review-context-gaps",
+                "responsibility": "pipeline_gaps 比较 required_context 与落盘 reviewer_payloads。没有载荷时直接报告缺载荷；之后检查 V2 版本，以及适用的续段组、组合同、脚注道、保留数字的结构身份及前一个语义单元绑定。_persist_reviewer_payload 按工单持久化，已有记录时不覆写。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "decomposition",
+              "direction": {
+                "source_node_id": "quality-human-required-triage",
+                "target_node_id": "quality-review-context-gaps"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "核对审核材料",
+              "professional_description": "classify_human_required 在非通过终态调用 pipeline_gaps，得到该单元的适用缺口清单。",
+              "plain_explanation": "分诊内部有一步专门查材料缺在哪里。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "role": "python_definition"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。",
+              "retained_unknowns": [
+                "某次运行走到缺口检查，或所有实际缺口均被发现。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "display_name": "核对审核材料",
+      "publication_key": "58a7c05daaf4f137e35ec13eddd5abf63ff76a34ba5a82777e6023cd7c074477",
+      "decision_sha256": "e65401a77363c0835b1028aa2b73f92356556d43f5f53789f3b19943076cf349",
+      "packet_sha256": "6f072f7c1aa51b2af82ed37defa73ea9f47fe305a03da208ab19e26eb4e12f31",
+      "comment_body_sha256": "276ddd1f929a7ab2161d84506fa2c964522eba448216d74675d3b2def954f73f",
+      "source_receipt_sha256": "8b4669a66ace94c0b7c3e5074c63d6c6ae527d988e2a341fd703123578ab45e4",
+      "comment": {
+        "decision_id": "github-comment:7374607300",
+        "id": 7374607300,
+        "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7374607300",
+        "created_at": "2026-12-03T10:00:51Z",
+        "updated_at": "2026-12-03T10:00:59Z",
+        "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374607300\nResult: APPROVED\nObject-Key: candidate-decomposition + candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps\nClaims-SHA256: b1d30d6e52ea9c2995842cb859e4dd0b0a9e17ed37bfc78a9422b731f0201970\nCandidate-Fact-SHA256: 6b46712cb4f80b22e4696e0d3b50961175ab004c76e91cc231dcd330503549f8\nReviewed-Revision: 1cce68ddbd9f75cd0344a6547ccf792e93bf9758\nPublication-Key: 58a7c05daaf4f137e35ec13eddd5abf63ff76a34ba5a82777e6023cd7c074477",
+        "author_login": "nnewlander",
+        "author_association": "OWNER",
+        "permission": "admin",
+        "role_name": "admin"
+      },
+      "anchor": {
+        "issue_id": 6740006247,
+        "issue_number": 116,
+        "comment_id": 7374607300,
+        "comment_created_at": "2026-12-03T10:00:51Z",
+        "comment_updated_at": "2026-12-03T10:00:59Z",
+        "source_receipt_sha256": "8b4669a66ace94c0b7c3e5074c63d6c6ae527d988e2a341fd703123578ab45e4"
+      },
+      "errors": []
+    },
+    "candidate-node::quality-human-required-triage": {
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "quality-human-required-triage"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可质量分诊与人工裁决的条件。",
+        "packet_sha256": "f0b9b79929e30b7372aa7c4b7397e252f006d8cc279b7ba7f4cb3b6864b014f6",
+        "reviewed_source_snapshot": {
+          "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "4ca1eb3496426129f281e584334d304a29068265fcfc6f8771d6502515f48b2c",
+          "candidate_fact_sha256": "24d7a694fd4f3b5497b89003119c7e3d80430a94bb984a59d9328f14b0b48c78",
+          "claims_sha256": "5659c5e582fc9a5aae63a4f92531b6068fbdc938fb3de327008ae3ce0665e714",
+          "candidate_evidence_sha256": "66efe693b95c77d2752e59111a91b3cac8d428869bd041b24712af9a6ae367a9",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "quality-human-required-triage"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "质量异常分诊",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "分诊统一决定复处理结果是否已解决、缺材料、未知或可送人工。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "看到「需要人工」先查材料、再看复查结果。复查仍卡在语义判断、材料齐全，而且有证据说明自动处理已无法解决，才可交人工裁决。",
+              "title": "同样写着 HUMAN_REQUIRED，为什么去向不同？",
+              "conditions": [
+                "材料有缺口：按当前单元的要求补齐审核上下文，再在允许的复处理路径重新核对。",
+                "复处理已通过：分诊返回 RESOLVED。复处理仍为 HUMAN_REQUIRED 时，必须有齐全的适用材料和明确的升级理由才能进入人工入口。",
+                "尚无复处理终态且没有缺口时，结果为 UNKNOWN。"
+              ],
+              "examples": [
+                "仓库 Chapter 1 的历史记录（docs/DECISIONS.md 第 197、225 行）：body.p.01102 的正文以 inevi- 截断。核对 OOXML 定位、分节关系与 PDF 阅读顺序后，发现续文在 footer39.xml 的 table.，因而重分类为可恢复的结构续接。",
+                "已有正文续段对应的审核组和上下文，复处理仍报 HUMAN_REQUIRED，但只有「重试已用完」而没有可追溯的实质语义缺陷理由，仍拒绝放行。",
+                "分诊测试中，同一份齐全的正文续段材料在复处理仍为 HUMAN_REQUIRED 且附有 RECOVERY_EXHAUSTED_MATERIAL_DEFECT 时进入 TRUE_SEMANTIC_HUMAN。"
+              ],
+              "unknowns": "历史 Chapter 1 案例说明为何要补材料；它早于这里的生产分诊路径。后两个是按静态规则和仓库测试构造的对照。要确认某次生产实际走了哪一支，需要该单元的审核载荷、复处理记录、分诊及升级记录。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+                "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+                "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。",
+              "retained_unknowns": [
+                "具体批次是否复处理、是否送审；历史续段案例早于当前生产分诊。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "display_name": "质量异常分诊",
+      "publication_key": "eb205eea86fe968243ddeac42faf364a43b2c79cc64e0abf19f207183274c96f",
+      "decision_sha256": "0961b48433de2160b2fdf8d61d166eb3e64e2d6d51242096bc63d8d49abedf10",
+      "packet_sha256": "f0b9b79929e30b7372aa7c4b7397e252f006d8cc279b7ba7f4cb3b6864b014f6",
+      "comment_body_sha256": "9782a85a0004397d124edc306dc8683b01512025f8e45681221eb761274125df",
+      "source_receipt_sha256": "eb97a714848fd0adcdb121d9ddd7f7a470cedbe39c04faf2bb6c6c062f5f6dd7",
+      "comment": {
+        "decision_id": "github-comment:7374613650",
+        "id": 7374613650,
+        "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7374613650",
+        "created_at": "2026-12-03T10:01:07Z",
+        "updated_at": "2026-12-03T10:01:16Z",
+        "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374613650\nResult: APPROVED\nObject-Key: candidate-node + quality-human-required-triage\nClaims-SHA256: 5659c5e582fc9a5aae63a4f92531b6068fbdc938fb3de327008ae3ce0665e714\nCandidate-Fact-SHA256: 24d7a694fd4f3b5497b89003119c7e3d80430a94bb984a59d9328f14b0b48c78\nReviewed-Revision: 1cce68ddbd9f75cd0344a6547ccf792e93bf9758\nPublication-Key: eb205eea86fe968243ddeac42faf364a43b2c79cc64e0abf19f207183274c96f",
+        "author_login": "nnewlander",
+        "author_association": "OWNER",
+        "permission": "admin",
+        "role_name": "admin"
+      },
+      "anchor": {
+        "issue_id": 6740006247,
+        "issue_number": 116,
+        "comment_id": 7374613650,
+        "comment_created_at": "2026-12-03T10:01:07Z",
+        "comment_updated_at": "2026-12-03T10:01:16Z",
+        "source_receipt_sha256": "eb97a714848fd0adcdb121d9ddd7f7a470cedbe39c04faf2bb6c6c062f5f6dd7"
+      },
+      "errors": []
+    },
+    "candidate-node::quality-review-context-gaps": {
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "quality-review-context-gaps"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可审核材料缺口的检查规则。",
+        "packet_sha256": "88be5ee9eec59bbd02e5a08fad19358afa1b7515efd4eb42525fce25312af3a8",
+        "reviewed_source_snapshot": {
+          "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "eea99c468fb0e568770ac002733d0332dac340d83ca740c31a4e23250afb588f",
+          "candidate_fact_sha256": "803cad47a2223dc049ab25f2724c9bdea73d310041149100a12420c6807f9df7",
+          "claims_sha256": "acbf2863532ef73d09c2a1612ec8274ea3856ed891cd37976f2f45e0a4327d33",
+          "candidate_evidence_sha256": "ebcb7ef63e108ae1b4dc795eda41a9d409b2e5460f17e5d8551b5c1aab16955f",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "quality-review-context-gaps"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "审核上下文缺口",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "缺口核对按当前单元需要解释审核载荷的实际缺件。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "pipeline_gaps 比较 required_context 与落盘 reviewer_payloads。没有载荷时直接报告缺载荷；之后检查 V2 版本，以及适用的续段组、组合同、脚注道、保留数字的结构身份及前一个语义单元绑定。_persist_reviewer_payload 按工单持久化，已有记录时不覆写。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "先查系统保存的审核材料，然后按这个单元实际需要逐项核对。缺的是可定位的材料，例如正文续段所属的审核组，或它真正接续的上一段。",
+              "title": "先补哪份材料？",
+              "conditions": [
+                "载荷不存在时，先查该工单的 reviewer_payloads。正文续段要核对审核组和语义上相接的前文。",
+                "脚注和应原样保留的数字有各自的适用检查。已有载荷应保留，复处理应沿项目允许的路径保留新结果。"
+              ],
+              "examples": [
+                "上一条物理记录是脚注，当前正文实际接续更早的正文。把脚注当上一语义单元会得到 PHYSICAL_PREVIOUS_NOT_SEMANTIC。",
+                "普通正文没有脚注道要求时，分诊不会仅因缺脚注道而报缺口。"
+              ]
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+                "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。",
+              "retained_unknowns": [
+                "具体单元的实际缺口与修复结果。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "display_name": "审核上下文缺口",
+      "publication_key": "7a429c05962aeeafd22c44c5e8e6c67842b93b729b3e048b87f195d0cdf9f67c",
+      "decision_sha256": "35ea08dcdd829fcf9291fb9a80cec665f5cabe7ba894405c07e5a25d9c6bf53c",
+      "packet_sha256": "88be5ee9eec59bbd02e5a08fad19358afa1b7515efd4eb42525fce25312af3a8",
+      "comment_body_sha256": "83c755e866c6a299ca5063aff94d26825a60152255c5631bb0c31df0999b8bec",
+      "source_receipt_sha256": "e332ccd971d00ffd14c3b42e98ef2ff84d91d97f6f67b04503b66a937b1e82d0",
+      "comment": {
+        "decision_id": "github-comment:7374619951",
+        "id": 7374619951,
+        "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7374619951",
+        "created_at": "2026-12-03T10:01:22Z",
+        "updated_at": "2026-12-03T10:01:29Z",
+        "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374619951\nResult: APPROVED\nObject-Key: candidate-node + quality-review-context-gaps\nClaims-SHA256: acbf2863532ef73d09c2a1612ec8274ea3856ed891cd37976f2f45e0a4327d33\nCandidate-Fact-SHA256: 803cad47a2223dc049ab25f2724c9bdea73d310041149100a12420c6807f9df7\nReviewed-Revision: 1cce68ddbd9f75cd0344a6547ccf792e93bf9758\nPublication-Key: 7a429c05962aeeafd22c44c5e8e6c67842b93b729b3e048b87f195d0cdf9f67c",
+        "author_login": "nnewlander",
+        "author_association": "OWNER",
+        "permission": "admin",
+        "role_name": "admin"
+      },
+      "anchor": {
+        "issue_id": 6740006247,
+        "issue_number": 116,
+        "comment_id": 7374619951,
+        "comment_created_at": "2026-12-03T10:01:22Z",
+        "comment_updated_at": "2026-12-03T10:01:29Z",
+        "source_receipt_sha256": "e332ccd971d00ffd14c3b42e98ef2ff84d91d97f6f67b04503b66a937b1e82d0"
+      },
+      "errors": []
+    }
+  },
+  "errors": [],
+  "candidate_sha256": "a9eef739a088f5734d7cb737989b6882d983221407b1628d8683a8b34dc8b8e0"
+}

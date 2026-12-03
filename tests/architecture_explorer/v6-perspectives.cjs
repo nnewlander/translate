@@ -15,17 +15,20 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
       await mouse(type, x, y, { button: "left", clickCount: 1 });
     }
   };
-  const click = async (selector, fraction = null) => clickPoint(await inPage((selector, fraction) => {
-    const element = document.querySelector(selector);
-    if (fraction !== null) {
-      const point = element.getPointAtLength(fraction * element.getTotalLength())
-        .matrixTransform(element.getScreenCTM());
-      return { x: point.x, y: point.y };
-    }
-    element.scrollIntoView({ block: "nearest" });
-    const rect = element.getBoundingClientRect();
-    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-  }, selector, fraction));
+  const click = async (selector, fraction = null) => {
+    await waitFor(`document.querySelector(${JSON.stringify(selector)})`, `Mouse target ${selector}`);
+    await clickPoint(await inPage((selector, fraction) => {
+      const element = document.querySelector(selector);
+      if (fraction !== null) {
+        const point = element.getPointAtLength(fraction * element.getTotalLength())
+          .matrixTransform(element.getScreenCTM());
+        return { x: point.x, y: point.y };
+      }
+      element.scrollIntoView({ block: "nearest" });
+      const rect = element.getBoundingClientRect();
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+    }, selector, fraction));
+  };
   const open = async (url) => {
     await cdp.send("Page.navigate", { url });
     await waitFor(`location.href === ${JSON.stringify(url)} && document.readyState === 'complete'`, url);
@@ -57,6 +60,10 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
   const localQaLabel = `#relationship-label-layer [data-collaboration-id="${qaRelation}"]`;
   const detail = "#relationship-detail";
   const detailId = () => evaluate("document.querySelector('#detail-content').dataset.collaborationId");
+  const waitForRelationshipDetail = (id) => waitFor(
+    `document.querySelector('${detail}').open && document.querySelector('#detail-content').dataset.collaborationId === ${JSON.stringify(id)}`,
+    `Evidence for ${id}`,
+  );
   const closeEvidence = async () => {
     await pressKey("Escape");
     await waitFor(`!document.querySelector('${detail}').open`, "close Evidence before activating the graph again");
@@ -64,12 +71,46 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
   };
   const hasD050Entry = () => inPage(() => [...document.querySelectorAll("#detail-content button")]
     .some((button) => button.textContent === "打开：精确证据进入请求"));
+  const localRelationship = (id) => `#relationship-label-layer [data-collaboration-id="${id}"]`;
+  const clickLocalLabel = async (id) => {
+    const selector = localRelationship(id);
+    await waitFor(`document.querySelector(${JSON.stringify(selector)})`, `Local label ${id}`);
+    await inPage((selector) => document.querySelector(selector).scrollIntoView({ block: "center" }), selector);
+    await waitForPaint();
+    await click(selector);
+    await waitForRelationshipDetail(id);
+  };
+  const clickLocalWire = async (id) => {
+    await inPage((id) => {
+      document.querySelector(`g[data-collaboration-id="${id}"] .graph-edge-hit`).scrollIntoView({ block: "center" });
+    }, id);
+    await waitForPaint();
+    const point = await inPage((id) => {
+      const hit = document.querySelector(`g[data-collaboration-id="${id}"] .graph-edge-hit`);
+      if (!hit) return null;
+      const length = hit.getTotalLength();
+      for (let step = 2; step < 19; step += 1) {
+        const { x, y } = hit.getPointAtLength(length * step / 20).matrixTransform(hit.getScreenCTM());
+        if (document.elementFromPoint(x, y) === hit) return { x, y };
+      }
+      return null;
+    }, id);
+    assert.ok(point, `Expected a visible clickable wire for ${id}`);
+    await clickPoint(point);
+    await waitForRelationshipDetail(id);
+  };
   const chooseFlow = async (operation = click) => { await operation(toggle); await operation(destination("data-flow")); };
   const chooseCombined = async () => { await click(toggle); await click(destination("combined")); };
-  const verifyGlobal = async (counts) => {
+  const verifyGlobal = async (perspective) => {
     assert.equal(await evaluate(`document.querySelector('${chooser}').open`), false);
     assert.equal(await evaluate("document.querySelector('#global-view').hidden"), false);
-    assert.deepEqual(await graphCounts(), counts);
+    await inPage((perspective) => {
+      const scope = window.ARCHITECTURE_EXPLORER_DATA.view_projection.perspective_index[perspective];
+      const ids = (attribute) => Array.from(document.querySelectorAll(`#global-view [${attribute}]`),
+        (element) => element.getAttribute(attribute)).sort();
+      return { rendered: [ids("data-node-id"), ids("data-relationship-id")],
+        expected: [scope.node_ids.slice().sort(), scope.relationship_ids.slice().sort()] };
+    }, perspective).then(({ rendered, expected }) => assert.deepEqual(rendered, expected));
   };
   const verifyOverview = async (notice) => {
     assert.equal(await title(), "数据流总览");
@@ -115,10 +156,10 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
 
     await click("#global-view-button");
     const combinedCounts = await graphCounts();
-    assert.deepEqual(combinedCounts, [63, 66, 3]);
+    await verifyGlobal("combined");
     const fitted = await viewBox();
     await chooseFlow(activate);
-    await verifyGlobal([10, 8, 1]);
+    await verifyGlobal("data-flow");
     const flowFit = await viewBox();
     await pressKey("0", { code: "Digit0" });
     assert.deepEqual(await viewBox(), flowFit);
@@ -131,7 +172,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await chooseFlow();
     assert.equal(await evaluate(`document.querySelector('${chooser}').open`), false,
       "Switching from the global map after closing QA detail must not open a location chooser");
-    await verifyGlobal([10, 8, 1]);
+    await verifyGlobal("data-flow");
     await click("#back-button");
     assert.equal(await focused(node(qa)), true);
     await activate(node(calibration));
@@ -167,7 +208,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.notDeepEqual(originalViewport, fitted);
     await focus(node(qa));
     await chooseFlow(activate);
-    await verifyGlobal([10, 8, 1]);
+    await verifyGlobal("data-flow");
     assert.deepEqual(await viewBox(), flowFit);
     await pressKey("=", { code: "Equal" });
     const zoomedFlow = await viewBox();
@@ -178,7 +219,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await activate(node(qa));
     await closeEvidence();
     await chooseCombined();
-    await verifyGlobal([63, 66, 3]);
+    await verifyGlobal("combined");
     await click("#back-button");
     assert.deepEqual(await viewBox(), flowViewport);
     assert.equal(await focused(node(qa)), true);
@@ -209,6 +250,17 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     assert.equal(await crumb(), "从封存工件到批次发布");
     await activate(card(release));
     assert.equal(await crumb(), "发布成员资格与后继选择");
+    await activate(card(release));
+    await click(".view-navigation-link");
+    assert.equal(await crumb(), "从终结门禁到实际批次发布");
+    for (const sender of ["batch-release-debt-reconciliation", release]) {
+      const id = `candidate-collaboration:${sender}-to-batch-canonical-close-records`;
+      await clickLocalLabel(id);
+      assert.match(await evaluate("document.querySelector('#detail-content h2').textContent"), /→ 批次收口与发布记录/);
+      assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /advance_full_book_batch013\.py/);
+      await closeEvidence();
+    }
+    await click("#back-button");
     await click("#back-button");
     assert.equal(await focused(card(release)), true);
     await click("#back-button");
@@ -221,19 +273,30 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await activate(edge(qaRelation));
     await closeEvidence();
     await chooseFlow();
-    await verifyGlobal([10, 8, 1]);
+    await verifyGlobal("data-flow");
     await click("#back-button");
     assert.equal(await focused(edge(qaRelation)), true, "Return restores the global relationship focus");
     await chooseFlow();
-    await verifyGlobal([10, 8, 1]);
+    await verifyGlobal("data-flow");
     await click("#home-button");
     await verifyOverview();
     await click("#global-view-button");
     await waitForPaint();
     const flowCounts = await graphCounts();
-    assert.deepEqual(flowCounts, [10, 8, 1]);
+    await verifyGlobal("data-flow");
     assert.deepEqual(await viewBox(), flowFit);
-    assert.match(await evaluate("document.querySelector('#global-view-coverage').textContent"), /核验的最终 QA 证据/);
+    assert.equal(await evaluate("document.querySelector('#global-view-canvas').getBoundingClientRect().top"), 0);
+    assert.equal(await evaluate("Boolean(document.querySelector('#global-view-coverage'))"), false);
+    await click(toggle);
+    const coverage = await evaluate("document.querySelector('#perspective-coverage').textContent");
+    assert.match(coverage, /原文定位/);
+    assert.match(coverage, /分诊/);
+    assert.match(coverage, /批次收口/);
+    assert.match(coverage, /当次工件/);
+    await pressKey("Escape");
+    assert.equal(await focused(toggle), true);
+    assert.deepEqual(await viewBox(), flowFit);
+    await focus("#global-view-canvas");
     const clearance = await inPage(() => {
       const { canvas, bounds } = window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW;
       const start = new DOMPoint(bounds.x, bounds.y).matrixTransform(canvas.getScreenCTM());
@@ -264,21 +327,90 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await assertQa();
     await activate(`${edge(qaRelation)}`);
     await assertQa();
-    await activate("#global-view .global-trunk");
+    await activate(`#global-view .global-trunk[data-target-node-id="${release}"]`);
     assert.equal(await evaluate("document.querySelectorAll('#global-trunk-chooser li').length"), 2);
     await activate("#global-trunk-chooser li:first-child button");
     await assertQa();
     await activate(node(calibration));
     assert.equal(await evaluate(`document.querySelector('${detail}').open`), true);
-    assert.equal(await hasD050Entry(), false, "The excluded D050 Evidence is absent from data-flow node detail");
+    assert.equal(await hasD050Entry(), true, "The data-flow scope includes the exact D050 handoff Evidence");
     await closeEvidence();
     await click("#home-button");
     await verifyOverview();
     await click("#global-view-button");
     await chooseFlow();
-    assert.equal(await graphCounts().then(([nodes]) => nodes), 10, "Choosing the current perspective preserves the global view");
+    await verifyGlobal("data-flow");
     await chooseCombined();
-    await verifyGlobal([63, 66, 3]);
+    await verifyGlobal("combined");
+    await chooseFlow();
+    await click("#home-button");
+    const navigate = width === 1440 ? click : activate;
+    await click(card("v4-t07-frozen-checkpoint-slice"));
+    assert.equal(await crumb(), "冻结顺序如何约束请求？");
+    const frozenToRequest = "candidate-collaboration:v4-t07-frozen-order-to-request";
+    await clickLocalLabel(frozenToRequest);
+    assert.equal(await detailId(), frozenToRequest);
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /FROZEN_SOURCE_UNITS_MISSING/);
+    await closeEvidence();
+    await navigate(card(calibration));
+    assert.equal(await crumb(), "请求字段与脚注依据来自哪里？");
+    await click("#home-button");
+    await click(card("document-translation-view"));
+    assert.equal(await crumb(), "IR 地址如何成为翻译视图？");
+    await navigate(card("v4-t07-translation-segments"));
+    assert.equal(await crumb(), "翻译视图如何进入范围与请求？");
+    await navigate(card(calibration));
+    assert.equal(await crumb(), "请求字段与脚注依据来自哪里？");
+    await navigate(card("v4-t07-d050-exact-binding"));
+    assert.equal(await crumb(), "D050 证据如何绑定到这张请求？");
+    await clickLocalLabel("candidate-collaboration:v4-t07-d050-exact-binding-to-request");
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /selection\.py/);
+    await closeEvidence();
+    await click("#back-button");
+    await navigate(card(calibration));
+    assert.equal(await crumb(), "组装好的请求由谁接手？");
+    const requestToRoute = "candidate-collaboration:v6-t6-effective-request-to-routing";
+    await clickLocalLabel(requestToRoute);
+    assert.equal(await detailId(), requestToRoute);
+    assert.match(await evaluate("document.querySelector('#detail-content h2').textContent"), /生效请求.*→.*语义路由/);
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /批准范围：无/);
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /production_checkpoint\.py/);
+    await closeEvidence();
+    await clickLocalWire(requestToRoute);
+    assert.equal(await detailId(), requestToRoute);
+    await closeEvidence();
+    await navigate(card("translation-routing-and-acquisition"));
+    assert.equal(await crumb(), "语义路由与候选获取");
+    await click("#back-button");
+    await navigate(card("v6-t6-request-bound-raw"));
+    assert.equal(await crumb(), "哪些 RAW 可以交给当前 QA？");
+    await navigate(card("v6-t6-request-bound-raw"));
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /何时复用 RAW，何时重新获取/);
+    await closeEvidence();
+    await clickLocalLabel("candidate-collaboration:v6-t6-request-bound-raw-to-qa");
+    assert.match(await evaluate("document.querySelector('#detail-content h2').textContent"), /生效请求匹配的 RAW.*→.*QA/);
+    await closeEvidence();
+    await capture(`translate-request-raw-${width}.png`);
+    await navigate(card("quality-qa-record"));
+    assert.equal(await crumb(), "候选结果处置");
+    await clickLocalLabel("candidate-collaboration:translation-routing-and-acquisition-to-quality-qa-record");
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /提交 RAW/);
+    await closeEvidence();
+    await navigate(card("quality-human-required-triage"));
+    assert.equal(await crumb(), "审核材料、复处理与人工裁决");
+    await clickLocalLabel("candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage");
+    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /未传升级理由/);
+    await closeEvidence();
+    await navigate(card("quality-human-required-triage"));
+    const reading = await evaluate("document.querySelector('#detail-content').textContent");
+    assert.match(reading, /空的上下文要求/);
+    assert.match(reading, /直接传入 TRUE_SEMANTIC_HUMAN/);
+    await closeEvidence();
+    await click("#back-button");
+    await click("#back-button");
+    assert.equal(await focused(card("quality-qa-record")), true);
+    await click("#back-button");
+    assert.equal(await focused(card("v6-t6-request-bound-raw")), true);
     observations.push({ project: "translate", width, combinedCounts, flowCounts, clearance, originalViewport, flowFit, localScroll, elapsedMs: Date.now() - started });
 
     if (!bundle) continue;
@@ -291,10 +423,10 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await click(node("hmac-algorithm"));
     await closeEvidence();
     await chooseFlow(activate);
-    await verifyGlobal([3, 2, 0]);
+    await verifyGlobal("data-flow");
     assert.match(await evaluate("document.querySelector('#global-view-canvas').getAttribute('aria-label')"), /数据流视角/);
     await chooseCombined();
-    await verifyGlobal([3, 2, 0]);
+    await verifyGlobal("combined");
     assert.equal(await evaluate("document.querySelector('#global-view-canvas').getAttribute('aria-label')"), "当前项目的全局架构图");
     await activate(node("signer"));
     await focus(card("hmac-algorithm"));

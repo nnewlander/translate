@@ -1,0 +1,54 @@
+{
+  "schema": "architecture-explorer.candidate-readings.v1",
+  "nodes": [
+    {
+      "id": "v4-t07-translation-segments",
+      "professional_description": "TranslationViewBuilder 从 IR 的 SourceLocator 解析 DOCX 部件及文字，把原单元身份、片段与格式锚点投影成 TranslationView。锚点的 anchor_id 和 template_locator 关联源模板。structural-tagged-synthetic 命令把视图写入 translation_views.jsonl，Worker 的冻结材料载入器读取此类文件；首次写请求时重建视图，当前执行再比对已保存和派生视图，选用与生效请求结构匹配的视图。请求组装消费片段和可用锚点。",
+      "plain_explanation": "IR 里有地址，构建器用地址回到 DOCX 找文字和结构。它给片段留好身份和格式锚点，后面的请求就能带上同一段原文的结构。",
+      "reading": {
+        "title": "原文位置怎样随片段进入请求？",
+        "conditions": ["先用 IR 的部件和位置在同一源 DOCX 回找。视图可保存成逐行记录，Worker 按冻结工单找到视图和 IR 块后才能组装请求。"],
+        "examples": ["一段里的加粗文字形成带锚点的片段。请求带片段及可用锚点，视图保存用来关联原模板的位置。"],
+        "terms": ["Locator：回到 DOCX 部件和文字的地址。", "格式锚点：关联片段与源格式模板的标识。"],
+        "analogy": "像把带页码的便签贴到摘出的原文旁，之后能核对它从哪里来。",
+        "unknowns": "某次执行实际采用已保存视图还是新投影，需要结合该次请求工件和运行记录。"
+      },
+      "evidence_ids": [
+        "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",
+        "evidence:sha256:b31fcccc56f731444d27555823d70e6b56cac15438f8eb534ee7492725049a92",
+        "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+        "evidence:sha256:80885db753213744530da71214385d868749a5ce1bd271129c5eb1b010f9917d"
+      ]
+    },
+    {
+      "id": "v4-t07-calibration-request",
+      "professional_description": "load_checkpoint_requests 严格迭代 frozen_checkpoint_order 并校验每个 ID 都有 TranslationView 和 BlockIR。按 (logical_work_order_id, unit_uid) 从已验证 D050 注册表取证；build_calibration_request 复制片段、可用锚点、保护文本和上下文，并检查脚注依据是否与源文本及片段一致。",
+      "plain_explanation": "冻结清单决定这一单取哪段原文、排在第几张。脚注凭据须同时匹配工单和原文单元。缺少原文材料会阻断组装，其他工单的脚注证据也不会借给这一单。",
+      "reading": {
+        "title": "这张请求为何是这张工单？",
+        "conditions": [
+          "冻结 ID 必须同时对应一个 TranslationView 和一个 IR 块。",
+          "D050 先匹配工单 ID 和 unit UID，再验证标记与文字。"
+        ],
+        "examples": [
+          "冻结顺序是 A、B，B 没有对应的 IR 块，Worker 拒绝组装该切片。",
+          "脚注 3 的证据属于另一工单，或工单 ID 相同但证据的原文单元不同，当前请求不会附上这份证据。"
+        ],
+        "terms": ["unit UID：原文单元的稳定身份。", "D050：对特定脚注标记采用预核验、按工单与原文单元双键取证的约定。"],
+        "analogy": "像按名单给每份资料袋装附件。脚注附件要同时核对工单号和原文身份。",
+        "unknowns": "具体脚注匹配须查看该 Checkpoint 的注册表与请求工件。请求组装完成后，由生产 Worker 解析生效版本，再进入翻译执行。"
+      },
+      "evidence_ids": [
+        "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+        "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ]
+    }
+  ]
+}

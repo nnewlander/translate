@@ -1,0 +1,28 @@
+{
+  "schema": "architecture-explorer.view-definitions.v1",
+  "views": [
+    {
+      "id": "batch-release-closure",
+      "display_name": "从终结门禁到实际批次发布",
+      "perspective": "responsibility",
+      "scope_node_id": "batch-canonical-close-records",
+      "coverage_note": "债务核对保存终结门禁，成员派生返回发布集合。收口用两项输入核对该批资格，并在实际收口后写入完成报告和版本化进度。到「批次收口与发布记录」核对当次发布所需工件。",
+      "appearances": [
+        {
+          "node_id": "batch-release-debt-reconciliation"
+        },
+        {
+          "node_id": "batch-canonical-close-records"
+        },
+        {
+          "node_id": "release-membership-derivation"
+        }
+      ],
+      "relationship_ids": [
+        "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records",
+        "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+      ]
+    }
+  ],
+  "entry_actions": []
+}

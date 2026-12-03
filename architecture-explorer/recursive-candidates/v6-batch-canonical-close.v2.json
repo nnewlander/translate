@@ -1,0 +1,60 @@
+{
+  "schema": "architecture-explorer.candidate-fragment.v2",
+  "scope_node_id": "batch-release-debt-reconciliation",
+  "nodes": [
+    {
+      "id": "batch-canonical-close-records",
+      "node_type": "responsibility",
+      "name": "批次收口与发布记录",
+      "professional_description": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。",
+      "plain_explanation": "要确认某批实际纳入生产发布，找到该批写入的完成报告和对应进度，再核对它们引用的冻结工单、封存清单与门禁。",
+      "reading": {
+        "title": "到哪里查某批实际发布？",
+        "conditions": [
+          "用同一来源指纹和批次标识，核对 full_book_batch_NNN_completion_report.json 的 COMPLETE 和 canonical_close，以及相应 full_book_progress_vN.json 的 latest_completed_batch。",
+          "核对冻结选择与封存清单的工单身份和顺序。通用门禁批次同时核对报告绑定的 gate、债务清单及哈希与当前状态摘要。"
+        ],
+        "examples": [
+          "只有一份 PASS 门禁时，可以继续核对能否收口。找到相互对应的完成报告和进度，并核实它们所绑定的工单，才有这批实际收口的记录。"
+        ],
+        "unknowns": "这里的发布指生产批次收口。整书候选、视觉验收及对外交付各有独立运行证据。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+        "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "batch-release-debt-reconciliation",
+      "target_node_id": "batch-canonical-close-records",
+      "name": "终结门禁交给批次收口",
+      "professional_description": "债务核对把终结门禁和零债务投影持久化。收口读取适用门禁，校验批次、PASS、完整性、候选权威性、债务清单的哈希及状态摘要。",
+      "plain_explanation": "收口从门禁和债务清单判断当前批次能否关账。完成报告记录它使用的工件绑定。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+        "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "release-membership-derivation",
+      "target_node_id": "batch-canonical-close-records",
+      "name": "派生集合供收口核对本批工单",
+      "professional_description": "收口调用 derive_release_membership，逐项确认封存工单都在返回集合，并验证总数符合该模式下的进度预期。",
+      "plain_explanation": "发布集合回答哪些工单可计入。收口用它检查这批是否齐全，成功后才写下完成记录。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ]
+    }
+  ]
+}

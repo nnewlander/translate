@@ -2247,8 +2247,11 @@
   const chooser = document.querySelector("#global-view-chooser");
   const chooserTitle = document.querySelector("#global-view-chooser-title");
   const destinations = document.querySelector("#global-view-destinations");
-  const chooseDestination = (title, options, opener, choose, cancelLabel) => {
+  const perspectiveCoverage = document.querySelector("#perspective-coverage");
+  const chooseDestination = (title, options, opener, choose, cancelLabel, coverageNote = "") => {
     chooserTitle.textContent = title;
+    perspectiveCoverage.textContent = coverageNote;
+    perspectiveCoverage.hidden = !coverageNote;
     chooser.querySelector(".dialog-close").setAttribute("aria-label", cancelLabel);
     destinations.replaceChildren(...options.map(({ id, label, current }) => {
       const button = text("button", current ? `${label}（当前）` : label, "evidence-link");
@@ -2312,7 +2315,7 @@
           toggle, (viewId) => enter(locations.find((location) => location.view_id === viewId)),
           "取消选择阅读位置",
         );
-      }, "取消切换视角");
+      }, "取消切换视角", activePerspective.coverage_note);
     });
   };
 
@@ -2324,7 +2327,6 @@
     const zoneLayer = document.querySelector("#global-view-zones");
     const edgeLayer = document.querySelector("#global-view-edges");
     const nodeLayer = document.querySelector("#global-view-nodes");
-    const coverage = document.querySelector("#global-view-coverage");
     const svgElement = (tag, attributes) => {
       const element = document.createElementNS(canvas.namespaceURI, tag);
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -2460,8 +2462,6 @@
       backButton.hidden = false;
       const perspective = currentPerspective();
       const isCombined = perspective.id === defaultPerspectiveId;
-      coverage.hidden = isCombined;
-      coverage.textContent = isCombined ? "" : `${perspective.display_name} · ${perspective.coverage_note}`;
       canvas.setAttribute("aria-label", isCombined ? "当前项目的全局架构图" : `${perspective.display_name}的全局架构图`);
       if (drawnPerspective !== perspective) {
         bounds = draw(perspective);

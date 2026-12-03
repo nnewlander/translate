@@ -1,0 +1,134 @@
+{
+  "schema": "architecture-explorer.candidate-fragment.v2",
+  "scope_node_id": "v4-t07-calibration-request",
+  "nodes": [
+    {
+      "id": "v6-t6-effective-request",
+      "node_type": "responsibility",
+      "name": "解析当前生效请求",
+      "professional_description": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。",
+      "plain_explanation": "执行取当前有效的请求。首次由 Worker 用当前翻译视图组装并保存，之后按本批次的冻结范围和请求记录核对可用版本。核验失败就阻断执行。",
+      "reading": {
+        "title": "执行究竟拿哪一版请求？",
+        "conditions": [
+          "首次创建需从不可变的文档／IR 和冻结工单得到当前视图，按同一个冻结顺序生成请求。",
+          "读取已有原件时，解析器校验它的工单顺序；若存在封存前修订，解析器还核对修订的上下文绑定与版本谱系。执行另外核对视图和生效请求的结构。"
+        ],
+        "examples": [
+          "首次处理工单 B 时，Worker 可重新构建 B 的翻译视图并保存请求。之后重读同一批次时，执行以核验后的请求为准。",
+          "保存的请求顺序与冻结清单不符，Worker 阻断这次执行。"
+        ],
+        "terms": [
+          "生效请求：经 Worker 核对、供当前执行消费的请求版本。",
+          "冻结顺序：这次 Checkpoint 需要处理的有序工单 ID。"
+        ],
+        "analogy": "像取一份待办资料的有效版本，同时保留旧版本以便追溯。",
+        "unknowns": "要确认某次运行创建、复用或采用了哪份请求，须查该次 Checkpoint 的请求工件及谱系。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+        "evidence:sha256:bc0abed89a746a4ae7f3513c417e4aff8e95520228f95f1768be9a022861b023"
+      ]
+    },
+    {
+      "id": "v6-t6-request-bound-raw",
+      "node_type": "responsibility",
+      "name": "取得与生效请求匹配的 RAW",
+      "professional_description": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。",
+      "plain_explanation": "Worker 先找当前请求可以使用的 RAW，按请求和凭据核对。缺少匹配的行时才尝试获取。凑齐这批有效的 RAW 后，才有当前 RAW QA 的输入。",
+      "reading": {
+        "title": "何时复用 RAW，何时重新获取？",
+        "conditions": [
+          "常规基础 RAW 需按单元 UID 取到对应来源记录，且来源记录中的请求指纹与当前路由绑定一致。",
+          "独立的重取记录还要核对本批次和生效请求的绑定。更早的封存数据走源码中的专门证明分支。",
+          "重取失败或核验后仍缺有效行时，当前 RAW QA 停在输入边界。"
+        ],
+        "examples": [
+          "同一单元的旧 RAW 指纹和当前结构化请求一致，且符合解析器条件，可以直接复用。",
+          "单元 UID 相同但常规来源记录的指纹对不上。若没有其他有效凭据，Worker 为这一行重新获取并单独保存凭据。"
+        ],
+        "terms": [
+          "RAW：进入候选质量判断前保存的译文响应投影。",
+          "请求指纹：用于核对响应与当前 Provider 请求是否匹配的摘要。"
+        ],
+        "analogy": "像拿旧回执对订单。名字一样还要核对订单版本，版本变了就要查对应回执。",
+        "unknowns": "静态源码说明何时分派和校验。实际 Provider、调用次数、命中的记录和 QA 判定须查当次工件。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+        "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+        "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+        "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "candidate-collaboration:v6-t6-assembly-to-effective-request",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "v4-t07-calibration-request",
+      "target_node_id": "v6-t6-effective-request",
+      "name": "组装请求交给生效版本解析",
+      "professional_description": "fresh_checkpoint_requests_from_current_view 调用 load_checkpoint_requests；run_production_checkpoint 首次保存这些行，之后通过 current_batch_checkpoint_inputs 解析当前执行版本。",
+      "plain_explanation": "Worker 保存首次组装的请求，以核验后的生效版本交给执行。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:v6-t6-effective-request-to-routing",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "v6-t6-effective-request",
+      "target_node_id": "translation-routing-and-acquisition",
+      "name": "生效请求进入路由与分派",
+      "professional_description": "生产 Worker 对生效 CalibrationRequest 调用 route_semantic_unit：恰有一个非保护可翻译片段且符合单段投影条件时选择 MT，否则选择结构化路线。缺少可用 RAW 时，translate_unit 将带路由绑定的请求交给 WorkerProviders 中对应的接收者。接收者可注入，默认由 providers_from_environment 构造。",
+      "plain_explanation": "请求的片段形状决定走单段还是结构化路线。需要新响应时，Worker 把请求交给该路线对应的接收者；配置决定用哪个接收者。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:4e2f5b8f4df9cd957c300be39038a518ec9320963488d80642d55076656d2bfa",
+        "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+        "evidence:sha256:2bbed5580700f742f3334e8ad69970f5a74f0f568580ba2a046706ef96facc8c",
+        "evidence:sha256:75d95356d0ae83525bad30c798c1a91c092cc8f36fd87aa7f029f2b442008fae"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "translation-routing-and-acquisition",
+      "target_node_id": "v6-t6-request-bound-raw",
+      "name": "按路由匹配或取得 RAW",
+      "professional_description": "生产 Worker 用路由决定构造 Provider 请求指纹，解析已保存的响应；仅对缺行调用分派，保存 RAW 与来源或带请求绑定的重取记录，再解析有效集合。",
+      "plain_explanation": "执行用已经选定的路线核对是否有可复用的 RAW，再为缺行尝试获取并保存响应。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+        "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "v6-t6-request-bound-raw",
+      "target_node_id": "quality-qa-record",
+      "name": "完整的生效 RAW 集合支持当前 QA",
+      "professional_description": "run_production_checkpoint 核对生效取件集合，_current_raw_qa_payload 要求它与当前请求 UID 集合恰好一致。若 RAW 与基线未变且有历史报告，函数读取并验证报告的 UID 集合，否则基于当前请求、视图与 RAW 运行 QA。",
+      "plain_explanation": "每张生效工单都要有对应 RAW。材料完整后，Worker 才能核对可用的既有 QA 记录，或用当前材料计算 RAW QA。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "batch_publication_sha256": "ca917ac8ec386aada57f596dfdaa53d5ce2d7c40f05b0dce3f426d1241f5a299",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "batch-canonical-close-records"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "批次收口与发布记录"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "批次收口核对适用的终结门禁、冻结成员和完成顺序，写完成报告及进度。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "用同一来源指纹和批次标识，核对 full_book_batch_NNN_completion_report.json 的 COMPLETE 和 canonical_close，以及相应 full_book_progress_vN.json 的 latest_completed_batch。",
+          "核对冻结选择与封存清单的工单身份和顺序。通用门禁批次同时核对报告绑定的 gate、债务清单及哈希与当前状态摘要。"
+        ],
+        "examples": [
+          "只有一份 PASS 门禁时，可以继续核对能否收口。找到相互对应的完成报告和进度，并核实它们所绑定的工单，才有这批实际收口的记录。"
+        ],
+        "rule": "要确认某批实际纳入生产发布，找到该批写入的完成报告和对应进度，再核对它们引用的冻结工单、封存清单与门禁。",
+        "title": "到哪里查某批实际发布？",
+        "unknowns": "这里的发布指生产批次收口。整书候选、视觉验收及对外交付各有独立运行证据。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+          "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "某个批次是否已收口，以及整书视觉验收与外部交付。"
+        ],
+        "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374646885",
+  "inputs": {
+    "candidate_evidence_sha256": "19224105f84324d3932d5919675a6439ed078812eae44686edfee31b57fb81e3",
+    "candidate_fact_sha256": "bd1534b4fe32172393f542d1c8c769f826afd3979e2e840ecc603e7181c35830",
+    "claims_sha256": "6d263d5113d89b4826874d25b46d9d925348497d56976accf81ddd53e14e78da",
+    "definition_sha256": "b544d0954d7843f863817fa25f0a78e1f3cdcc5a8131d351ad1e6d858af1db79",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "batch-canonical-close-records"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "f2038fe853690c658de106a0ac4b8d3b7dedcdd2411d63d9a562d9aa95af8882"
+}

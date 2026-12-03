@@ -1,0 +1,153 @@
+{
+  "schema": "architecture-explorer.node-review-definitions.v1",
+  "definitions": [
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v6-t6-effective-request"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "执行取当前有效的请求。首次由 Worker 用当前翻译视图组装并保存，之后按本批次的冻结范围和请求记录核对可用版本。核验失败就阻断执行。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+        "evidence:sha256:bc0abed89a746a4ae7f3513c417e4aff8e95520228f95f1768be9a022861b023"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+        "retained_unknowns": [
+          "要确认某次运行创建、复用或采用了哪份请求，须查该次 Checkpoint 的请求工件及谱系。"
+        ]
+      },
+      "legacy_compatibility": null
+    },
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v6-t6-request-bound-raw"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "Worker 先找当前请求可以使用的 RAW，按请求和凭据核对。缺少匹配的行时才尝试获取。凑齐这批有效的 RAW 后，才有当前 RAW QA 的输入。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+        "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+        "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+        "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+        "retained_unknowns": [
+          "静态源码说明何时分派和校验。实际 Provider、调用次数、命中的记录和 QA 判定须查当次工件。"
+        ]
+      },
+      "legacy_compatibility": null
+    },
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v4-t07-translation-segments"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "IR 里有地址，构建器用地址回到 DOCX 找文字和结构。它给片段留好身份和格式锚点，后面的请求就能带上同一段原文的结构。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",
+        "evidence:sha256:b31fcccc56f731444d27555823d70e6b56cac15438f8eb534ee7492725049a92",
+        "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+        "evidence:sha256:80885db753213744530da71214385d868749a5ce1bd271129c5eb1b010f9917d",
+        "evidence:sha256:bcc9d9627b3d1c2474d3cec5c5bb203d7cb7cd5194eaf3669d790760c8fc54f8"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+        "retained_unknowns": [
+          "某次执行实际采用已保存视图还是新投影，需要结合该次请求工件和运行记录。"
+        ]
+      },
+      "legacy_compatibility": null
+    },
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v4-t07-calibration-request"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "冻结清单决定这一单取哪段原文、排在第几张。脚注凭据须同时匹配工单和原文单元。缺少原文材料会阻断组装，其他工单的脚注证据也不会借给这一单。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+        "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+        "retained_unknowns": [
+          "具体脚注匹配须查看该 Checkpoint 的注册表与请求工件。请求组装完成后，由生产 Worker 解析生效版本，再进入翻译执行。"
+        ]
+      },
+      "legacy_compatibility": null
+    }
+  ]
+}

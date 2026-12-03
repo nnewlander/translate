@@ -1,0 +1,50 @@
+{
+  "comment": {
+    "author_association": "OWNER",
+    "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374633375\nResult: APPROVED\nObject-Key: candidate-collaboration + candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records\nClaims-SHA256: 0dd88be72bf6654c451bfcf5998580974d282f03cb1012e3701c51e71c8e0d34\nCandidate-Fact-SHA256: 7c2431dfe8ab9c4f1a0c0a381e726601c4a0ffc7bccea3cc0413212f6a25c59a\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: 037e97c39fcd717959aa1f9786e5a2ce91a19aca93418aa562f91255a0975b86",
+    "created_at": "2026-12-03T10:01:55Z",
+    "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374633375",
+    "id": 7374633375,
+    "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+    "node_id": "IC_kwDOVPRmzs8AAAABt4_5nw",
+    "updated_at": "2026-12-03T10:02:03Z",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "issue": {
+    "html_url": "https://github.com/nnewlander/translate/issues/117",
+    "id": 6740008560,
+    "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+    "number": 117,
+    "repository_url": "https://api.github.com/repos/nnewlander/translate",
+    "state": "open"
+  },
+  "permission": {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "repository": {
+    "full_name": "nnewlander/translate",
+    "html_url": "https://github.com/nnewlander/translate",
+    "id": 1425303246,
+    "node_id": "R_kgDOVPRmzg",
+    "owner": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    },
+    "private": false
+  },
+  "schema": "architecture-explorer.github-review-source.v1"
+}

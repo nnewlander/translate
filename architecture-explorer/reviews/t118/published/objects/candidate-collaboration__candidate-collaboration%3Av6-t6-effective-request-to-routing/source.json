@@ -1,0 +1,50 @@
+{
+  "comment": {
+    "author_association": "OWNER",
+    "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374687807\nResult: APPROVED\nObject-Key: candidate-collaboration + candidate-collaboration:v6-t6-effective-request-to-routing\nClaims-SHA256: 5fa9d3c4a9a199d23ddda8215fe50850b2168c438d6ae2f942319e1736e7f526\nCandidate-Fact-SHA256: 787b90d34821d56a52343838ff7cc82ae208ce8acfad5579277732d77e46e409\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b\nPublication-Key: a69e1d659a60531256c70904f72135b27e3ac94ce910ea87c170d5bf60becd8a",
+    "created_at": "2026-12-03T10:04:10Z",
+    "html_url": "https://github.com/nnewlander/translate/issues/118#issuecomment-7374687807",
+    "id": 7374687807,
+    "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/118",
+    "node_id": "IC_kwDOVPRmzs8AAAABt5DOPw",
+    "updated_at": "2026-12-03T10:05:13Z",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "issue": {
+    "html_url": "https://github.com/nnewlander/translate/issues/118",
+    "id": 6740011648,
+    "node_id": "I_kwDOVPRmzs8AAAABkbxqgA",
+    "number": 118,
+    "repository_url": "https://api.github.com/repos/nnewlander/translate",
+    "state": "open"
+  },
+  "permission": {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "repository": {
+    "full_name": "nnewlander/translate",
+    "html_url": "https://github.com/nnewlander/translate",
+    "id": 1425303246,
+    "node_id": "R_kgDOVPRmzg",
+    "owner": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    },
+    "private": false
+  },
+  "schema": "architecture-explorer.github-review-source.v1"
+}

@@ -1,0 +1,92 @@
+{
+  "batch_publication_sha256": "5e45b677fd68b2e036a146ae69e36666a94ac585d3439da3019afdd308c712da",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "v6-t6-request-bound-raw",
+          "responsibility": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。"
+        },
+        "target": {
+          "node_id": "quality-qa-record",
+          "responsibility": "生产 harness_qa_record 从响应段构造带标签的候选，调用 FormatAnchorQA，并输出 unit_uid、display_id、passed 与 diagnostics。qa_codes 从诊断提取代码。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "v6-t6-request-bound-raw",
+          "target_node_id": "quality-qa-record"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "完整的生效 RAW 集合支持当前 QA",
+        "plain_explanation": "每张生效工单都要有对应 RAW。材料完整后，Worker 才能核对可用的既有 QA 记录，或用当前材料计算 RAW QA。",
+        "professional_description": "run_production_checkpoint 核对生效取件集合，_current_raw_qa_payload 要求它与当前请求 UID 集合恰好一致。若 RAW 与基线未变且有历史报告，函数读取并验证报告的 UID 集合，否则基于当前请求、视图与 RAW 运行 QA。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374716679",
+  "inputs": {
+    "candidate_evidence_sha256": "72997b39d58fb68198a629c648d8bbe88b81425c37b83b2a4d9ac2376f798b5a",
+    "candidate_fact_sha256": "bd5c8c3e3e9a4e8a75ce1e7b106678b771fde1c8dc68fbf2fdf7783b07c9862d",
+    "claims_sha256": "bf68f08eb1e0f3c39edc851f86db3208b0b982c651de6f352a9f6d4a290b2369",
+    "definition_sha256": "836095edbc1297e8ec14b1e217a7f3e212c03415399059c1089879dbe2d32305",
+    "endpoint_bindings_sha256": "de8783ee937371762dd390342a8fb2833f22029f6e0a34715c769e797d2b3b9e"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "9ce3dfd81c504a6a6fbced0aaf87f0fc81b7db2fe68e6c1a659010831160cd6c"
+}

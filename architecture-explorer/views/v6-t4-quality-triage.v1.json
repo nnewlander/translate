@@ -1,0 +1,59 @@
+{
+  "schema": "architecture-explorer.view-definitions.v1",
+  "entry_actions": [],
+  "views": [
+    {
+      "id": "quality-review-to-human-disposition",
+      "display_name": "审核材料、复处理与人工裁决",
+      "perspective": "candidate-disposition",
+      "scope_node_id": "quality-human-required-triage",
+      "coverage_note": "沿线追踪审核材料和复处理终态如何进入分诊，再对照人工入口接受的分类。两条生产路径传入的上下文与理由不同，裁决入口是否消费了当次分诊记录须另查。",
+      "appearances": [
+        {
+          "node_id": "quality-reprocess-context"
+        },
+        {
+          "node_id": "quality-reprocessing-record"
+        },
+        {
+          "node_id": "quality-human-escalation-reason"
+        },
+        {
+          "node_id": "quality-human-required-triage",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "quality-human-required-triage-internal",
+            "transition_kind": "decomposition",
+            "destination_label": "下钻查看分诊如何判断缺件"
+          }
+        },
+        {
+          "node_id": "quality-human-adjudication-entry"
+        }
+      ],
+      "relationship_ids": [
+        "candidate-collaboration:quality-reprocess-context-to-quality-reprocessing-record",
+        "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage",
+        "candidate-collaboration:quality-human-escalation-reason-to-quality-human-required-triage"
+      ]
+    },
+    {
+      "id": "quality-human-required-triage-internal",
+      "display_name": "分诊内部的审核材料核对",
+      "perspective": "responsibility",
+      "scope_node_id": "quality-human-required-triage",
+      "coverage_note": "上一层讲材料和终态由谁提供。这一层回答为什么同样的材料会对不同单元报出不同缺口。箭头从分诊职责指向内部核对。",
+      "appearances": [
+        {
+          "node_id": "quality-human-required-triage"
+        },
+        {
+          "node_id": "quality-review-context-gaps"
+        }
+      ],
+      "relationship_ids": [
+        "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+      ]
+    }
+  ]
+}

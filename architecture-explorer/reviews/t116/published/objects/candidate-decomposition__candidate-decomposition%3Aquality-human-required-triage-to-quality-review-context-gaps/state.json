@@ -1,0 +1,31 @@
+{
+  "schema": "architecture-explorer.relationship-review-state.v1",
+  "object_key": {
+    "kind": "candidate-decomposition",
+    "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+  },
+  "decision_id": "github-comment:7374607300",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean",
+    "source_facts_sha256": "981c23bee189d279d08a3360ec3bbb0c6c8135ecf86b4ace67da8be14a4bf43e"
+  },
+  "assessed_at": "2026-12-03T10:25:56+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+      "path": "src/booktrans/production_worker/human_required_triage.py",
+      "line_start": 101,
+      "line_end": 151
+    },
+    {
+      "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+      "path": "src/booktrans/production_worker/human_required_triage.py",
+      "line_start": 77,
+      "line_end": 98
+    }
+  ]
+}

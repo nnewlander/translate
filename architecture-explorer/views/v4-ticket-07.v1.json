@@ -77,7 +77,7 @@
       "display_name": "IR 地址如何成为翻译视图？",
       "perspective": "responsibility",
       "scope_node_id": "document-translation-view",
-      "coverage_note": "分解边从视图职责指向内部步骤，协作边从带定位的 IR 指向 XML 回找，再指向片段投影。解析覆盖、运行时是否重建视图仍属 Unknown。",
+      "coverage_note": "分解边从视图职责指向内部步骤，协作边从 IR 地址指向 XML 回找，再指向片段投影。锚点保留模板位置，供片段关联原文结构。从片段进入范围与请求。特定运行是否重建视图须查该次执行。",
       "appearances": [
         {
           "node_id": "document-translation-view"
@@ -190,7 +190,7 @@
       "display_name": "冻结顺序如何约束请求？",
       "perspective": "responsibility",
       "scope_node_id": "v4-t07-frozen-checkpoint-slice",
-      "coverage_note": "候选协作从冻结顺序指向请求组装。运行路径按冻结 ID 查找素材，真实 selection 和请求执行结果仍属 Unknown。",
+      "coverage_note": "按冻结 ID 顺序逐项查找翻译视图和 IR 块。任一工单缺其中一份材料，组装就会阻断。沿请求可查看脚注匹配以及翻译执行如何接手。实际批次与请求执行结果须查该次工件。",
       "appearances": [
         {
           "node_id": "v4-t07-frozen-checkpoint-slice",

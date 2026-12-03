@@ -1,0 +1,55 @@
+{
+  "schema": "architecture-explorer.node-review-state.v2",
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "v4-t07-calibration-request"
+  },
+  "decision_id": "github-comment:7374730799",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean",
+    "source_facts_sha256": "b06bbbeb4a6c5ab84a68e061ce50a684172ae3e0e3e1649754ad5386252ca017"
+  },
+  "assessed_at": "2026-12-03T10:26:41+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+      "path": "src/booktrans/production_worker/selection.py",
+      "line_start": 64,
+      "line_end": 81
+    },
+    {
+      "evidence_id": "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+      "path": "src/booktrans/production_worker/selection.py",
+      "line_start": 894,
+      "line_end": 921
+    },
+    {
+      "evidence_id": "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+      "path": "src/booktrans/ooxml/verified_footnotes.py",
+      "line_start": 46,
+      "line_end": 50
+    },
+    {
+      "evidence_id": "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+      "path": "src/booktrans/production_worker/selection.py",
+      "line_start": 852,
+      "line_end": 891
+    },
+    {
+      "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 5235,
+      "line_end": 8380
+    },
+    {
+      "evidence_id": "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+      "path": "src/booktrans/production_worker/worker.py",
+      "line_start": 109,
+      "line_end": 112
+    }
+  ]
+}

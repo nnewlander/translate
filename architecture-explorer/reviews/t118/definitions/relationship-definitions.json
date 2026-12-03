@@ -1,0 +1,195 @@
+{
+  "schema": "architecture-explorer.relationship-review-definitions.v1",
+  "definitions": [
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-assembly-to-effective-request"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "v4-t07-calibration-request",
+          "responsibility": "load_checkpoint_requests 严格迭代 frozen_checkpoint_order 并校验每个 ID 都有 TranslationView 和 BlockIR。按 (logical_work_order_id, unit_uid) 从已验证 D050 注册表取证；build_calibration_request 复制片段、可用锚点、保护文本和上下文，并检查脚注依据是否与源文本及片段一致。"
+        },
+        "target": {
+          "node_id": "v6-t6-effective-request",
+          "responsibility": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "v4-t07-calibration-request",
+          "target_node_id": "v6-t6-effective-request"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ]
+      }
+    },
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-effective-request-to-routing"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "v6-t6-effective-request",
+          "responsibility": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。"
+        },
+        "target": {
+          "node_id": "translation-routing-and-acquisition",
+          "responsibility": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "v6-t6-effective-request",
+          "target_node_id": "translation-routing-and-acquisition"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:4e2f5b8f4df9cd957c300be39038a518ec9320963488d80642d55076656d2bfa",
+        "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+        "evidence:sha256:2bbed5580700f742f3334e8ad69970f5a74f0f568580ba2a046706ef96facc8c",
+        "evidence:sha256:75d95356d0ae83525bad30c798c1a91c092cc8f36fd87aa7f029f2b442008fae"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ]
+      }
+    },
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "translation-routing-and-acquisition",
+          "responsibility": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。"
+        },
+        "target": {
+          "node_id": "v6-t6-request-bound-raw",
+          "responsibility": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "translation-routing-and-acquisition",
+          "target_node_id": "v6-t6-request-bound-raw"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+        "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ]
+      }
+    },
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "v6-t6-request-bound-raw",
+          "responsibility": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。"
+        },
+        "target": {
+          "node_id": "quality-qa-record",
+          "responsibility": "生产 harness_qa_record 从响应段构造带标签的候选，调用 FormatAnchorQA，并输出 unit_uid、display_id、passed 与 diagnostics。qa_codes 从诊断提取代码。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "v6-t6-request-bound-raw",
+          "target_node_id": "quality-qa-record"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ]
+      }
+    }
+  ]
+}
