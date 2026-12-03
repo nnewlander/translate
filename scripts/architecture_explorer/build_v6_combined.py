@@ -84,9 +84,13 @@ def main():
 
     node_definitions, relationship_definitions = {}, {}
     approved = {}
+    selected_comments = {}
     batch_paths = []
     assessed_at = options.assessed_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
-    for ticket in ("t84", "t113", "t116", "t117", "t118"):
+    archives = ["t84", "t113", "t116", "t117", "t118"]
+    if (reviews / "t116-r2").is_dir():
+        archives.append("t116-r2")
+    for ticket in archives:
         archive = reviews / ticket
         source = archive / "published"
         destination = out / "state" / ticket
@@ -103,9 +107,10 @@ def main():
                 continue
             for definition in read(path)["definitions"]:
                 key = stable_review_object_key(definition["object_key"])
-                if key in destination_index:
-                    raise RuntimeError(f"Duplicate archived definition: {key}")
-                destination_index[key] = definitions[key] = definition
+                if key in definitions:
+                    raise RuntimeError(f"Duplicate definition within {ticket}: {key}")
+                definitions[key] = definition
+                destination_index.setdefault(key, definition)
         for key, record in records.items():
             path = record.directory / "state.json"
             if os.name == "nt":
@@ -117,7 +122,12 @@ def main():
                 read(record.directory / "source.json"), path,
                 assessed_at=assessed_at, trust_policy=policy,
             )
-            approved[key] = {"batch": ticket, "state": value["state"], "continuity": value["continuity"]}
+            comment_id = record.source["comment"]["id"]
+            if comment_id > selected_comments.get(key, 0):
+                selected_comments[key] = comment_id
+                index = node_definitions if node else relationship_definitions
+                index[key] = definitions[key]
+                approved[key] = {"batch": ticket, "state": value["state"], "continuity": value["continuity"]}
         derived = hashes(destination)
         if {k: v for k, v in original.items() if not k.endswith("/state.json")} != {
             k: v for k, v in derived.items() if not k.endswith("/state.json")

@@ -922,6 +922,22 @@ def test_existing_comment_with_same_object_but_different_content_stops_publicati
     assert github.created == 1
 
 
+def test_second_plan_for_same_object_and_snapshot_cannot_publish():
+    batch, first, plan = _confirmed_publication()
+    github = FakeGitHubReviewPublisher()
+    publish_review_comments(batch, first, plan, github)
+    previous = deepcopy(github.comments)
+
+    decisions = deepcopy(first["decisions"])
+    decisions["candidate-node::worker-entry"]["reason"] = "Different decision on the same snapshot"
+    changed = _freeze_fixture(batch, decisions)
+    changed_plan = prepare_comment_publication(
+        batch, changed, repository="nnewlander/translate", issue_number=79,
+    )
+    with pytest.raises(ExplorerInputError, match="content differs"):
+        publish_review_comments(batch, changed, changed_plan, github)
+    assert github.comments == previous
+
 def test_publication_interruption_reuses_the_existing_draft_instead_of_duplicating():
     batch, confirmation, publication = _confirmed_publication()
 
@@ -1061,3 +1077,49 @@ def test_producer_installation_passes_real_t6_consumer(tmp_path, monkeypatch, re
         tmp_path / "imported", assessed_at="2026-11-26T11:00:00Z",
     )
     assert replayed["status"] == "already-imported", replayed
+
+def test_new_snapshot_republishes_the_same_object_and_keeps_its_history(tmp_path, monkeypatch):
+    from booktrans.architecture_explorer.batch_import import import_review_batch
+
+    key = "candidate-node::worker-entry"
+    definitions = _node_definition()
+    analysis = {key: _batch()["objects"][key]["analysis"]}
+    decisions = {key: {"result": "APPROVED", "reason": "认可完整静态范围", "scope": "FULL_PACKET"}}
+    github = FakeGitHubReviewPublisher()
+
+    def publish_and_import(explorer, target):
+        batch = prepare_batch_review(explorer, definitions, None, analysis)
+        first = _freeze_fixture(batch, decisions)
+        plan = prepare_comment_publication(
+            batch, first, repository="nnewlander/translate", issue_number=79, issue_id=6599421144,
+        )
+        receipts = publish_review_comments(batch, first, plan, github)
+        assert publish_review_comments(batch, first, plan, github) == receipts
+        candidate = prepare_anchor_confirmation(batch, first, plan, receipts, github=github)
+        second = confirm_anchor_batch(candidate, checklist=render_second_confirmation_checklist(candidate))
+        installation = prepare_anchor_installation(candidate, second)
+        digest = installation["installation_sha256"]
+        monkeypatch.setattr(
+            review_trust, "PRODUCTION_BATCH_INSTALLATION_DIGESTS",
+            review_trust.PRODUCTION_BATCH_INSTALLATION_DIGESTS | {digest},
+        )
+        install_anchor_batch(candidate, second)
+        args = (explorer, batch, first, definitions, None, plan, receipts, _formal_path(installation), target)
+        assert import_review_batch(*args, assessed_at="2026-11-26T11:00:00Z")["status"] == "imported"
+        assert import_review_batch(*args, assessed_at="2026-11-26T11:00:00Z")["status"] == "already-imported"
+        return receipts["entries"][key]
+
+    explorer = _explorer()
+    old = publish_and_import(explorer, tmp_path / "old")
+    historical_comment = deepcopy(github.comments[9001])
+    historical_manifest = (tmp_path / "old" / "import-manifest.json").read_bytes()
+
+    explorer["source_facts"]["source_snapshot"]["revision"] = "f" * 40
+    definitions["definitions"][0]["reviewed_source_snapshot"]["revision"] = "f" * 40
+    new = publish_and_import(explorer, tmp_path / "new")
+
+    assert new["source"]["comment"]["id"] == 9002
+    assert old["packet_sha256"] != new["packet_sha256"]
+    assert github.comments[9001] == historical_comment
+    assert (tmp_path / "old" / "import-manifest.json").read_bytes() == historical_manifest
+    assert len(github.comments) == 2
