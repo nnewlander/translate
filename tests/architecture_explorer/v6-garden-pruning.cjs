@@ -194,8 +194,55 @@ async function verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, press
       await pressKey("Enter");
       await checkEvidence(source);
     }
+    await choose("test-parallel-trunks");
+    const viewport = () => inPage(() => {
+      const { x, y, width, height } = document.querySelector("#global-view-canvas").viewBox.baseVal;
+      return [x, y, width, height];
+    });
+    await inPage(() => document.querySelector("#global-view-canvas").focus());
+    const fitted = await viewport();
+    await pressKey("=", { code: "Equal" });
+    await pressKey("ArrowLeft");
+    const saved = await viewport();
+    assert.notDeepEqual(saved, fitted);
+    const groups = [
+      {
+        path: "M 4190 795 L 4262 795",
+        names: ["test-release-trunk-qa", "test-release-trunk-raw"],
+        id: "test-release-trunk-qa",
+      },
+      {
+        path: "M 4170 840 L 4262 840",
+        names: ["最终 QA 工件提供发布成员依据", "批次门禁证据补充发布成员派生"],
+        id: relationship(qa),
+      },
+    ];
+    assert.equal(await inPage((trunk) => document.querySelectorAll(trunk).length, trunk), 2);
+    for (const { path, names, id } of groups) {
+      const group = `${trunk}:has(.global-wire[d="${path}"])`;
+      await inPage((group) => document.querySelector(group).focus(), group);
+      await choose("data-flow");
+      await activate("#back-button");
+      await waitForPaint();
+      assert.deepEqual(await viewport(), saved);
+      const restored = await inPage(() => document.activeElement?.querySelector(".global-wire")?.getAttribute("d"));
+      assert.equal(restored, path, "Cross-Perspective Back restores the originating trunk");
+      await pressKey("Enter");
+      assert.equal(await inPage((chooser) => document.querySelector(chooser).open, chooser), true);
+      const menu = await inPage((options) => [...document.querySelectorAll(options)]
+        .map((option) => option.firstElementChild.textContent), options);
+      assert.deepEqual(menu, names);
+      await activate(`${chooser} li:first-child button`);
+      assert.equal(await inPage((detail) => document.querySelector(detail).open, detail), true);
+      const evidence = await inPage((evidenceId) => {
+        const content = document.querySelector("#detail-content");
+        return [content.dataset.collaborationId, content.textContent.includes(evidenceId)];
+      }, evidenceIds[qa]);
+      assert.deepEqual(evidence, [id, true]);
+      await close(detail);
+    }
     observations.push({
-      width, single: true, zero: true, three_to_two: true, restored: true,
+      width, single: true, zero: true, three_to_two: true, restored: true, same_target_focus: true,
       tab_targets: [...new Set(visited)], node_detail_links: links,
     });
   }

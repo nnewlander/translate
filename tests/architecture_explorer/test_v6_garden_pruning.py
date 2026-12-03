@@ -54,6 +54,23 @@ def make_pruning_fixture(site: Path, fixture: Path) -> None:
         **flow, "id": "test-three", "display_name": "测试 · 三条共享关系",
         "relationship_ids": [*flow["relationship_ids"], third],
     }
+    # Reuse the independent reviewer's two disjoint groups at the same target.
+    extra_members = []
+    for suffix, source, points, label in (
+        ("qa", "checkpoint-final-qa-evidence", [[3747, 541], [3747, 490], [4180, 490], [4190, 795]], [3950, 490]),
+        ("raw", "checkpoint-raw-artifacts", [[3811, 233], [4200, 233], [4190, 795]], [4030, 233]),
+    ):
+        key = f"test-release-trunk-{suffix}"
+        extra_members.append(key)
+        garden["routes"].append([key, {"points": points, "label": label}])
+        projection["relationship_index"][key] = {
+            **projection["relationship_index"][QA], "id": key, "source_node_id": source, "name": key,
+        }
+    garden["trunks"].append({"points": [[4190, 795], [4262, 795]], "relationships": extra_members})
+    perspectives["test-parallel-trunks"] = {
+        **flow, "id": "test-parallel-trunks", "display_name": "测试 · 同目标共享主干",
+        "relationship_ids": [*flow["relationship_ids"], *extra_members],
+    }
     (translate / "explorer-data.js").write_text(
         f"window.ARCHITECTURE_EXPLORER_DATA = {json.dumps(data, ensure_ascii=False)};\n",
         encoding="utf-8",

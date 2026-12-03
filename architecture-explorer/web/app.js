@@ -1748,7 +1748,7 @@
       ? "#global-view-edges"
       : element.closest("#relationship-label-layer") ? "#relationship-label-layer" : null;
     if (!parent) return null;
-    const attributes = ["data-relationship-id", "data-collaboration-id", "data-decomposition-id", "data-target-node-id"];
+    const attributes = ["data-relationship-id", "data-collaboration-id", "data-decomposition-id", "data-trunk-id"];
     const attribute = attributes.find((key) => element.hasAttribute(key));
     return attribute ? `${parent} [${attribute}="${CSS.escape(element.getAttribute(attribute))}"]` : null;
   };
@@ -1995,7 +1995,8 @@
     const trunkRoutes = new Map();
     const trunks = [];
     for (const { relationships, points } of layout.trunks || []) {
-      const ids = [...new Set(relationships)].filter((id) => relationshipIds.has(id));
+      const declaredIds = [...new Set(relationships)];
+      const ids = declaredIds.filter((id) => relationshipIds.has(id));
       const members = ids.map((id) => Object.hasOwn(relationshipRecordById, id) && relationshipRecordById[id]);
       if (!members.length || members.some((member) => !member || trunkRoutes.has(member.id))) continue;
       const [first] = members;
@@ -2012,7 +2013,7 @@
           && member.review.result === first.review.result && member.review.state === first.review.state;
       })) continue;
       const shared = members.length > 1;
-      if (shared) trunks.push({ points, members });
+      if (shared) trunks.push({ id: JSON.stringify(declaredIds.sort()), points, members });
       for (const id of ids) {
         const branch = routeHints.get(id).points;
         trunkRoutes.set(id, { points: shared ? branch : [...branch, ...points.slice(1)], shared });
@@ -2151,12 +2152,13 @@
       edgeLayer.append(group);
       measurements.push({ line, label, labelHit, mask, maskId });
     }
-    for (const { points, members } of trunks) {
+    for (const { id, points, members } of trunks) {
       const [first] = members;
       const targetName = moduleById[first.target_node_id].name;
       const group = svgElement("g", {
         class: `global-edge global-trunk ${first.semantic} review-${projectedReviewClass(first.review)}`,
         tabindex: 0, role: "button", "data-target-node-id": first.target_node_id,
+        "data-trunk-id": id,
         "aria-label": `查看指向${targetName}的${members.length}条共享关系`,
       });
       const activate = () => chooseGardenRelationship(members, group, openRelationship);
