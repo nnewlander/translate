@@ -33,10 +33,10 @@
       require(document.activeElement === card(id), `Back did not restore focus for ${target}`);
     }
 
-    const {root_view_id: root, view_index: views, node_index: nodes} =
+    const {root_view_id: root, view_index: views, node_index: nodes, perspective_index: perspectives} =
       window.ARCHITECTURE_EXPLORER_DATA.view_projection;
     const currentCrumb = () => document.querySelector("#breadcrumb .current").textContent;
-    const headingFor = (view) => view.id === root ? "顶层架构" : nodes[view.scope_node_id].name;
+    const headingFor = (view) => view.id === root ? "顶层架构" : nodes[view.scope_node_id]?.name || view.display_name;
     const checkHeading = (view) => {
       const title = headingFor(view);
       const subtitle = document.querySelector("#view-subtitle");
@@ -47,11 +47,12 @@
       require(currentCrumb() === view.display_name, `Wrong breadcrumb for ${view.id}`);
     };
     const actions = (view) => view.appearances.filter(({primary_action}) => primary_action?.kind === "open-view");
-    const routes = new Map([[root, []]]);
+    const routes = new Map(Object.values(perspectives).map(({id, overview_view_id: overview}) =>
+      [overview, {perspectiveId: id, overview, steps: []}]));
     for (const [source, route] of routes) {
       for (const {node_id, primary_action: action} of actions(views[source])) {
         if (!routes.has(action.target_view_id)) {
-          routes.set(action.target_view_id, [...route, [node_id, action.target_view_id]]);
+          routes.set(action.target_view_id, {...route, steps: [...route.steps, [node_id, action.target_view_id]]});
         }
       }
     }
@@ -60,7 +61,13 @@
     const detail = document.querySelector("#detail-content");
     const openRoute = (route) => {
       document.querySelector("#home-button").click();
-      for (const [nodeId, targetId] of route) {
+      const overview = views[route.overview];
+      if (currentCrumb() !== overview.display_name) {
+        document.querySelector("#perspective-button").click();
+        document.querySelector(`#global-view-destinations [data-view-id="${CSS.escape(route.perspectiveId)}"]`).click();
+      }
+      checkHeading(overview);
+      for (const [nodeId, targetId] of route.steps) {
         card(nodeId).click();
         if (dialog.open) detail.querySelector(".view-navigation-link").click();
         checkHeading(views[targetId]);
@@ -86,7 +93,7 @@
         const target = action?.kind === "open-view" && views[action.target_view_id];
         const cross = target && target.scope_node_id !== node_id;
         const detailsFirst = node_id === view.scope_node_id || target?.id === source
-          || route.some(([, targetId]) => targetId === target?.id);
+          || route.overview === target?.id || route.steps.some(([, targetId]) => targetId === target?.id);
         const hint = card(node_id).querySelector(".view-destination");
         if (cross && !detailsFirst) {
           require(visible(hint) && hint.innerText === cue, `Wrong card hint in ${source} for ${node_id}`);

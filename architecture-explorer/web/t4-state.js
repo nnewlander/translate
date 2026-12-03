@@ -5,7 +5,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const initialState = (rootViewId) => {
+  const initialState = (rootViewId, perspectiveId) => {
     const state = {
       levelId: "top-level",
       navigationPath: [{ viewId: "top-level", originNodeId: null }],
@@ -20,6 +20,7 @@
       state.levelId = rootViewId;
       state.navigationPath[0].viewId = rootViewId;
     }
+    if (perspectiveId) state.navigationPath[0].perspectiveId = perspectiveId;
     return state;
   };
 
@@ -55,17 +56,38 @@
     };
   };
 
-  const enterView = (state, targetViewId, originNodeId) => navigationState(state, [
-    ...state.navigationPath,
-    { viewId: targetViewId, originNodeId },
-  ]);
+  const enterView = (state, targetViewId, originNodeId) => {
+    const perspectiveId = state.navigationPath.at(-1).perspectiveId;
+    return navigationState(state, [...state.navigationPath, {
+      viewId: targetViewId, originNodeId,
+      ...(perspectiveId ? { perspectiveId } : {}),
+      ...(perspectiveId && state.expandedNodeIds.length ? { originExpandedNodeIds: state.expandedNodeIds } : {}),
+    }]);
+  };
 
   const reduce = (state, action) => {
-    if (action.type === "GLOBAL_OPEN" && state.navigationPath.at(-1).kind !== "global") {
+    const frame = state.navigationPath.at(-1);
+    const inGlobal = frame.kind === "global";
+    if ((action.type === "GLOBAL_OPEN" && !inGlobal)
+      || (action.type === "GLOBAL_SWITCH_PERSPECTIVE" && inGlobal && action.perspectiveId !== frame.perspectiveId)) {
+      const perspectiveId = action.perspectiveId || frame.perspectiveId;
       return navigationState(state, [
         ...state.navigationPath,
-        { kind: "global", originNodeId: null, originExpandedNodeIds: state.expandedNodeIds },
+        {
+          kind: "global", originNodeId: null, originExpandedNodeIds: state.expandedNodeIds,
+          ...(perspectiveId ? { perspectiveId } : {}),
+        },
       ]);
+    }
+    if (action.type === "PERSPECTIVE_ENTER") {
+      return {
+        ...navigationState(state, [...state.navigationPath, {
+          perspectiveId: action.perspectiveId, viewId: action.targetViewId,
+          originNodeId: action.originNodeId, originExpandedNodeIds: state.expandedNodeIds,
+          notice: action.notice,
+        }]),
+        focusNodeId: action.nodeId,
+      };
     }
     if (action.type === "GLOBAL_ENTER_VIEW" && state.navigationPath.at(-1).kind === "global") {
       return enterView(state, action.targetViewId, action.nodeId);
@@ -102,7 +124,13 @@
       if (state.navigationPath.length <= 1) return navigationState(state, state.navigationPath.slice(0, 1));
       return returnToFrame(state, state.navigationPath.length - 2);
     }
-    if (action.type === "HOME") return navigationState(state, state.navigationPath.slice(0, 1));
+    if (action.type === "HOME") {
+      const path = action.targetViewId ? [{
+        viewId: action.targetViewId, perspectiveId: state.navigationPath.at(-1).perspectiveId,
+        originNodeId: null,
+      }] : state.navigationPath.slice(0, 1);
+      return navigationState(state, path);
+    }
     if (action.type === "FOCUS_RESTORED") return { ...state, focusNodeId: null };
     if (action.type === "MENU_EVIDENCE") {
       return { ...state, contextMenu: null, relationshipId: action.relationshipId || null };

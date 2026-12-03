@@ -56,8 +56,11 @@ def apply_view_definitions(
         raise ExplorerInputError("View definitions Views must be a list")
     if not isinstance(entry_actions, list):
         raise ExplorerInputError("View definitions entry actions must be a list")
-    if not views and not entry_actions:
-        raise ExplorerInputError("View definitions need a View or entry action")
+    perspectives = definitions.get("perspectives", [])
+    if not isinstance(perspectives, list) or any(not isinstance(item, dict) for item in perspectives):
+        raise ExplorerInputError("View definitions Perspectives must be a list of objects")
+    if not views and not entry_actions and not perspectives:
+        raise ExplorerInputError("View definitions need a View, entry action or Perspective")
     input_canonical = json.dumps(
         definitions, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
@@ -80,6 +83,8 @@ def apply_view_definitions(
         combined = deepcopy(existing)
     combined["views"].extend(deepcopy(views))
     combined["entry_actions"].extend(deepcopy(entry_actions))
+    if perspectives:
+        combined.setdefault("perspectives", []).extend(deepcopy(perspectives))
     result["view_definitions"] = combined
     result.setdefault("view_definition_inputs", []).append(
         {"sha256": hashlib.sha256(input_canonical).hexdigest()}

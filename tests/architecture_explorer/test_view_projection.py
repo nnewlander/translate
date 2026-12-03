@@ -15,6 +15,7 @@ from booktrans.architecture_explorer.source_scanner import (
     attach_python_source_facts,
     scan_python_source_facts,
 )
+from booktrans.architecture_explorer.view_definitions import apply_view_definitions
 from booktrans.architecture_explorer.view_projection import apply_view_projection
 
 
@@ -100,6 +101,9 @@ def test_current_eight_views_are_projected_without_changing_authorities() -> Non
     ]
     assert len(projection["node_index"]) == 25
     assert len(projection["relationship_index"]) == 9
+    assert projection["default_perspective_id"] == "combined"
+    assert list(projection["perspective_index"]) == ["combined"]
+    assert projection["perspective_index"]["combined"]["overview_view_id"] == "top-level"
 
     root = projection["view_index"]["top-level"]
     assert [item["node_id"] for item in root["appearances"]] == [
@@ -127,6 +131,30 @@ def test_current_eight_views_are_projected_without_changing_authorities() -> Non
         assert view["relationship_ids"] == [
             item["id"] for item in drilldown["collaborations"]
         ]
+
+
+@pytest.mark.parametrize(("view_ids", "reason"), [
+    (["top-level"], "including its overview"),
+    (["data-root", "data-root"], "unique View ids"),
+    (["data-root", "absent"], "references unknown View: absent"),
+])
+def test_perspective_rejects_invalid_project_view_references(view_ids, reason) -> None:
+    definitions = {
+        "schema": "architecture-explorer.view-definitions.v1",
+        "perspectives": [{
+            "id": "data-flow", "display_name": "Data flow",
+            "overview_view_id": "data-root", "coverage_note": "One path",
+            "view_ids": view_ids,
+        }],
+        "views": [{
+            "id": "data-root", "display_name": "Data overview", "perspective": "data-flow",
+            "coverage_note": "A project overview", "appearances": [{"node_id": "production-control"}],
+            "relationship_ids": [],
+        }],
+        "entry_actions": [],
+    }
+    with pytest.raises(ExplorerInputError, match=reason):
+        apply_view_projection(apply_view_definitions(_current_explorer(), definitions))
 
 
 def test_projection_indexes_contain_complete_display_records_without_physical_locations() -> None:
