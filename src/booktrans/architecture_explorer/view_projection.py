@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from copy import deepcopy
 import hashlib
 import json
@@ -590,6 +591,69 @@ def _validate_candidate_evidence_references(
             )
 
 
+def _project_perspectives(
+    root_view_id: str,
+    views: dict[str, Any],
+    nodes: dict[str, Any],
+    declarations: list[dict[str, Any]],
+) -> dict[str, Any]:
+    other_overviews = {item.get("overview_view_id") for item in declarations}
+    combined = {
+        "id": "combined",
+        "display_name": "综合视角",
+        "overview_view_id": root_view_id,
+        "coverage_note": views[root_view_id]["coverage_note"],
+        "view_ids": [
+            view_id for view_id, view in views.items()
+            if view_id == root_view_id or view_id not in other_overviews or view["scope_node_id"]
+        ],
+    }
+    index: dict[str, Any] = {}
+    for item in [combined, *declarations]:
+        identity = _text(item.get("id"), "Perspective id")
+        if identity in index:
+            raise ExplorerInputError(f"View Projection repeats one Perspective: {identity}")
+        overview = _text(item.get("overview_view_id"), "Perspective overview View id")
+        view_ids = item.get("view_ids")
+        if not isinstance(view_ids, list) or any(not isinstance(key, str) for key in view_ids):
+            raise ExplorerInputError(f"Perspective View ids must be a list of strings: {identity}")
+        if len(set(view_ids)) != len(view_ids) or overview not in view_ids:
+            raise ExplorerInputError(f"Perspective needs unique View ids including its overview: {identity}")
+        locations: dict[str, list[dict[str, str]]] = {}
+        relationships: dict[str, None] = {}
+        for view_id in view_ids:
+            if view_id not in views:
+                raise ExplorerInputError(f"Perspective {identity} references unknown View: {view_id}")
+            view = views[view_id]
+            relationships.update(dict.fromkeys(view["relationship_ids"]))
+            for appearance in view["appearances"]:
+                node_id = appearance["node_id"]
+                locations.setdefault(node_id, []).append(
+                    {"view_id": view_id, "node_id": node_id, "label": view["display_name"]}
+                )
+        for appearances in locations.values():
+            counts = Counter(location["label"] for location in appearances)
+            for location in appearances:
+                if counts[location["label"]] > 1:
+                    scope = views[location["view_id"]]["scope_node_id"]
+                    location["label"] += f" · {nodes[scope]['name'] if scope else '总览'}"
+            counts = Counter(location["label"] for location in appearances)
+            for location in appearances:
+                if counts[location["label"]] > 1:
+                    location["label"] += f" ({location['view_id']})"
+        index[identity] = {
+            "id": identity,
+            "display_name": _text(item.get("display_name"), "Perspective display name"),
+            "overview_view_id": overview,
+            "coverage_note": _text(item.get("coverage_note"), "Perspective coverage note"),
+            "view_ids": view_ids,
+            "node_ids": list(locations),
+            "relationship_ids": list(relationships),
+            "locations_by_node": locations,
+        }
+    return index
+
+
 def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
     """Adapt the current authoritative inputs into a read-only View Projection."""
 
@@ -832,6 +896,13 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
         }
 
     entry_actions: list[dict[str, Any]] = []
+    perspectives = view_definitions.get("perspectives", []) if view_definitions else []
+    if not isinstance(perspectives, list) or any(not isinstance(item, dict) for item in perspectives):
+        raise ExplorerInputError("View Projection Perspective declarations are malformed")
+    overview_view_ids = {root_view_id, *(
+        _text(item.get("overview_view_id"), "Perspective overview View id")
+        for item in perspectives
+    )}
     if view_definitions is not None:
         raw_views = view_definitions.get("views")
         entry_actions = view_definitions.get("entry_actions")
@@ -856,7 +927,7 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
                 "display_name": _text(raw_view.get("display_name"), "View display name"),
                 "perspective": _text(raw_view.get("perspective"), "View Perspective"),
                 "scope_node_id": (
-                    None if view_id == root_view_id and "scope_node_id" not in raw_view
+                    None if view_id in overview_view_ids and "scope_node_id" not in raw_view
                     else _text(raw_view.get("scope_node_id"), "scope Node id")
                 ),
                 "coverage_note": _text(raw_view.get("coverage_note"), "coverage note"),
@@ -900,14 +971,13 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
         if view_id == root_view_id:
             if scope_node_id is not None:
                 raise ExplorerInputError("View Projection root View cannot have a scope Node")
-        elif scope_node_id not in node_index:
+        elif scope_node_id not in node_index and not (
+            scope_node_id is None and view_id in overview_view_ids
+        ):
             raise ExplorerInputError(
                 f"View Projection references unknown scope Node: {view_id}:{scope_node_id}"
             )
         seen_nodes: set[str] = set()
-        visible_nodes = {
-            appearance["node_id"] for appearance in view["appearances"]
-        }
         for appearance in view["appearances"]:
             if not isinstance(appearance, dict):
                 raise ExplorerInputError("View Projection Appearance must be an object")
@@ -990,7 +1060,7 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
                 reference.get("source_node_id"),
                 reference.get("target_node_id"),
             )
-            if any(endpoint not in visible_nodes for endpoint in endpoints):
+            if any(endpoint not in seen_nodes for endpoint in endpoints):
                 raise ExplorerInputError(
                     "View Projection Relationship endpoints must be visible in its View: "
                     f"{view_id}:{relationship_id}"
@@ -1005,6 +1075,8 @@ def apply_view_projection(explorer: dict[str, Any]) -> dict[str, Any]:
         "source_file_index": source_file_index,
         "source_catalog": source_catalog,
         "view_index": view_index,
+        "default_perspective_id": "combined",
+        "perspective_index": _project_perspectives(root_view_id, view_index, node_index, perspectives),
     }
     if "project" in result:
         projection["project"] = deepcopy(result["project"])

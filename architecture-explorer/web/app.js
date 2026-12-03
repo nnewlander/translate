@@ -65,6 +65,18 @@
   const nodeReviewFor = (module) => module.review_detail || null;
   const viewById = projection.view_index || {};
   const rootView = viewById[projection.root_view_id];
+  const defaultPerspectiveId = projection.default_perspective_id || "combined";
+  const perspectives = projection.perspective_index || {
+    combined: {
+      id: "combined", overview_view_id: projection.root_view_id,
+      view_ids: Object.keys(viewById),
+      node_ids: [...new Set(Object.values(viewById).flatMap(
+        (view) => view.appearances.map(({ node_id }) => node_id),
+      ))],
+      relationship_ids: [...new Set(Object.values(viewById).flatMap((view) => view.relationship_ids))],
+    },
+  };
+  const hasPerspectiveChoices = Object.keys(perspectives).length > 1;
   const moduleById = projection.node_index || {};
   const relationshipRecordById = projection.relationship_index || {};
   const relationships = Object.entries(projection.relationship_index || {})
@@ -114,7 +126,9 @@
       (callsByDefinitionEvidenceId[record.call.enclosing_definition_evidence_id] ||= []).push(record.call);
     }
   }
-  let state = stateApi.initialState(projection.root_view_id);
+  let state = stateApi.initialState(
+    projection.root_view_id, hasPerspectiveChoices ? defaultPerspectiveId : undefined,
+  );
   let suppressNextClick = false;
   let dialogOpener = null;
   let globalView;
@@ -125,6 +139,7 @@
   const candidateCollaborationList = document.querySelector("#candidate-collaboration-list");
   const modulesHeading = document.querySelector("#modules-heading");
   const heroTitle = document.querySelector(".hero h1");
+  heroTitle.tabIndex = -1;
   const heroSubtitle = document.querySelector("#view-subtitle");
   const heroStatus = document.querySelector("#view-status");
   const heroLede = document.querySelector(".hero .lede");
@@ -870,7 +885,8 @@
   const candidateRelationshipsForNode = (nodeId) => Object.entries(projection.relationship_index || {})
     .filter(([, relationship]) => Boolean(relationship.object_key))
     .map(([, relationship]) => relationship)
-    .filter((item) => item.source_node_id === nodeId || item.target_node_id === nodeId);
+    .filter((item) => (item.source_node_id === nodeId || item.target_node_id === nodeId)
+      && relationshipInCurrentSurface(item.id));
 
   const showCandidateRelationship = (collaboration) => {
     const source = moduleById[collaboration.source_node_id];
@@ -905,7 +921,8 @@
   const relationshipsForModule = (moduleId) => {
     const childReferences = childById[moduleId]?.source_assignment?.relationship_ids || [];
     const direct = relationships.filter((item) => item.source_node_id === moduleId || item.target_node_id === moduleId).map((item) => item.id);
-    return [...new Set([...childReferences, ...direct])].map((id) => relationshipById[id]).filter(Boolean);
+    return [...new Set([...childReferences, ...direct])]
+      .filter(relationshipInCurrentSurface).map((id) => relationshipById[id]).filter(Boolean);
   };
 
   const candidateKindFor = (module) => module.node_type === "component" ? "组件" : "职责";
@@ -1100,8 +1117,27 @@
   const dispatch = (action) => { state = stateApi.reduce(state, action); };
   const currentView = () => viewById[state.levelId] || rootView;
   const currentFrame = () => state.navigationPath.at(-1);
+  const currentPerspective = () => perspectives[currentFrame().perspectiveId || defaultPerspectiveId];
+  const relationshipInCurrentSurface = (id) => currentFrame().kind !== "global"
+    || currentPerspective().relationship_ids.includes(id);
+  const readingNodes = new WeakMap();
+  const readingFocus = new WeakMap();
+  const visitState = new WeakMap();
+  const nodeAt = (element) => element?.closest("[data-module-id], [data-node-id]");
+  const nodeIdOf = (element) => {
+    const node = nodeAt(element);
+    return node?.dataset.moduleId || node?.dataset.nodeId;
+  };
+  document.addEventListener("focusin", (event) => {
+    if (event.target.closest("main") && !event.target.closest("#bottom-navigation")) {
+      readingFocus.set(currentFrame(), captureFocus(event.target));
+    }
+    const nodeId = nodeIdOf(event.target);
+    if (nodeId) readingNodes.set(currentFrame(), nodeId);
+  });
   let edgeFrame = 0;
   let edgeTimer = 0;
+  let pendingLocalGraphFocus;
 
   const visibleGraphEdges = () => {
     const view = currentView();
@@ -1405,11 +1441,20 @@
   const drawRelationshipGraph = () => {
     edgeFrame = 0;
     edgeTimer = 0;
+    const activeElement = document.activeElement;
+    const pending = pendingLocalGraphFocus;
+    pendingLocalGraphFocus = null;
+    const focusAfterDraw = relationshipLabelLayer.contains(activeElement)
+      ? graphFocusSelector(activeElement)
+      : pending?.frame === currentFrame() && pending.fallback === activeElement ? pending.selector : null;
     relationshipEdgeLayer.replaceChildren(); relationshipLabelLayer.replaceChildren();
     delete graphSurface.dataset.layoutStatus;
     const visibleEdges = visibleGraphEdges();
     relationshipGraph.hidden = visibleEdges.length === 0;
-    if (!visibleEdges.length) return;
+    if (!visibleEdges.length) {
+      if (focusAfterDraw) heroTitle.focus({ preventScroll: true });
+      return;
+    }
     const surfaceRect = graphSurface.getBoundingClientRect();
     const width = Math.max(1, graphSurface.clientWidth); const height = Math.max(1, graphSurface.clientHeight);
     relationshipGraph.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -1488,6 +1533,9 @@
       failure.setAttribute("role", "alert");
       relationshipLabelLayer.append(failure);
     }
+    if (focusAfterDraw) {
+      (document.querySelector(focusAfterDraw) || heroTitle).focus({ preventScroll: true });
+    }
   };
 
   const scheduleRelationshipGraph = () => {
@@ -1501,7 +1549,9 @@
   };
 
   const renderNavigation = () => {
-    const view = currentView(); const atTop = view.id === projection.root_view_id;
+    const view = currentView();
+    const perspective = currentPerspective();
+    const atTop = view.id === perspective.overview_view_id;
     breadcrumb.replaceChildren();
     state.navigationPath.forEach((frame, index) => {
       if (index) breadcrumb.append(text("span", "›", "crumb-separator"));
@@ -1522,8 +1572,10 @@
     const reviewLabels = [...new Set(visibleReviews.map(projectedReviewLabel))];
     heroStatus.hidden = !reviewLabels.length;
     heroStatus.textContent = reviewLabels.length ? `对象可信状态：${reviewLabels.join(" / ")}` : "";
-    heroLede.textContent = view.coverage_note;
-    modulesHeading.textContent = (atTop && presentation.root_heading) || "候选职责与组件";
+    heroLede.textContent = [currentFrame().notice, view.coverage_note,
+      atTop && perspective.coverage_note !== view.coverage_note ? perspective.coverage_note : null,
+    ].filter(Boolean).join(" ");
+    modulesHeading.textContent = (view.id === projection.root_view_id && presentation.root_heading) || "候选职责与组件";
   };
 
   const cardFor = (module, appearance, isChild, isScopeNode = false) => {
@@ -1562,12 +1614,13 @@
     article.append(statuses);
     const activate = () => {
       const wasMenuOpen = Boolean(state.contextMenu);
-      const previousViewId = state.levelId;
-      dispatch({ type: "APPEARANCE_PRIMARY", nodeId: module.id, primaryAction: appearance.primary_action, isScopeNode });
-      if (state.levelId !== previousViewId) {
-        render();
+      const action = { type: "APPEARANCE_PRIMARY", nodeId: module.id, primaryAction: appearance.primary_action, isScopeNode };
+      readingNodes.set(currentFrame(), module.id);
+      if (!wasMenuOpen && primaryAction?.kind === "open-view") {
+        navigate(action, captureFocus(article));
         return;
       }
+      dispatch(action);
       if (wasMenuOpen) {
         renderContextMenu();
         return;
@@ -1678,30 +1731,67 @@
   };
   const render = () => {
     renderContextMenu();
-    if (globalView?.render(currentFrame(), state.focusNodeId)) {
-      if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
-      return;
-    }
+    if (globalView?.render(currentFrame())) return;
     renderNavigation(); renderModules(); scheduleRelationshipGraph();
-    if (state.focusNodeId) {
-      const focusNodeId = state.focusNodeId;
-      window.setTimeout(() => grid.querySelector(`[data-module-id="${CSS.escape(focusNodeId)}"]`)?.focus({ preventScroll: true }), 0);
-      dispatch({ type: "FOCUS_RESTORED" });
-    }
   };
 
-  const navigate = (action) => {
-    const previousPath = state.navigationPath;
+  const focusNodeIn = (frame, nodeId) => {
+    if (!nodeId) return null;
+    const escaped = CSS.escape(nodeId);
+    return frame.kind === "global"
+      ? document.querySelector(`#global-view-nodes [data-node-id="${escaped}"]`)
+      : grid.querySelector(`[data-module-id="${escaped}"]`);
+  };
+  const graphFocusSelector = (element) => {
+    if (!element) return null;
+    const parent = element.closest("#global-view-edges")
+      ? "#global-view-edges"
+      : element.closest("#relationship-label-layer") ? "#relationship-label-layer" : null;
+    if (!parent) return null;
+    const attributes = ["data-relationship-id", "data-collaboration-id", "data-decomposition-id", "data-trunk-id"];
+    const attribute = attributes.find((key) => element.hasAttribute(key));
+    return attribute ? `${parent} [${attribute}="${CSS.escape(element.getAttribute(attribute))}"]` : null;
+  };
+  const captureFocus = (opener) => ({
+    opener, nodeId: nodeIdOf(opener), graphFocus: graphFocusSelector(opener),
+  });
+  const navigate = (action, focus = captureFocus(document.activeElement)) => {
+    const previous = currentFrame();
+    const saved = {
+      ...focus,
+      x: window.scrollX, y: window.scrollY,
+      viewport: previous.kind === "global" ? globalView.readViewport() : null,
+    };
     dispatch(action);
+    const frame = currentFrame();
+    if (frame === previous) return;
+    pendingLocalGraphFocus = null;
+    visitState.set(previous, saved);
     render();
-    const departed = previousPath[state.navigationPath.length];
-    if (departed?.kind === "global") globalView.restoreLocalOrigin(departed);
+    const visit = visitState.get(frame);
+    const focusNode = focusNodeIn(frame, state.focusNodeId || visit?.nodeId);
+    const localGraphFocus = frame.kind === "global" ? null : visit?.graphFocus;
+    const focusRelationship = visit?.graphFocus && !localGraphFocus
+      && document.querySelector(visit.graphFocus);
+    const originalOpener = !localGraphFocus
+      && visit?.opener !== document.body && visit?.opener?.getClientRects().length
+      ? visit.opener : null;
+    const target = focusNode || focusRelationship || originalOpener
+      || (frame.kind === "global" ? globalView.canvas : heroTitle);
+    target.focus({ preventScroll: Boolean(visit) });
+    if (frame.kind !== "global" && (visit || !state.focusNodeId)) {
+      window.scrollTo(visit?.x || 0, visit?.y || 0);
+    }
+    if (localGraphFocus) {
+      pendingLocalGraphFocus = { frame, fallback: target, selector: localGraphFocus };
+    }
+    if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
   };
   const goBack = () => navigate({ type: "BACK" });
   backButton.addEventListener("click", goBack);
-  homeButton.addEventListener("click", () => {
-    dispatch({ type: "HOME" }); render();
-  });
+  homeButton.addEventListener("click", () => navigate({
+    type: "HOME", targetViewId: currentPerspective().overview_view_id,
+  }));
   contextDetailToggle.addEventListener("click", () => {
     const moduleId = state.contextMenu?.moduleId; if (!moduleId) return;
     dispatch({ type: "NODE_DETAIL_TOGGLE", moduleId }); render();
@@ -1754,7 +1844,7 @@
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleRelationshipGraph).observe(graphSurface);
 
 
-  const bindGlobalViewport = (canvas, bounds) => {
+  const bindGlobalViewport = (canvas, boundsForCurrentPerspective) => {
     const rightNavigation = bottomNavigation.querySelector(".floating-nav-right");
     const read = () => {
       const { x, y, width, height } = canvas.viewBox.baseVal;
@@ -1767,6 +1857,7 @@
     };
     const screenScale = (box) => Math.min(canvas.clientWidth / box.width, canvas.clientHeight / box.height);
     const fit = () => {
+      const bounds = boundsForCurrentPerspective();
       const canvasRect = canvas.getBoundingClientRect();
       if (!canvasRect.width || !canvasRect.height) {
         restore(bounds);
@@ -1792,6 +1883,7 @@
       restore({ ...box, x: box.x - dx / scale, y: box.y - dy / scale });
     };
     const zoom = (factor, anchor = center()) => {
+      const bounds = boundsForCurrentPerspective();
       const box = read();
       const scale = screenScale(box);
       const middle = center();
@@ -1899,13 +1991,14 @@
     return [name];
   };
 
-  const compatibleGardenTrunks = (layout, routeHints, cells) => {
-    const used = new Set();
+  const compatibleGardenTrunks = (layout, routeHints, cells, relationshipIds) => {
+    const trunkRoutes = new Map();
     const trunks = [];
     for (const { relationships, points } of layout.trunks || []) {
-      const ids = [...new Set(relationships)];
+      const declaredIds = [...new Set(relationships)];
+      const ids = declaredIds.filter((id) => relationshipIds.has(id));
       const members = ids.map((id) => Object.hasOwn(relationshipRecordById, id) && relationshipRecordById[id]);
-      if (members.length < 2 || members.some((member) => !member || used.has(member.id))) continue;
+      if (!members.length || members.some((member) => !member || trunkRoutes.has(member.id))) continue;
       const [first] = members;
       const target = cells.get(first.target_node_id);
       if (!target || !isCardPort(points.at(-1), target)) continue;
@@ -1919,10 +2012,14 @@
           && member.target_node_id === first.target_node_id && member.semantic === first.semantic
           && member.review.result === first.review.result && member.review.state === first.review.state;
       })) continue;
-      trunks.push({ points, members });
-      ids.forEach((id) => used.add(id));
+      const shared = members.length > 1;
+      if (shared) trunks.push({ id: JSON.stringify(declaredIds.sort()), points, members });
+      for (const id of ids) {
+        const branch = routeHints.get(id).points;
+        trunkRoutes.set(id, { points: shared ? branch : [...branch, ...points.slice(1)], shared });
+      }
     }
-    return { trunks, branches: used };
+    return { trunks, trunkRoutes };
   };
 
   const chooseGardenRelationship = (members, opener, openRelationship) => {
@@ -1947,12 +2044,12 @@
     chooser.showModal();
   };
 
-  const drawGardenRelationships = ({ canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship }) => {
+  const drawGardenRelationships = ({ canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship, relationshipIds }) => {
     const defs = canvas.querySelector("defs");
     const measurements = [];
     const wires = [];
     const routeHints = new Map(layout.routes || []);
-    const { trunks, branches } = compatibleGardenTrunks(layout, routeHints, cells);
+    const { trunks, trunkRoutes } = compatibleGardenTrunks(layout, routeHints, cells, relationshipIds);
     const hitLayer = svgElement("g", { "aria-hidden": "true" });
     // Every label takes precedence over the enlarged wire hit areas.
     edgeLayer.append(hitLayer);
@@ -2012,6 +2109,7 @@
     };
 
     for (const relation of Object.values(relationshipRecordById)) {
+      if (!relationshipIds.has(relation.id)) continue;
       const source = cells.get(relation.source_node_id);
       const target = cells.get(relation.target_node_id);
       if (!source || !target) continue;
@@ -2025,14 +2123,14 @@
       });
       const activate = () => openRelationship(relation.id, group);
       const hint = routeHints.get(relation.id);
-      const branch = branches.has(relation.id);
-      const accepted = branch || (hint && isCardPort(hint.points[0], source) && isCardPort(hint.points.at(-1), target));
+      const trunkRoute = trunkRoutes.get(relation.id);
+      const accepted = trunkRoute || (hint && isCardPort(hint.points[0], source) && isCardPort(hint.points.at(-1), target));
       const { start, end } = edgeEndpoints(source, target, { left: bounds.x, top: bounds.y });
-      const points = accepted ? hint.points : [[start.x, start.y], [end.x, end.y]];
+      const points = trunkRoute?.points ?? (accepted ? hint.points : [[start.x, start.y], [end.x, end.y]]);
       const [x, y] = accepted ? hint.label : [(start.x + end.x) / 2, (start.y + end.y) / 2];
       const fontSize = accepted ? hint.font_size || 17 : 17;
       const rows = gardenLabelLines(name, accepted ? hint.wrap : undefined);
-      const line = drawWire(group, points, relation, activate, !branch);
+      const line = drawWire(group, points, relation, activate, !trunkRoute?.shared);
       const maskId = `global-label-mask-${measurements.length}`;
       const mask = svgElement("mask", {
         id: maskId, ...bounds, maskUnits: "userSpaceOnUse", maskContentUnits: "userSpaceOnUse",
@@ -2054,12 +2152,13 @@
       edgeLayer.append(group);
       measurements.push({ line, label, labelHit, mask, maskId });
     }
-    for (const { points, members } of trunks) {
+    for (const { id, points, members } of trunks) {
       const [first] = members;
       const targetName = moduleById[first.target_node_id].name;
       const group = svgElement("g", {
         class: `global-edge global-trunk ${first.semantic} review-${projectedReviewClass(first.review)}`,
         tabindex: 0, role: "button", "data-target-node-id": first.target_node_id,
+        "data-trunk-id": id,
         "aria-label": `查看指向${targetName}的${members.length}条共享关系`,
       });
       const activate = () => chooseGardenRelationship(members, group, openRelationship);
@@ -2086,6 +2185,78 @@
     };
   };
 
+  const chooser = document.querySelector("#global-view-chooser");
+  const chooserTitle = document.querySelector("#global-view-chooser-title");
+  const destinations = document.querySelector("#global-view-destinations");
+  const chooseDestination = (title, options, opener, choose, cancelLabel) => {
+    chooserTitle.textContent = title;
+    chooser.querySelector(".dialog-close").setAttribute("aria-label", cancelLabel);
+    destinations.replaceChildren(...options.map(({ id, label, current }) => {
+      const button = text("button", current ? `${label}（当前）` : label, "evidence-link");
+      button.type = "button";
+      button.dataset.viewId = id;
+      if (current) {
+        button.setAttribute("aria-current", "true");
+        button.autofocus = true;
+      }
+      button.addEventListener("click", () => {
+        chooser.close();
+        choose(id);
+      });
+      return button;
+    }));
+    opener.focus({ preventScroll: true });
+    chooser.showModal();
+  };
+  chooser.addEventListener("click", (event) => {
+    if (event.target !== chooser) return;
+    const { left, right, top, bottom } = chooser.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      chooser.close();
+    }
+  });
+
+  const initializePerspectiveNavigation = () => {
+    const toggle = document.querySelector("#perspective-button");
+    if (!hasPerspectiveChoices) return;
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      const frame = currentFrame();
+      const activePerspective = currentPerspective();
+      const originFocus = readingFocus.get(frame) || captureFocus(toggle);
+      chooseDestination("切换视角", Object.values(perspectives).map((item) => ({
+        id: item.id, label: item.display_name, current: item === activePerspective,
+      })), toggle, (id) => {
+        const target = perspectives[id];
+        if (target === activePerspective) return;
+        if (frame.kind === "global") {
+          navigate({ type: "GLOBAL_SWITCH_PERSPECTIVE", perspectiveId: id }, originFocus);
+          return;
+        }
+        const nodeId = readingNodes.get(frame) || currentView().scope_node_id;
+        const locations = nodeId && Object.hasOwn(target.locations_by_node, nodeId)
+          ? target.locations_by_node[nodeId] : [];
+        const enter = (location) => navigate({
+          type: "PERSPECTIVE_ENTER",
+          perspectiveId: id,
+          targetViewId: location?.view_id || target.overview_view_id,
+          nodeId: location?.node_id,
+          originNodeId: originFocus.nodeId,
+          notice: location ? null : nodeId
+            ? `${target.display_name}尚未收录「${moduleById[nodeId].name}」的位置，已打开总览。`
+            : `已打开${target.display_name}总览。`,
+        }, originFocus);
+        if (locations.length < 2) enter(locations[0]);
+        else chooseDestination(
+          `在${target.display_name}继续阅读「${moduleById[nodeId].name}」`,
+          locations.map(({ view_id, label }) => ({ id: view_id, label })),
+          toggle, (viewId) => enter(locations.find((location) => location.view_id === viewId)),
+          "取消选择阅读位置",
+        );
+      }, "取消切换视角");
+    });
+  };
+
   const initializeGlobalView = () => {
     const main = document.querySelector("main");
     const toggle = document.querySelector("#global-view-button");
@@ -2094,20 +2265,16 @@
     const zoneLayer = document.querySelector("#global-view-zones");
     const edgeLayer = document.querySelector("#global-view-edges");
     const nodeLayer = document.querySelector("#global-view-nodes");
-    const chooser = document.querySelector("#global-view-chooser");
-    const chooserTitle = document.querySelector("#global-view-chooser-title");
-    const destinations = document.querySelector("#global-view-destinations");
+    const coverage = document.querySelector("#global-view-coverage");
     const svgElement = (tag, attributes) => {
       const element = document.createElementNS(canvas.namespaceURI, tag);
       for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
       return element;
     };
 
-    const nodeIds = [...new Set(Object.values(viewById).flatMap(
-      (view) => view.appearances.map(({ node_id }) => node_id),
-    ))];
     const layout = projectPage.garden_layout || {};
     const [layoutWidth, layoutHeight] = layout.size || [0, 0];
+    const nodeIds = [...new Set(Object.values(perspectives).flatMap((item) => item.node_ids))];
     const positions = new Map(layout.nodes || []);
     const unplaced = nodeIds.filter((id) => !positions.has(id));
     const cardWidth = 236;
@@ -2126,48 +2293,30 @@
     }));
     const extent = [...cells.values()];
     const margin = unplaced.length ? 60 : 0;
-    const bounds = Object.freeze({
+    const layoutBounds = Object.freeze({
       x: 0,
       y: 0,
       width: Math.max(1, layoutWidth, ...extent.map(({ right }) => right + margin)),
       height: Math.max(1, layoutHeight, ...extent.map(({ bottom }) => bottom + margin)),
     });
-    const viewport = bindGlobalViewport(canvas, bounds);
-    const { fit } = viewport;
-    const visitState = new WeakMap();
-    const internalViews = new Map();
-    for (const view of Object.values(viewById)) {
-      if (!view.scope_node_id) continue;
-      if (!internalViews.has(view.scope_node_id)) internalViews.set(view.scope_node_id, []);
-      internalViews.get(view.scope_node_id).push(view);
-    }
-    const enter = (nodeId, viewId) => {
-      visitState.get(currentFrame()).viewport = viewport.read();
-      dispatch({ type: "GLOBAL_ENTER_VIEW", nodeId, targetViewId: viewId });
-      render();
-      window.scrollTo(0, 0);
-    };
+    let bounds = layoutBounds;
+    const viewport = bindGlobalViewport(canvas, () => bounds);
     const openNode = (node, opener) => {
       opener.focus({ preventScroll: true });
-      const options = internalViews.get(node.id) || [];
+      const options = currentPerspective().view_ids.map((id) => viewById[id])
+        .filter((view) => view.scope_node_id === node.id);
+      const enter = (viewId) => navigate({
+        type: "GLOBAL_ENTER_VIEW", nodeId: node.id, targetViewId: viewId,
+      }, captureFocus(opener));
       if (!options.length) {
         dialogOpener = opener;
         showModuleDetail(node);
       } else if (options.length === 1) {
-        enter(node.id, options[0].id);
+        enter(options[0].id);
       } else {
-        chooserTitle.textContent = node.name;
-        destinations.replaceChildren(...options.map((view) => {
-          const button = text("button", view.display_name, "evidence-link");
-          button.type = "button";
-          button.dataset.viewId = view.id;
-          button.addEventListener("click", () => {
-            chooser.close();
-            enter(node.id, view.id);
-          });
-          return button;
-        }));
-        chooser.showModal();
+        chooseDestination(node.name, options.map((view) => ({
+          id: view.id, label: view.display_name,
+        })), opener, enter, "取消选择内部视图");
       }
     };
     const bindActivation = (element, activate) => {
@@ -2179,59 +2328,89 @@
       });
     };
 
-    const rootIds = new Set(viewById[projection.root_view_id].appearances.map(({ node_id }) => node_id));
-    for (const { x, y, width, height, tint } of layout.zones || []) {
-      const area = svgElement("foreignObject", { x, y, width, height });
-      const wash = text("div", "", "global-zone");
-      wash.style.setProperty("--zone-tint", tint);
-      area.append(wash);
-      zoneLayer.append(area);
-    }
-    for (const [id, cell] of cells) {
-      const node = moduleById[id];
-      const group = svgElement("g", {
-        "data-node-id": id, class: rootIds.has(id) ? "global-node global-root-node" : "global-node",
-        role: "button", "aria-label": node.name, tabindex: 0,
-      });
-      const name = svgElement("foreignObject", {
-        x: cell.left, y: cell.top, width: cardWidth, height: cardHeight,
-      });
-      name.append(text("div", node.name, "global-node-name"));
-      group.append(svgElement("rect", {
-        x: cell.left, y: cell.top, width: cardWidth, height: cardHeight, rx: 17,
-      }), name);
-      bindActivation(group, () => openNode(node, group));
-      nodeLayer.append(group);
-    }
-
     const openRelationship = (id, opener = document.activeElement) => {
       const relationship = relationshipRecordById[id];
-      if (!Object.hasOwn(relationshipRecordById, id) || !relationship) return false;
+      if (currentFrame().kind !== "global" || !relationshipInCurrentSurface(id)
+        || !Object.hasOwn(relationshipRecordById, id) || !relationship) return false;
       dialogOpener = opener;
       if (relationship.object_key) showCandidateRelationship(relationship);
       else activateRelationship(id);
       return true;
     };
 
-    const measureGardenLabels = drawGardenRelationships({
-      canvas, edgeLayer, cells, layout, bounds, svgElement, openRelationship,
-    });
+    const draw = (perspective) => {
+      zoneLayer.replaceChildren();
+      edgeLayer.replaceChildren();
+      nodeLayer.replaceChildren();
+      canvas.querySelector("defs").replaceChildren();
+      const visibleCells = new Map(perspective.node_ids.map((id) => [id, cells.get(id)]));
+      const rootIds = new Set(viewById[perspective.overview_view_id].appearances.map(({ node_id }) => node_id));
+      const isCombined = perspective.id === defaultPerspectiveId;
+      for (const { x, y, width, height, tint } of isCombined ? layout.zones || [] : []) {
+        const area = svgElement("foreignObject", { x, y, width, height });
+        const wash = text("div", "", "global-zone");
+        wash.style.setProperty("--zone-tint", tint);
+        area.append(wash);
+        zoneLayer.append(area);
+      }
+      for (const [id, cell] of visibleCells) {
+        const node = moduleById[id];
+        const group = svgElement("g", {
+          "data-node-id": id, class: rootIds.has(id) ? "global-node global-root-node" : "global-node",
+          role: "button", "aria-label": node.name, tabindex: 0,
+        });
+        const name = svgElement("foreignObject", {
+          x: cell.left, y: cell.top, width: cardWidth, height: cardHeight,
+        });
+        name.append(text("div", node.name, "global-node-name"));
+        group.append(svgElement("rect", {
+          x: cell.left, y: cell.top, width: cardWidth, height: cardHeight, rx: 17,
+        }), name);
+        bindActivation(group, () => openNode(node, group));
+        nodeLayer.append(group);
+      }
+      const measureLabels = drawGardenRelationships({
+        canvas, edgeLayer, cells: visibleCells, layout, bounds: layoutBounds, svgElement,
+        openRelationship, relationshipIds: new Set(perspective.relationship_ids),
+      });
+      measureLabels();
+      if (isCombined) return layoutBounds;
+      const boxes = [nodeLayer.getBBox()];
+      if (perspective.relationship_ids.length) boxes.push(edgeLayer.getBBox());
+      const margin = 32;
+      const x = Math.min(...boxes.map((box) => box.x)) - margin;
+      const y = Math.min(...boxes.map((box) => box.y)) - margin;
+      return {
+        x, y,
+        width: Math.max(...boxes.map((box) => box.x + box.width)) + margin - x,
+        height: Math.max(...boxes.map((box) => box.y + box.height)) + margin - y,
+      };
+    };
 
-    const renderGlobal = (frame, focusNodeId) => {
+    let drawnPerspective = null;
+    let renderedFrame = null;
+    const renderGlobal = (frame) => {
       const showing = frame.kind === "global";
-      if (panel.hidden === !showing) return showing;
+      if (renderedFrame === (showing ? frame : null)) return showing;
+      renderedFrame = showing ? frame : null;
       panel.hidden = !showing;
       toggle.setAttribute("aria-expanded", String(showing));
       main.classList.toggle("show-global-view", showing);
       if (!showing) return false;
       bottomNavigation.hidden = false;
       backButton.hidden = false;
-      const savedViewport = visitState.get(frame).viewport;
+      const perspective = currentPerspective();
+      const isCombined = perspective.id === defaultPerspectiveId;
+      coverage.hidden = isCombined;
+      coverage.textContent = isCombined ? "" : `${perspective.display_name} · ${perspective.coverage_note}`;
+      canvas.setAttribute("aria-label", isCombined ? "当前项目的全局架构图" : `${perspective.display_name}的全局架构图`);
+      if (drawnPerspective !== perspective) {
+        bounds = draw(perspective);
+        drawnPerspective = perspective;
+      }
+      const savedViewport = visitState.get(frame)?.viewport;
       if (savedViewport) viewport.restore(savedViewport);
-      else fit();
-      measureGardenLabels();
-      const focusedNode = focusNodeId && nodeLayer.querySelector(`[data-node-id="${CSS.escape(focusNodeId)}"]`);
-      (focusedNode || canvas).focus({ preventScroll: true });
+      else viewport.fit();
       return true;
     };
     const open = () => {
@@ -2239,31 +2418,17 @@
         canvas.focus({ preventScroll: true });
         return;
       }
-      const opener = document.activeElement;
-      const origin = {
-        x: window.scrollX,
-        y: window.scrollY,
-        opener,
-        nodeId: opener?.closest("[data-module-id]")?.dataset.moduleId,
-      };
-      dispatch({ type: "GLOBAL_OPEN" });
-      visitState.set(currentFrame(), origin);
-      render();
+      navigate({ type: "GLOBAL_OPEN" });
     };
     const close = () => { if (currentFrame().kind === "global") goBack(); };
-    const restoreLocalOrigin = (frame) => {
-      const { x, y, opener, nodeId } = visitState.get(frame);
-      const originNode = nodeId && grid.querySelector(`[data-module-id="${CSS.escape(nodeId)}"]`);
-      const focusTarget = opener?.getClientRects().length && opener !== document.body ? opener : originNode || toggle;
-      focusTarget.focus({ preventScroll: true });
-      window.scrollTo(x, y);
-    };
     toggle.hidden = false;
     toggle.addEventListener("click", open);
     window.ARCHITECTURE_EXPLORER_GLOBAL_VIEW = Object.freeze({
-      projection, canvas, bounds, fit, open, close, openRelationship,
+      projection, canvas, get bounds() { return bounds; },
+      get perspective() { return currentPerspective(); },
+      fit: viewport.fit, open, close, openRelationship,
     });
-    globalView = { render: renderGlobal, restoreLocalOrigin };
+    globalView = { render: renderGlobal, canvas, readViewport: viewport.read };
   };
 
   const history = navigation.history_and_auxiliary;
@@ -2288,8 +2453,8 @@
     workflowToggle.textContent = active ? "取消流程高亮" : "高亮最小生产流程";
   });
 
+  if (hasGlobalView) document.querySelector("main").classList.add("has-project-navigation");
   if (project) {
-    document.querySelector("main").classList.add("has-project-navigation");
     document.querySelector(".hero .eyebrow").textContent = `${project.name} · Architecture Explorer`;
     document.title = `${project.name} · Architecture Explorer`;
     if (projectPage.selector_href) {
@@ -2301,5 +2466,6 @@
     if (candidateOnly) document.querySelector(".relationships").hidden = relationships.length === 0;
   }
   if (hasGlobalView) initializeGlobalView();
+  initializePerspectiveNavigation();
   initializeSourceFacts(); renderRelationships(); render();
 })();

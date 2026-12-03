@@ -2,7 +2,34 @@
   "project_id": "itsdangerous",
   "revision": "096c8d42545d3b68ea21a4f890fb2b2d8979c0bd",
   "schema": "architecture-explorer.view-definitions.v1",
+  "perspectives": [
+    {
+      "id": "data-flow",
+      "display_name": "数据流视角",
+      "overview_view_id": "data-root",
+      "view_ids": ["data-root", "serializer-internals", "signer-internals"],
+      "coverage_note": "固定快照显示序列化器如何产生载荷并把它交给签名器。签名器使用显式配置的算法，只有未指定时才选用 HMAC。一次实际签名所用的算法仍须核对当次配置。"
+    }
+  ],
   "views": [
+    {
+      "id": "data-root",
+      "display_name": "数据流总览",
+      "perspective": "data-flow",
+      "coverage_note": "从序列化与签名交接开始，继续追踪算法调用。",
+      "appearances": [
+        {
+          "node_id": "serializer",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "serializer-internals",
+            "transition_kind": "perspective",
+            "destination_label": "追踪载荷如何交给签名器"
+          }
+        }
+      ],
+      "relationship_ids": []
+    },
     {
       "id": "overview",
       "display_name": "ItsDangerous 架构概览",
