@@ -1,0 +1,168 @@
+{
+  "schema": "architecture-explorer.batch-anchor-confirmation-candidate.v1",
+  "status": "READY",
+  "publication_sha256": "4a3c415742ba7d947a33b756e0c82818642f11cc0f75b9afd200813ad4f34bc8",
+  "receipts_sha256": "fbd2edd35f17ec61e2d0c72bdbbc24f8e0ce0da0e51681a7cbf6326d9f00f44f",
+  "batch_sha256": "f779cb43a27bc82ad92f5814269b651f953fd7de8be442d43d972ce8d4512fe8",
+  "first_confirmation_sha256": "85ed967ef6bb0a6d97b512b89f39fdaac064548a124eeec31864eaf94756a70d",
+  "object_keys": [
+    "candidate-node::quality-human-required-triage"
+  ],
+  "entries": {
+    "candidate-node::quality-human-required-triage": {
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "quality-human-required-triage"
+        },
+        "result": "APPROVED",
+        "reason": "修订后的讲解区分了分诊器自身的静态判定规则、不同生产调用路径的实际参数、人工裁决入口自身的核验条件，以及实际运行需要的独立证据，修正了此前将局部规则泛化为生产统一保证的问题。",
+        "scope": "FULL_PACKET",
+        "packet_sha256": "5a653b97903077164be3329e5689b6c6d59ed23fa3aca8d07bd109f8855919f0",
+        "reviewed_source_snapshot": {
+          "revision": "91063777de6e225e8537d5837c831c72cc957d7a",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "898e88898e43eee7db00800971e3ccb1f9889c2a0433414f59263b02c052578f",
+          "candidate_fact_sha256": "5eb0c222987ad3dcf4d3e802405e27682c65effaab007946a189c3ca82610dec",
+          "claims_sha256": "fabc3f0e4572f2ed8945c54ff86feb315e01d4c659be2be48d746c683aaca9b2",
+          "candidate_evidence_sha256": "233278ad338be2341c1873feb8fe422c74786d943901c7ba583bccda7b1a9ce8",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "quality-human-required-triage"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "质量异常分诊",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "分诊器按收到的终态、载荷及调用方要求判定。生产复处理、硬阻断及直接裁决调用各有输入边界。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "看到「需要人工」先确认这次走了哪条路径。分诊器按调用方交来的结果、材料要求和升级理由判去向。人工裁决入口另有自己的参数和核验。",
+              "title": "同样写着 HUMAN_REQUIRED，为什么去向不同？",
+              "conditions": [
+                "材料有缺口：按当前单元的要求补齐审核上下文，再在允许的复处理路径重新核对。",
+                "就分诊器而言，传入已通过的终态会得到 RESOLVED。传入 HUMAN_REQUIRED、按本次要求检查无缺口且有明确升级理由时，才返回 TRUE_SEMANTIC_HUMAN。",
+                "既有 RAW 的复处理分支传入复处理终态和重建的上下文要求，这个调用没有传升级理由。硬阻断分支在没有既有分诊记录时，传入当前结果的语义终态、保存的载荷和空的上下文要求，仍检查载荷及其 V2 版本。",
+                "生产另有一处人工裁决调用直接传入 TRUE_SEMANTIC_HUMAN。入口核验当前单元的有效源文及审核组，批准的改动还要通过 QA。",
+                "尚无复处理终态且没有缺口时，结果为 UNKNOWN。"
+              ],
+              "examples": [
+                "仓库 Chapter 1 的历史记录（docs/DECISIONS.md 第 197、225 行）：body.p.01102 的正文以 inevi- 截断。核对 OOXML 定位、分节关系与 PDF 阅读顺序后，发现续文在 footer39.xml 的 table.，因而重分类为可恢复的结构续接。",
+                "把齐全的续段材料和 HUMAN_REQUIRED 终态交给分诊器，单有「重试已用完」的标志仍得不到 TRUE_SEMANTIC_HUMAN。",
+                "分诊测试中，同一份齐全的正文续段材料在复处理仍为 HUMAN_REQUIRED 且附有 RECOVERY_EXHAUSTED_MATERIAL_DEFECT 时进入 TRUE_SEMANTIC_HUMAN。"
+              ],
+              "unknowns": "历史续段案例早于当前分诊路径。后两个例子来自静态规则和仓库测试。某次生产走了哪条路径、是否实际送审或裁决，要分别核对该单元的审核载荷、终态、分诊记录、升级包及实际裁决和 QA 结果。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+                "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+                "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+                "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。",
+              "retained_unknowns": [
+                "某次生产采用哪一调用路径、具体载荷与终态、是否进入裁决及 QA 结果需要当次工件。",
+                "历史 Chapter 1 续段案例早于当前生产分诊路径。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "display_name": "质量异常分诊",
+      "publication_key": "4d8677215d6095d87078a79914d470889d4cb4275cf9f458186eee33c37bed3b",
+      "decision_sha256": "cdaad2611222c7f59f5ca1aca8d0f677dc9f7d5ae242cffa7b9712a0caca4898",
+      "packet_sha256": "5a653b97903077164be3329e5689b6c6d59ed23fa3aca8d07bd109f8855919f0",
+      "comment_body_sha256": "e83a5df3ebf26238d844da8d468539c6d40019321c4b5e8622c12c6ef70e632c",
+      "source_receipt_sha256": "fb75855dee14591d7dabebd9b4966c80002084c72ded8daf2d429d5a39a7cd8a",
+      "comment": {
+        "decision_id": "github-comment:7378255426",
+        "id": 7378255426,
+        "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7378255426",
+        "created_at": "2026-12-03T12:26:58Z",
+        "updated_at": "2026-12-03T12:27:06Z",
+        "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7378255426\nResult: APPROVED\nObject-Key: candidate-node + quality-human-required-triage\nClaims-SHA256: fabc3f0e4572f2ed8945c54ff86feb315e01d4c659be2be48d746c683aaca9b2\nCandidate-Fact-SHA256: 5eb0c222987ad3dcf4d3e802405e27682c65effaab007946a189c3ca82610dec\nReviewed-Revision: 91063777de6e225e8537d5837c831c72cc957d7a\nPublication-Key: 4d8677215d6095d87078a79914d470889d4cb4275cf9f458186eee33c37bed3b",
+        "author_login": "nnewlander",
+        "author_association": "OWNER",
+        "permission": "admin",
+        "role_name": "admin"
+      },
+      "anchor": {
+        "issue_id": 6740006247,
+        "issue_number": 116,
+        "comment_id": 7378255426,
+        "comment_created_at": "2026-12-03T12:26:58Z",
+        "comment_updated_at": "2026-12-03T12:27:06Z",
+        "source_receipt_sha256": "fb75855dee14591d7dabebd9b4966c80002084c72ded8daf2d429d5a39a7cd8a"
+      },
+      "errors": []
+    }
+  },
+  "errors": [],
+  "candidate_sha256": "bd7d55293036ed8d7586588e1a0bdfc511d7bfc43c56723bd68b618324f556ca"
+}

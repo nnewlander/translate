@@ -1,0 +1,20 @@
+{
+  "schema": "architecture-explorer.batch-import.v1",
+  "batch_id": "9bd6ce73dee816b15450852e16c9df7a3516a6e4550a4945f8264611172676fc",
+  "batch_sha256": "f779cb43a27bc82ad92f5814269b651f953fd7de8be442d43d972ce8d4512fe8",
+  "confirmation_sha256": "85ed967ef6bb0a6d97b512b89f39fdaac064548a124eeec31864eaf94756a70d",
+  "installation_sha256": "e4fd2e4f187698a537fa7acbc65758309616465b159dd53b214bff72db4cdab3",
+  "assessed_at": "2026-12-03T12:36:14+00:00",
+  "imported_objects": [
+    "candidate-node::quality-human-required-triage"
+  ],
+  "pending_objects": [],
+  "objects": {
+    "candidate-node::quality-human-required-triage": {
+      "decision_sha256": "cdaad2611222c7f59f5ca1aca8d0f677dc9f7d5ae242cffa7b9712a0caca4898",
+      "source_receipt_sha256": "fb75855dee14591d7dabebd9b4966c80002084c72ded8daf2d429d5a39a7cd8a",
+      "state_sha256": "8f15ef867b00cd6c0b5fcacffe4907611ccc389dacda9e01eab30681edaaac51"
+    }
+  },
+  "import_sha256": "5efb8936ea38acf8505068efc32d918df7a3e5ac152295f020305973167923ad"
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "architecture-explorer.node-review-definitions.v1",
+  "definitions": [
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "quality-human-required-triage"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "91063777de6e225e8537d5837c831c72cc957d7a",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "分诊器按收到的终态、载荷及调用方要求判定。生产复处理、硬阻断及直接裁决调用各有输入边界。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+        "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+        "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。",
+        "retained_unknowns": [
+          "某次生产采用哪一调用路径、具体载荷与终态、是否进入裁决及 QA 结果需要当次工件。",
+          "历史 Chapter 1 续段案例早于当前生产分诊路径。"
+        ]
+      },
+      "legacy_compatibility": null
+    }
+  ]
+}

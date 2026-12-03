@@ -21,4 +21,4 @@ $python = (Resolve-Path '.venv\Scripts\python.exe').Path
 
 开始 Owner 共读前，以计划导入版本重新生成 `explorer-data.json`，向原 `batch_review_cli prepare` 传入 `--import-target-data`。源和目标须是同一干净快照，并产生相同的逐对象 Packet。配置原快照导入、后续组合读取时，两者的版本应分别记录在审核交接中。此检查会在写出待阅清单前返回 `SOURCE_SNAPSHOT` 或 Packet 差异。两次精确确认、Receipt、Approval Anchor、导入预检与安全重试沿用原 v4 工作流。
 
-组合保留原可信决定和各自范围。T4 修订的「质量异常分诊」需要 Owner 重新确认其新讲解。历史 T4 Node 的批准绑定原语义，当前候选显示需复核。既有两处 428px 首次适配标签穿字按 Owner 已验收记录留档。
+组合保留原可信决定和各自范围。T4 修订后的「质量异常分诊」已通过两次精确确认并在受审原快照导入。构建从 t116-r2 读取这一批次，以现有 Continuity 判断修订后讲解在当前快照的批准范围。历史 T4 Node 的批准继续绑定原语义。既有两处 428px 首次适配标签穿字按 Owner 已验收记录留档。
