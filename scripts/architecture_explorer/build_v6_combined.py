@@ -38,7 +38,9 @@ def hashes(root, pattern="*"):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="Fresh repository-relative output directory")
-    output = parser.parse_args().output
+    parser.add_argument("--assessed-at", help="Reuse the State assessment time from an earlier build")
+    options = parser.parse_args()
+    output = options.output
     root = Path.cwd()
 
     def git(*args):
@@ -50,6 +52,7 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     project = Path("architecture-explorer")
     reviews = project / "reviews"
+    formal_state = Path("output/architecture-explorer/t5-lite/review-state.v1.json")
     build = [sys.executable, "scripts/architecture_explorer/generate_reviewed_relationship.py", "build"]
     args = [
         "--repository", ".",
@@ -58,7 +61,7 @@ def main():
         "--candidate", str(project / "review-inputs/supervisor-worker-857a4b8.json"),
         "--review-mapping", str(reviews / "supervisor-worker.v1.json"),
         "--review-source", str(reviews / "supervisor-worker.source.v1.json"),
-        "--review-state", "output/architecture-explorer/t5-lite/review-state.v1.json",
+        "--review-state", str(formal_state),
         "--navigation", str(project / "navigation.v1.json"),
     ]
     candidate_paths = [
@@ -82,7 +85,7 @@ def main():
     node_definitions, relationship_definitions = {}, {}
     approved = {}
     batch_paths = []
-    assessed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    assessed_at = options.assessed_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     for ticket in ("t84", "t113", "t116", "t117", "t118"):
         archive = reviews / ticket
         source = archive / "published"
@@ -141,7 +144,9 @@ def main():
         subprocess.run(command, check=True)
     write(out / "provenance.json", {
         "revision": revision, "tree": git("rev-parse", "HEAD^{tree}"),
-        "commands": commands, "inputs": hashes(project), "review_state": approved,
+        "assessed_at": assessed_at, "commands": commands, "inputs": hashes(project),
+        "formal_review_state_sha256": sha256(formal_state.read_bytes()).hexdigest(),
+        "review_state": approved,
         "derived_inputs": hashes(out / "state"), "standalone": hashes(out / "standalone"),
         "bundle": hashes(out / "bundle"),
     })
