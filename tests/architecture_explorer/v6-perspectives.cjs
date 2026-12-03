@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl }) {
+async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl, trusted = false }) {
   const inPage = (func, ...args) => evaluate(`(${func})(...${JSON.stringify(args)})`);
   const focus = (selector) => inPage((selector) => document.querySelector(selector).focus(), selector);
   const focused = (selector) => inPage((selector) => document.activeElement.matches(selector), selector);
@@ -373,7 +373,13 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await clickLocalLabel(requestToRoute);
     assert.equal(await detailId(), requestToRoute);
     assert.match(await evaluate("document.querySelector('#detail-content h2').textContent"), /生效请求.*→.*语义路由/);
-    assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /批准范围：无/);
+    const routeReview = await evaluate("document.querySelector('#detail-content').textContent");
+    if (trusted) {
+      assert.match(routeReview, /APPROVED · 需要复核/);
+      assert.match(routeReview, /批准范围：5 条 Evidence · github-comment:/);
+    } else {
+      assert.match(routeReview, /批准范围：无/);
+    }
     assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /production_checkpoint\.py/);
     await closeEvidence();
     await clickLocalWire(requestToRoute);
@@ -405,6 +411,7 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     const reading = await evaluate("document.querySelector('#detail-content').textContent");
     assert.match(reading, /空的上下文要求/);
     assert.match(reading, /直接传入 TRUE_SEMANTIC_HUMAN/);
+    assert.match(reading, /当前讲解批准范围：无/);
     await closeEvidence();
     await click("#back-button");
     await click("#back-button");

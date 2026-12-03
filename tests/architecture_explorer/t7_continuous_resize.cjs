@@ -125,9 +125,12 @@ async function main() {
       cdp.close();
       return;
     }
-    if (scenario === "v6-perspectives") {
+    if (scenario === "v6-perspectives" || scenario === "v6-trusted-perspectives") {
       const { verifyPerspectives } = require("./v6-perspectives.cjs");
-      await verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl });
+      await verifyPerspectives({
+        cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl,
+        trusted: scenario === "v6-trusted-perspectives",
+      });
       cdp.close();
       return;
     }
