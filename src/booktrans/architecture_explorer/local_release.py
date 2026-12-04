@@ -13,7 +13,7 @@ import sys
 import tempfile
 from typing import Any
 
-from .batch_import import FaultInjector, read_published_review_batch
+from .batch_import import FaultInjector, PublishedReview, read_published_review_batch
 from .generator import ExplorerInputError, _is_reparse_point, write_site
 from .local_import import import_local_reviews, read_local_reviews
 from .node_review_definitions import project_node_reviews, validate_node_review_definitions
@@ -247,12 +247,18 @@ def _files(directory: Path) -> dict[str, str]:
     }
 
 
+def _release_version(confirmation_id: str, basis: dict[str, str] | None) -> str:
+    return review_source_sha256({"confirmation_id": confirmation_id, "basis": basis})
+
+
 def _release_manifest(root: Path, version: str) -> dict[str, Any]:
     directory = _version_directory(root, version)
     manifest = _json(_local_path(directory, "release.json"))
-    if manifest["confirmation_id"] != version or manifest["project_id"] != "translate":
-        raise ExplorerInputError("Release manifest has a different confirmation or project identity")
-    return manifest
+    confirmation_id = manifest["confirmation_id"]
+    identity = _release_version(confirmation_id, manifest["basis"]) if "basis" in manifest else confirmation_id
+    if identity != version or manifest["project_id"] != "translate":
+        raise ExplorerInputError("Release manifest has a different version or project identity")
+    return {**manifest, "version": version}
 
 
 def _verify_version(root: Path, version: str) -> dict[str, Any]:
@@ -278,8 +284,10 @@ def _read_active(root: Path, version: str) -> dict[str, Any]:
     return _verify_version(root, version)
 
 
-def _check_historical_reviews(repository: Path, data: dict[str, Any]) -> None:
-    """Check the bound build's historical selections against the host trust roots."""
+def _check_historical_reviews(
+    repository: Path, data: dict[str, Any],
+) -> dict[str, tuple[PublishedReview, ReviewTrustPolicy]]:
+    """Verify the bound selections and return the selected historical Relationships."""
     selections = {
         key: review
         for field in ("node_review_projection", "review_projection")
@@ -287,19 +295,22 @@ def _check_historical_reviews(repository: Path, data: dict[str, Any]) -> None:
         if review.get("source", {}).get("status") == "trusted-owner-admin"
     }
     if not selections:
-        return
+        return {}
     historical = {}
     for published in sorted((repository / "architecture-explorer/reviews").glob("*/published")):
-        records, _ = read_published_review_batch(published)
+        records, policy = read_published_review_batch(published)
         historical.update({
-            (key, review_source_sha256(item.source)): item.decision
+            (key, review_source_sha256(item.source)): (item, policy)
             for key, item in records.items()
         })
+    relationships = {}
     for key, selected in selections.items():
         source = selected["source"]
-        decision = historical.get((key, source["sha256"]))
-        if decision is None:
+        match = historical.get((key, source["sha256"]))
+        if match is None:
             raise ExplorerInputError(f"Historical review lacks independently verified material: {key}")
+        item, _ = match
+        decision = item.decision
         if key.startswith("candidate-node::"):
             if selected["decision"] != decision:
                 raise ExplorerInputError(f"Historical Node Decision changed: {key}")
@@ -315,6 +326,8 @@ def _check_historical_reviews(repository: Path, data: dict[str, Any]) -> None:
         if (selected["result"] != decision["result"] or selected["approved_scope"] != scope
                 or source["decision_id"] != decision["decision_id"]):
             raise ExplorerInputError(f"Historical Relationship Decision or approved scope changed: {key}")
+        relationships[key] = match
+    return relationships
 
 
 def _definitions(
@@ -329,6 +342,37 @@ def _definitions(
         if document is not None
         for item in validate(document)
     }
+
+
+def _include_historical_relationships(
+    selected: dict[str, tuple[PublishedReview, ReviewTrustPolicy]],
+    definitions: dict[str, Any],
+    materials: dict[str, dict[str, Any]],
+    policy: ReviewTrustPolicy,
+    prior_states: dict[str, Any],
+    previous_states: dict[str, Any],
+) -> ReviewTrustPolicy:
+    anchors = list(policy.anchors)
+    by_archive = {}
+    for key, (item, historical_policy) in selected.items():
+        if key in materials:
+            continue
+        archive = item.directory.parents[2]
+        if archive not in by_archive:
+            path = archive / "definitions/relationship-definitions.json"
+            by_archive[archive] = _definitions(None, _json(path))
+        definition = by_archive[archive].get(key)
+        if definition is None or review_source_sha256(definition) != item.decision["inputs"]["definition_sha256"]:
+            raise ExplorerInputError(f"Historical Relationship Definition differs from the reviewed Packet: {key}")
+        definitions[key] = definition
+        materials[key] = {"decision": item.decision, "source": item.source}
+        previous = previous_states.get(key, {})
+        prior_states[key] = (
+            previous if previous.get("decision_id") == item.decision["decision_id"]
+            else _json(item.directory / "state.json")
+        )
+        anchors.extend(historical_policy.anchors)
+    return ReviewTrustPolicy(tuple(dict.fromkeys(anchors)), policy.local_decisions)
 
 
 def _archive_path(root: Path, kind: str, version: str) -> Path:
@@ -456,7 +500,7 @@ def publish_local_reviews(
         check_owner_review_request(repository, request)
         slot = owner_review_confirmation_path(repository, expected)
         record = read_owner_review_confirmation(slot, expected)
-        version = record["confirmation_id"]
+        confirmation_id = record["confirmation_id"]
         submitted_at = datetime.fromisoformat(record["submitted_at"])
         root = Path(expected["publish_target"])
         stage = "publication-lock"
@@ -466,39 +510,46 @@ def publish_local_reviews(
             if read_owner_review_confirmation(slot, expected) != record:
                 raise ExplorerInputError("Local confirmation changed before import")
             current = _current(root)
-            same_version = current is not None and current["active"] == version
+            active = _release_manifest(root, current["active"]) if current else None
+            same_version = active is not None and active["confirmation_id"] == confirmation_id
             if current is not None and not same_version:
                 if submitted_at <= datetime.fromisoformat(current["submitted_at"]):
                     raise ExplorerInputError("Late confirmation cannot replace the effective release")
                 _read_active(root, current["active"])
 
             stage = "import"
-            imports = _archive_path(root, "imports", version)
+            imports = _archive_path(root, "imports", confirmation_id)
             import_data = _load_bound_data(expected["import_data"])
-            _check_historical_reviews(repository, import_data)
+            history = _check_historical_reviews(repository, import_data)
             imported, materials, policy = import_local_reviews(
                 path=slot, expected_request=expected, explorer=import_data,
                 node_definitions=node_definitions, relationship_definitions=relationship_definitions,
                 directory=imports, fault_injector=fault_injector,
             )
             definitions = _definitions(node_definitions, relationship_definitions)
-            archive = _archive_path(root, "definitions", version)
+            archive = _archive_path(root, "definitions", confirmation_id)
             archive.parent.mkdir(exist_ok=True)
             write_review_artifact(archive, definitions)
             if same_version:
                 stage = "readback"
+                version = active["version"]
                 manifest = _read_active(root, version)
                 readback = _pairs(_version_directory(root, version), expected, record)
                 return {"status": "already-published", **manifest, "objects": readback}
 
             stage = "build"
+            # The active version anchors the switch. The latest version also
+            # supplies selected Decisions after a rollback.
+            basis = {key: current[key] for key in ("active", "latest")} if current else None
+            version = _release_version(confirmation_id, basis)
             destination = _version_directory(root, version)
             destination.parent.mkdir(exist_ok=True)
             if not destination.exists():
                 data = _load_bound_data(expected["build_data"])
                 if expected["build_data"] != expected["import_data"]:
-                    _check_historical_reviews(repository, data)
+                    history = _check_historical_reviews(repository, data)
                 prior_states = {}
+                previous_states = {}
                 if current is not None:
                     prior_definitions, prior_materials, prior_states, prior_policy = _previous_reviews(
                         root, current["latest"], data, set(materials),
@@ -506,6 +557,10 @@ def publish_local_reviews(
                     definitions = {**definitions, **prior_definitions}
                     materials = {**prior_materials, **materials}
                     policy = ReviewTrustPolicy(local_decisions=policy.local_decisions | prior_policy.local_decisions)
+                    previous_states = _release_manifest(root, current["latest"]).get("states", {})
+                policy = _include_historical_relationships(
+                    history, definitions, materials, policy, prior_states, previous_states,
+                )
                 with tempfile.TemporaryDirectory(prefix=".build-", dir=destination.parent) as tmp:
                     staging = Path(tmp) / "site"
                     data, states = _project(
@@ -513,7 +568,7 @@ def publish_local_reviews(
                     )
                     data["project"] = {"id": "translate", "name": "Translate"}
                     data["local_release"] = {
-                        "project_id": "translate", "confirmation_id": version, "source": expected["source"],
+                        "project_id": "translate", "confirmation_id": confirmation_id, "source": expected["source"],
                     }
                     write_site(data, staging / "standalone", _ASSETS)
                     if fault_injector is not None:
@@ -521,7 +576,8 @@ def publish_local_reviews(
                     build_projected_bundle(slot.parents[4], staging / "bundle", _ASSETS, data)
                     objects = _pairs(staging, expected, record)
                     write_review_artifact(staging / "release.json", {
-                        "confirmation_id": version,
+                        "confirmation_id": confirmation_id,
+                        "basis": basis,
                         "submitted_at": record["submitted_at"],
                         "project_id": "translate",
                         "source": expected["source"],
@@ -531,6 +587,7 @@ def publish_local_reviews(
                         "states": states,
                         "decision_origins": {
                             key: material["source"]["confirmation_id"] for key, material in materials.items()
+                            if material["source"].get("kind") == "local-human-confirmation"
                         },
                         "files": _files(staging),
                     })
@@ -546,6 +603,8 @@ def publish_local_reviews(
             if read_owner_review_confirmation(slot, expected) != record:
                 raise ExplorerInputError("Local confirmation changed before switching")
             _verify_version(root, version)
+            if _current(root) != current:
+                raise ExplorerInputError("Effective release changed before switching")
             _switch(root, {
                 "active": version,
                 "latest": version,

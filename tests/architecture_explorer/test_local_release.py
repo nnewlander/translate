@@ -7,6 +7,8 @@ import threading
 
 import pytest
 
+from booktrans.architecture_explorer import review_trust, trusted_batch_review
+from booktrans.architecture_explorer.batch_import import import_review_batch, read_published_review_batch
 from booktrans.architecture_explorer.generator import ExplorerInputError
 from booktrans.architecture_explorer.local_release import main, publish_local_reviews, rollback_local_release
 from booktrans.architecture_explorer.owner_review import (
@@ -14,8 +16,16 @@ from booktrans.architecture_explorer.owner_review import (
     prepare_owner_review_request,
     submit_owner_review_confirmation,
 )
+from booktrans.architecture_explorer.relationship_review import (
+    evaluate_relationship_review_state,
+    project_relationship_reviews,
+    validate_relationship_review_definitions,
+)
+from booktrans.architecture_explorer.review_source import review_source_sha256
 from booktrans.architecture_explorer.source_primitives import canonical_bytes
 from test_owner_review import review_inputs
+from test_v4_batch_review import _freeze_fixture
+from test_v4_trusted_batch_review import FakeGitHubReviewPublisher
 
 
 NODE = "candidate-node::worker-entry"
@@ -75,6 +85,12 @@ def read_entries(inputs):
     assert data[0]["local_release"] == data[1]["local_release"]
     assert data[0]["node_review_projection"] == data[1]["node_review_projection"]
     assert data[0]["review_projection"] == data[1]["review_projection"]
+    for index in ("node_index", "relationship_index"):
+        projected = [
+            {key: (item.get("review"), item.get("review_detail")) for key, item in page["view_projection"][index].items()}
+            for page in data
+        ]
+        assert projected[0] == projected[1]
     return pointer, data[0]
 
 
@@ -84,7 +100,8 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     result = publish(inputs, request)
     pointer, data = read_entries(inputs)
     assert result["status"] == "published"
-    assert pointer["active"] == record["confirmation_id"]
+    assert pointer["active"] == result["version"]
+    assert data["local_release"]["confirmation_id"] == record["confirmation_id"]
     for key in (NODE, RELATIONSHIP):
         item = result["objects"][key]
         assert (item["result"], item["state"]) == ("APPROVED", "current")
@@ -100,7 +117,7 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     unsubmitted_data = original.with_name("unsubmitted.json")
     unsubmitted_data.write_bytes(original.read_bytes())
     unsubmitted = prepare_owner_review_request(**{**inputs, "review_data": unsubmitted_data})
-    with pytest.raises(ExplorerInputError, match=f"effective release {record['confirmation_id']}.*No local confirmation"):
+    with pytest.raises(ExplorerInputError, match=f"effective release {result['version']}.*No local confirmation"):
         publish(inputs, unsubmitted)
 
 
@@ -145,13 +162,14 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
 
     with pytest.raises(ExplorerInputError, match="controlled interruption"):
         publish(inputs, second, fault_injector=fault)
-    pointer, _ = read_entries(inputs)
-    assert pointer["active"] == (newer if interrupt == "after-switch" else older)["confirmation_id"]
+    _, visible = read_entries(inputs)
+    assert visible["local_release"]["confirmation_id"] == (newer if interrupt == "after-switch" else older)["confirmation_id"]
     if interrupt == "after-object-staged":
         assert len(list((inputs["publish_target"] / "imports").glob("*/import-manifest.json"))) == 1
     result = publish(inputs, second)
     pointer, data = read_entries(inputs)
-    assert pointer["active"] == newer["confirmation_id"]
+    assert pointer["active"] == result["version"]
+    assert data["local_release"]["confirmation_id"] == newer["confirmation_id"]
     assert result["objects"][NODE]["submitted"] == {"result": "DEFERRED"}
     assert data["view_projection"]["node_index"]["worker-entry"]["review"]["result"] == "APPROVED"
     assert result["objects"][RELATIONSHIP]["result"] == "REJECTED"
@@ -161,24 +179,51 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
 
     root = inputs["publish_target"]
     assert rollback_local_release(root)["confirmation_id"] == older["confirmation_id"]
-    assert read_entries(inputs)[0]["active"] == older["confirmation_id"]
+    assert read_entries(inputs)[1]["local_release"]["confirmation_id"] == older["confirmation_id"]
     assert len(list((root / "imports").glob("*/objects/*/decision.json"))) == 2
     with pytest.raises(ExplorerInputError, match="Late confirmation"):
         publish(inputs, second)
+
+
+def test_recovered_publish_keeps_a_batch_activated_after_its_build(release_inputs):
+    older_request, older = submit(release_inputs, {NODE: APPROVED})
+    newer_request, newer = submit(release_inputs, {RELATIONSHIP: APPROVED}, edit_input=True)
+
+    def interrupt_before_switch(phase, _):
+        if phase == "before-switch":
+            raise InterruptedError("built before the older batch was activated")
+
+    with pytest.raises(ExplorerInputError, match="built before the older batch was activated"):
+        publish(release_inputs, newer_request, fault_injector=interrupt_before_switch)
+    publish(release_inputs, older_request)
+    _, first = read_entries(release_inputs)
+    original_node = first["node_review_projection"]["objects"][NODE]
+    assert original_node["source"]["confirmation_id"] == older["confirmation_id"]
+
+    resumed = publish(release_inputs, newer_request)
+    _, both = read_entries(release_inputs)
+    assert resumed["import_status"] == "already-imported"
+    assert both["node_review_projection"]["objects"][NODE] == original_node
+    relation = both["view_projection"]["relationship_index"]["relationship-under-review"]["review"]
+    assert (relation["result"], relation["state"]) == ("APPROVED", "current")
+    assert relation["source"]["confirmation_id"] == newer["confirmation_id"]
+    assert relation["approved_scope"][0]["evidence_ids"]
+    assert publish(release_inputs, newer_request)["status"] == "already-published"
+    assert len(list((release_inputs["publish_target"] / "imports").glob("*/objects/*/decision.json"))) == 2
 
 
 def test_rollback_recovers_when_the_active_site_is_corrupt(release_inputs):
     inputs = release_inputs
     initial, oldest = submit(inputs, {NODE: APPROVED})
     publish(inputs, initial)
-    later, newest = submit(inputs, {RELATIONSHIP: APPROVED}, edit_input=True)
-    publish(inputs, later)
+    later, _ = submit(inputs, {RELATIONSHIP: APPROVED}, edit_input=True)
+    newest = publish(inputs, later)
 
     root = inputs["publish_target"]
-    broken = root / "versions" / newest["confirmation_id"][:24] / "bundle/index.html"
+    broken = root / "versions" / newest["version"][:24] / "bundle/index.html"
     broken.write_text("<p>Interrupted disk write</p>", encoding="utf-8")
     assert rollback_local_release(root)["confirmation_id"] == oldest["confirmation_id"]
-    assert read_entries(inputs)[0]["active"] == oldest["confirmation_id"]
+    assert read_entries(inputs)[1]["local_release"]["confirmation_id"] == oldest["confirmation_id"]
     assert len(list((root / "imports").glob("*/import-manifest.json"))) == 2
 
 
@@ -193,6 +238,93 @@ def test_new_node_rejection_reevaluates_previously_approved_relationship(release
     relation = data["view_projection"]["relationship_index"]["relationship-under-review"]["review"]
     assert (relation["result"], relation["state"]) == ("APPROVED", "unknown")
     assert relation["reasons"] == ["endpoint-rejection:worker-entry:rejection-basis-ambiguous"]
+
+
+@pytest.mark.parametrize(
+    ("bound_rejection", "state", "reason"),
+    [
+        (False, "unknown", "endpoint-rejection:worker-entry:rejection-basis-ambiguous"),
+        (True, "needs-review", "endpoint-rejection:worker-entry:responsibility-invalidated"),
+    ],
+)
+def test_local_node_rejection_reevaluates_independently_verified_relationship(
+    release_inputs, tmp_path, monkeypatch, bound_rejection, state, reason,
+):
+    inputs = release_inputs
+    definitions = inputs["relationship_definitions"]
+    explorer = json.loads(inputs["build_data"].read_bytes())
+    batch = prepare_owner_review_request(**inputs)["batch"]
+    historical = _freeze_fixture(batch, {
+        NODE: {"result": "PENDING", "reason": "No Node decision"},
+        RELATIONSHIP: {**APPROVED, "reason": "Evidence supports the handoff"},
+    })
+    legacy = trusted_batch_review
+    plan = legacy.prepare_comment_publication(
+        batch, historical, repository="nnewlander/translate", issue_number=79, issue_id=6599421144,
+    )
+    github = FakeGitHubReviewPublisher()
+    receipts = legacy.publish_review_comments(batch, historical, plan, github)
+    candidate = legacy.prepare_anchor_confirmation(batch, historical, plan, receipts, github=github)
+    second = legacy.confirm_anchor_batch(candidate, checklist=legacy.render_second_confirmation_checklist(candidate))
+    digest = legacy.prepare_anchor_installation(candidate, second)["installation_sha256"]
+    monkeypatch.setattr(review_trust, "HOST_REVIEW_STATE_DIRECTORY", tmp_path / "host")
+    monkeypatch.setattr(review_trust, "PRODUCTION_BATCH_INSTALLATION_DIGESTS", frozenset({digest}))
+    legacy.install_anchor_batch(candidate, second)
+
+    repository = inputs["repository"]
+    exclude = repository / ".git/info/exclude"
+    with exclude.open("a", encoding="utf-8") as stream:
+        stream.write("/architecture-explorer/reviews/\n")
+    archive = repository / "architecture-explorer/reviews/legacy"
+    (archive / "definitions").mkdir(parents=True)
+    (archive / "definitions/relationship-definitions.json").write_text(json.dumps(definitions), encoding="utf-8")
+    published = archive / "published"
+    result = import_review_batch(
+        explorer, batch, historical, inputs["node_definitions"], definitions, plan, receipts,
+        legacy.host_anchor_installation_path(digest), published, assessed_at="2026-11-26T11:00:00Z",
+    )
+    assert result["status"] == "imported", result
+    records, policy = read_published_review_batch(published)
+    item = records[RELATIONSHIP]
+    state_path = item.directory / "state.json"
+    original = {path.name: path.read_bytes() for path in item.directory.iterdir()}
+    projected = project_relationship_reviews(
+        explorer, validate_relationship_review_definitions(definitions),
+        {RELATIONSHIP: {
+            "decision": item.decision, "source": item.source,
+            "state": evaluate_relationship_review_state(item.decision, state_path),
+        }},
+        trust_policy=policy,
+    )
+    prior = projected["review_projection"]["objects"][RELATIONSHIP]
+    assert (prior["result"], prior["state"]) == ("APPROVED", "current")
+    for name in ("build_data", "import_data", "review_data"):
+        inputs[name].write_text(json.dumps(projected), encoding="utf-8")
+
+    rejected = {"result": "REJECTED"}
+    if bound_rejection:
+        packet = batch["objects"][NODE]["packet"]
+        responsibility = next(claim for claim in packet["claims"] if claim["kind"] == "RESPONSIBILITY")
+        rejected["rejection_basis"] = {
+            "schema": "architecture-explorer.rejection-basis.v1",
+            "rejected_claims": [{
+                "claim_sha256": review_source_sha256(responsibility),
+                "reason_code": "UNSUPPORTED_CLAIM",
+                "explanation": "Evidence does not support the reviewed responsibility.",
+            }],
+        }
+    request, _ = submit(inputs, {NODE: rejected})
+    publish(inputs, request)
+
+    _, visible = read_entries(inputs)
+    view = visible["view_projection"]
+    assert view["node_index"]["worker-entry"]["review"]["result"] == "REJECTED"
+    relation = view["relationship_index"]["relationship-under-review"]["review"]
+    assert (relation["result"], relation["state"]) == ("APPROVED", state)
+    assert relation["reasons"] == [reason]
+    assert relation["approved_scope"] == prior["approved_scope"]
+    assert relation["source"] == prior["source"]
+    assert {path.name: path.read_bytes() for path in item.directory.iterdir()} == original
 
 
 def test_concurrent_consumer_cannot_publish_a_partial_or_duplicate_batch(release_inputs):
@@ -215,7 +347,7 @@ def test_concurrent_consumer_cannot_publish_a_partial_or_duplicate_batch(release
         finally:
             finish.set()
         assert winner.result()["status"] == "published"
-    assert read_entries(inputs)[0]["active"] == record["confirmation_id"]
+    assert read_entries(inputs)[1]["local_release"]["confirmation_id"] == record["confirmation_id"]
     assert publish(inputs, request)["status"] == "already-published"
 
 
