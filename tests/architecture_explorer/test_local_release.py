@@ -96,6 +96,13 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     assert publish(inputs, request)["status"] == "already-published"
     assert len(list((inputs["publish_target"] / "imports").glob("*/objects/*/decision.json"))) == 2
 
+    original = inputs["review_data"]
+    unsubmitted_data = original.with_name("unsubmitted.json")
+    unsubmitted_data.write_bytes(original.read_bytes())
+    unsubmitted = prepare_owner_review_request(**{**inputs, "review_data": unsubmitted_data})
+    with pytest.raises(ExplorerInputError, match=f"effective release {record['confirmation_id']}.*No local confirmation"):
+        publish(inputs, unsubmitted)
+
 
 def test_unsubmitted_changed_and_cross_project_material_never_switches(release_inputs):
     inputs = release_inputs

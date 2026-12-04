@@ -450,6 +450,8 @@ def publish_local_reviews(
     stage = "confirmation"
     root = None
     try:
+        if request["project_id"] == "translate":
+            root = owner_review_release_directory(repository, "translate")
         expected = _rebuild_request(repository, request, node_definitions, relationship_definitions)
         check_owner_review_request(repository, request)
         slot = owner_review_confirmation_path(repository, expected)
@@ -557,7 +559,7 @@ def publish_local_reviews(
             readback = _pairs(destination, expected, record)
             return {"status": "published", "import_status": imported["status"], **manifest, "objects": readback}
     except Exception as error:
-        effective = "none"
+        effective = "unavailable"
         if root is not None:
             try:
                 pointer = _current(root)
