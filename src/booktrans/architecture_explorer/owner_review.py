@@ -11,7 +11,13 @@ import re
 import subprocess
 from typing import Any
 
-from .batch_review import prepare_batch_review, validate_batch_decisions, validate_batch_review
+from .batch_review import (
+    ordered_review_objects,
+    prepare_batch_review,
+    render_batch_checklist,
+    validate_batch_decisions,
+    validate_batch_review,
+)
 from .generator import ExplorerInputError, validate_cli_output_path
 from .review_artifacts import write_review_artifact
 
@@ -193,9 +199,7 @@ def check_owner_review_request(repository: Path, request: dict[str, Any]) -> Non
 
 
 def _validate_local_decisions(request: dict[str, Any], decisions: dict[str, Any]) -> None:
-    validate_batch_decisions(request["batch"], decisions)
-    if any(decision["result"] == "PENDING" for decision in decisions.values()):
-        raise ExplorerInputError("A local submission requires an explicit decision for every object")
+    validate_batch_decisions(request["batch"], decisions, local=True)
 
 
 def read_owner_review_confirmation(path: Path, expected_request: dict[str, Any]) -> dict[str, Any]:
@@ -230,7 +234,7 @@ def submit_owner_review_confirmation(
     decisions: dict[str, Any],
     path: Path,
 ) -> dict[str, Any]:
-    """Commit the Owner's explicit selections once. The review UI is the normal producer."""
+    """Commit only the Owner's explicit decisions once."""
     _check_request(request)
     _validate_local_decisions(request, decisions)
 
@@ -270,9 +274,15 @@ def main(argv: list[str] | None = None) -> int:
         prepare.add_argument(f"--{name}", type=Path, required=True)
     prepare.add_argument("--node-definitions", type=Path)
     prepare.add_argument("--relationship-definitions", type=Path)
-    review = commands.add_parser("review")
-    review.add_argument("--repository", type=Path, required=True)
-    review.add_argument("--request", type=Path, required=True)
+    preview = commands.add_parser("preview")
+    preview.add_argument("--details", action="store_true")
+    submit = commands.add_parser("submit")
+    submit.add_argument("--request-sha256", required=True)
+    submit.add_argument("--decisions", type=Path, required=True)
+    submit.add_argument("--publish", action="store_true", required=True)
+    for command in (preview, submit):
+        command.add_argument("--repository", type=Path, required=True)
+        command.add_argument("--request", type=Path, required=True)
     read = commands.add_parser("read")
     read.add_argument("--request", type=Path, required=True)
     read.add_argument("--confirmation", type=Path, required=True)
@@ -281,9 +291,7 @@ def main(argv: list[str] | None = None) -> int:
         record = read_owner_review_confirmation(args.confirmation, _json_object(args.request.read_bytes()))
         print(json.dumps(record, ensure_ascii=False, indent=2))
         return 0
-    if args.command == "review":
-        from .owner_review_window import show_owner_review
-
+    if args.command in {"preview", "submit"}:
         request_path = args.request.resolve(strict=True)
         request = _json_object(request_path.read_bytes())
         _check_request(request)
@@ -294,11 +302,35 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as error:
             raise ExplorerInputError("Review request must be in the repository output directory") from error
         target = validate_cli_output_path(repository, relative, directory=False, inputs=(request_path,))
-        if target.exists():
-            read_owner_review_confirmation(target, request)
-        else:
+        if args.command == "preview":
             check_owner_review_request(repository, request)
-        show_owner_review(repository, request, target)
+            batch = request["batch"]
+            view = {
+                "request_sha256": request["request_sha256"],
+                "project_id": request["project_id"],
+                "publish_target": request["publish_target"],
+                "source": request["source"],
+                "already_submitted": target.exists(),
+                "objects": [
+                    {"number": number, "key": key, "name": item["analysis"]["display_name"]}
+                    for number, (key, item) in enumerate(ordered_review_objects(batch), 1)
+                ],
+                "materials": render_batch_checklist(batch, local_submission=True, include_details=args.details),
+            }
+            print(json.dumps(view, ensure_ascii=False))
+            return 0
+        if args.request_sha256 != request["request_sha256"]:
+            raise ExplorerInputError("Request no longer matches the displayed review batch")
+        decisions = _json_object(args.decisions.read_bytes())
+        for decision in decisions.values():
+            if isinstance(decision, dict) and decision.get("result") == "APPROVED":
+                decision.setdefault("scope", "FULL_PACKET")
+        record = submit_owner_review_confirmation(repository, request, decisions, target)
+        print(json.dumps({
+            "confirmation": str(target),
+            "confirmation_id": record["confirmation_id"],
+            "pending_objects": sorted(request["batch"]["objects"].keys() - decisions.keys()),
+        }, ensure_ascii=False))
         return 0
     request = prepare_owner_review_request(
         repository=args.repository,

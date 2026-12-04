@@ -170,3 +170,49 @@ def test_reader_refuses_unsubmitted_or_changed_scope_and_cross_project_requests(
     target.write_text(json.dumps(altered_record), encoding="utf-8")
     with pytest.raises(ExplorerInputError, match="content changed"):
         read_owner_review_confirmation(target, request)
+
+
+@pytest.mark.parametrize("responses", [("APPROVED", "APPROVED"), ("APPROVED", "DEFERRED"), ("APPROVED", None)])
+def test_conversation_submission_is_bound_to_the_preview_and_preserves_omissions(
+    review_inputs, tmp_path, capsys, responses,
+):
+    from booktrans.architecture_explorer.owner_review import main, read_owner_review_confirmation
+
+    inputs, _, _ = review_inputs
+    repository = inputs["repository"]
+    request = prepare_owner_review_request(**inputs)
+    # Keep the fixture checkout clean while the real CLI writes beneath output.
+    (repository / ".git" / "info" / "exclude").write_text("output/\n", encoding="utf-8")
+    folder = repository / "output"
+    folder.mkdir()
+    request_path = folder / "request.json"
+    request_path.write_text(json.dumps(request), encoding="utf-8")
+    args = ["--repository", str(repository), "--request", str(request_path)]
+    assert main(["preview", *args]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert [item["number"] for item in preview["objects"]] == [1, 2]
+    assert "共用 Evidence" in preview["materials"]
+    assert "审核附录" not in preview["materials"]
+    assert main(["preview", *args, "--details"]) == 0
+    assert "审核附录" in json.loads(capsys.readouterr().out)["materials"]
+    decisions = {
+        item["key"]: {"result": response}
+        for item, response in zip(preview["objects"], responses) if response is not None
+    }
+    selected = tmp_path / "decisions.json"
+    selected.write_text(json.dumps(decisions), encoding="utf-8")
+    with pytest.raises(SystemExit):
+        main(["submit", *args, "--decisions", str(selected), "--request-sha256", preview["request_sha256"]])
+    submit = ["submit", *args, "--decisions", str(selected), "--publish", "--request-sha256"]
+    with pytest.raises(ExplorerInputError, match="displayed review batch"):
+        main([*submit, "0" * 64])
+    assert not list(folder.glob("local-confirmation-*.json"))
+    assert main([*submit, preview["request_sha256"]]) == 0
+    record_path, = folder.glob("local-confirmation-*.json")
+    original = record_path.read_bytes()
+    record = read_owner_review_confirmation(record_path, request)
+    assert set(record["decisions"]) == set(decisions)
+    assert all("reason" not in value for value in record["decisions"].values())
+    assert record["decisions"][preview["objects"][0]["key"]]["scope"] == "FULL_PACKET"
+    assert main([*submit, preview["request_sha256"]]) == 0
+    assert record_path.read_bytes() == original
