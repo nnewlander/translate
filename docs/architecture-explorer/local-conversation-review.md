@@ -13,13 +13,27 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 
 ```powershell
 & $python -m booktrans.architecture_explorer.owner_review preview --repository $repository --request $request
-& $python -m booktrans.architecture_explorer.owner_review submit --repository $repository --request $request --request-sha256 $displayedDigest --decisions $decisions --publish
+& $python -m booktrans.architecture_explorer.local_release submit --repository $repository --request $request --request-sha256 $displayedDigest --decisions $decisions --node-definitions $nodeDefinitions --relationship-definitions $relationshipDefinitions --publish
 ```
 
 先用既有 `prepare` 生成请求。展示 `preview` 的材料，并保留同次输出的 `request_sha256` 和 `objects` 编号对应关系。`preview --details` 可展开同一批次的完整审核材料。已提交批次直接读回原记录。
 
 仅在 Owner 明确决定并授权发布之后，按上面保存的编号对应关系写入逐对象决定 JSON，键使用稳定对象 ID，值例如 `{"result":"APPROVED"}`。可用结果为 `APPROVED`、`REJECTED`、`DEFERRED`，只录明确决定。批准默认完整 Packet 范围。将原展示摘要传给 `submit`，不要从待提交文件重新取摘要替代。使用同一请求与同一决定重试。遇到不同内容时停下处理差异。
 
-T1 落盘现有 `local-human-confirmation` 记录。T2 使用 `read_owner_review_confirmation(path, expected_request)` 或 CLI `read` 读回，按独立重建的预期请求核验。对象缺席表示 Pending，理由可缺席。原有记录与历史信任规则保持兼容。
+`local_release submit` 使用原有 T1 接口落盘 `local-human-confirmation`，随后在同一次命令中重建 Packet、核对确认、导入、更新 State、构建和读回。定义参数使用准备请求时的文件。只有一个对象类型时，省略另一个定义参数。未提及对象保持 Pending。显式暂缓记入确认历史，沿用已有适用决定。历史审核继续通过原信任材料验真。
 
 各 Worktree 共用主仓库 `output/architecture-explorer/local-release/<project_id>` 下的项目发布目录。提交将记录写入主仓库 `output/architecture-explorer/local-confirmations/<project_id>`，按项目、源码快照、受审 Packet 和导入发布绑定定位。辅助文案或请求所在子目录变化后仍复用同一确认位置，记录保留原始提交时的展示内容。提交仍须提供 Owner 实际看到的精确请求摘要。下游使用 `submit` 输出的确认路径或 `owner_review_confirmation_path(repository, request)`。已有确认可用原路径读取。
+
+## 本机发布与恢复
+
+可从另一个已准备好的 Worktree 运行发布代码。`$repository` 指向受审快照的干净 checkout。
+
+```powershell
+& $python -m booktrans.architecture_explorer.local_release publish --repository $repository --request $request --node-definitions $nodeDefinitions --relationship-definitions $relationshipDefinitions
+```
+
+`publish` 直接消费既有确认记录。发生技术故障时重跑原命令，保留原确认和 Decision ID。报告记录有效版本、导入目录、两份页面的产物哈希，以及从实际页面读回的决定、范围与 Evidence。有需要时可用 `owner_review read` 审计确认内容。
+
+独立站入口为 `output/architecture-explorer/local-release/translate/standalone/index.html`。默认 bundle 入口为同一发布目录下的 `bundle/index.html`。两者读取同一个原子替换的 `active.js`。候选产物校验通过后才切换。打开的页面保留其完整版本。重新打开固定入口即可读取当前版本。
+
+需要受控回退时，用 `local_release rollback --repository $repository` 切回上一完整版本。回退保留确认、原子导入、Decision 和页面历史。已回退的较新任务及其之前的迟到任务不会借重试重新切换版本。

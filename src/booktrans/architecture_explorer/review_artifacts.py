@@ -54,5 +54,5 @@ def local_publication_lock(path: Path):
 
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as error:
-            raise ExplorerInputError("Another local process is publishing to this Issue") from error
+            raise ExplorerInputError("Another local process holds the publication lock") from error
         yield

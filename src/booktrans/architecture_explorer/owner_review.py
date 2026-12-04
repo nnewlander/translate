@@ -89,7 +89,9 @@ def _read_data(path: Path, label: str) -> tuple[dict[str, Any], dict[str, str]]:
 
 def _snapshot(document: dict[str, Any], project_id: str, source: dict[str, str], label: str) -> str:
     # Existing translate standalone output predates top-level project_id.
-    if document.get("project_id", "translate") != project_id:
+    project = document.get("project", {})
+    if (not isinstance(project, dict) or project.get("id", project_id) != project_id
+            or document.get("project_id", "translate") != project_id):
         raise ExplorerInputError(f"{label}: Explorer input belongs to another project")
     try:
         facts = document["source_facts"]
@@ -190,14 +192,23 @@ def _review_material_digest(request: dict[str, Any]) -> str:
     })
 
 
-def _publication_directory(repository: Path, project_id: str, target: Path) -> Path:
+def owner_review_release_directory(repository: Path, project_id: str) -> Path:
+    if not _PROJECT_ID.fullmatch(project_id):
+        raise ExplorerInputError("Invalid review project identity")
     project_repository = _project_repository(repository)
     relative = Path("output/architecture-explorer/local-release") / project_id
     expected = project_repository / relative
     actual = validate_cli_output_path(project_repository, relative, directory=True)
-    if target != expected or actual != expected or not actual.is_dir():
+    if actual != expected or not actual.is_dir():
         raise ExplorerInputError(f"PUBLISH_TARGET: expected an existing project release directory at {expected}")
     return actual
+
+
+def _publication_directory(repository: Path, project_id: str, target: Path) -> Path:
+    expected = owner_review_release_directory(repository, project_id)
+    if target != expected:
+        raise ExplorerInputError(f"PUBLISH_TARGET: expected the project release directory at {expected}")
+    return expected
 
 
 def owner_review_confirmation_path(repository: Path, request: dict[str, Any]) -> Path:
@@ -284,7 +295,7 @@ def submit_owner_review_confirmation(
         "schema": CONFIRMATION_SCHEMA,
         "source": "local-human-confirmation",
         "purpose": "import-and-publish",
-        "submitted_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "submitted_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
         "request": request,
         "decisions": decisions,
     }

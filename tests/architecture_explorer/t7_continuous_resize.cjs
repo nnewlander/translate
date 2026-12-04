@@ -34,7 +34,10 @@ const activePortPath = path.join(profilePath, "DevToolsActivePort");
 async function waitForPage(port) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const targets = await fetch(`http://127.0.0.1:${port}/json/list`).then((response) => response.json());
-    const target = targets.find((item) => item.type === "page" && item.url === pageUrl);
+    const target = targets.find((item) => item.type === "page" && (
+      item.url === pageUrl
+      || (scenario === "local-release" && item.url.startsWith(new URL("../versions/", pageUrl).href))
+    ));
     if (target) return target;
     await delay(50);
   }
@@ -119,6 +122,12 @@ async function main() {
   };
 
   try {
+    if (scenario === "local-release") {
+      const { verifyLocalRelease } = require("./local-release.cjs");
+      await verifyLocalRelease({ cdp, evaluate, waitFor, waitForPaint, evidencePath, pageUrl });
+      cdp.close();
+      return;
+    }
     if (scenario === "v6-garden-pruning") {
       const { verifyGardenPruning } = require("./v6-garden-pruning.cjs");
       await verifyGardenPruning({ cdp, evaluate, waitFor, waitForPaint, pressKey, evidencePath, pageUrl });

@@ -793,8 +793,21 @@
   };
 
   const appendReviewSourceFacts = (facts, source, decisionId) => {
+    if (source?.status === "local-human-confirmation") {
+      for (const [term, value] of [
+        ["Decision ID", decisionId],
+        ["可信来源", "本地人工确认"],
+        ["确认记录", source.confirmation_id],
+        ["批准范围", source.scope === "FULL_PACKET" ? "完整 Packet" : null],
+        ["Packet SHA-256", source.packet_sha256],
+        ["审核理由", source.reason],
+      ]) {
+        if (value) facts.append(text("dt", term), text("dd", value));
+      }
+      return;
+    }
     if (source?.status !== "trusted-owner-admin") return;
-    const author = [source.author, source.author_association, source.permission].filter(Boolean);
+    const author = ["历史审核 · 已独立验真", source.author, source.author_association, source.permission].filter(Boolean);
     const rows = [
       ["Decision ID", decisionId],
       ["可信来源", author.join(" · ")],

@@ -178,7 +178,8 @@ def _explicit_reviews(explorer: dict[str, Any]) -> dict[str, dict[str, Any]]:
             unknowns = review["retained_unknowns"]
             if (
                 result == "Pending"
-                or validated[key].get("source", {}).get("status") != "trusted-owner-admin"
+                or validated[key].get("source", {}).get("status")
+                not in {"trusted-owner-admin", "local-human-confirmation"}
                 or not isinstance(unknowns, list)
                 or not all(isinstance(item, str) and item for item in unknowns)
             ):
