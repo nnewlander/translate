@@ -21,3 +21,5 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 仅在 Owner 明确决定并授权发布之后，按上面保存的编号对应关系写入逐对象决定 JSON，键使用稳定对象 ID，值例如 `{"result":"APPROVED"}`。可用结果为 `APPROVED`、`REJECTED`、`DEFERRED`，只录明确决定。批准默认完整 Packet 范围。将原展示摘要传给 `submit`，不要从待提交文件重新取摘要替代。使用同一请求与同一决定重试。遇到不同内容时停下处理差异。
 
 T1 落盘现有 `local-human-confirmation` 记录。T2 使用 `read_owner_review_confirmation(path, expected_request)` 或 CLI `read` 读回，按独立重建的预期请求核验。对象缺席表示 Pending，理由可缺席。原有记录与历史信任规则保持兼容。
+
+各 Worktree 共用主仓库 `output/architecture-explorer/local-release/<project_id>` 下的项目发布目录。提交将记录写入主仓库 `output/architecture-explorer/local-confirmations/<project_id>`，以批次摘要定位。请求移到其他输出子目录后，仍复用同一个确认位置。下游使用 `submit` 输出的确认路径或 `owner_review_confirmation_path(repository, request)`。已有确认可用原路径读取。

@@ -20,6 +20,7 @@ from .batch_review import (
 )
 from .generator import ExplorerInputError, validate_cli_output_path
 from .review_artifacts import write_review_artifact
+from .source_scanner import validate_python_source_facts_digest
 
 
 REQUEST_SCHEMA = "architecture-explorer.owner-review-request.v1"
@@ -94,10 +95,9 @@ def _snapshot(document: dict[str, Any], project_id: str, source: dict[str, str],
         facts = document["source_facts"]
         snapshot = facts["source_snapshot"]
         worktree = snapshot["worktree"]
-        digest = facts["deterministic_facts_sha256"]
         if (snapshot["revision"] == source["revision"] and worktree["state"] == "clean"
-                and not worktree.get("porcelain") and re.fullmatch(r"[0-9a-f]{64}", digest)):
-            return digest
+                and not worktree.get("porcelain")):
+            return validate_python_source_facts_digest(facts)
     except (KeyError, TypeError, AttributeError):
         pass
     raise ExplorerInputError(f"SOURCE_SNAPSHOT: {label} does not identify the exact clean checkout")
@@ -124,7 +124,7 @@ def prepare_owner_review_request(
     target, import_binding = _read_data(import_data, "IMPORT_TARGET")
     build, build_binding = _read_data(build_data, "BUILD_INPUT")
     source["source_facts_sha256"] = _snapshot(review, project_id, source, "REVIEW_SOURCE")
-    publication = _publication_directory(repository, publish_target)
+    publication = _publication_directory(repository, project_id, publish_target)
     if any(Path(binding["path"]).is_relative_to(publication) for binding in (review_binding, import_binding, build_binding)):
         raise ExplorerInputError("PUBLISH_TARGET: publication overlaps an Explorer input")
 
@@ -168,16 +168,34 @@ def _check_request(request: dict[str, Any]) -> None:
     validate_batch_review(request["batch"])
 
 
-def _publication_directory(repository: Path, target: Path) -> Path:
-    if not target.is_absolute() or target.drive.startswith("\\"):
-        raise ExplorerInputError("PUBLISH_TARGET: expected a local release directory")
-    try:
-        resolved = target.resolve(strict=True)
-    except OSError as error:
-        raise ExplorerInputError("PUBLISH_TARGET: the configured local release directory is missing") from error
-    if resolved != target or not resolved.is_dir() or repository.is_relative_to(resolved):
-        raise ExplorerInputError("PUBLISH_TARGET: expected a resolved release directory separate from source")
-    return resolved
+def _project_repository(repository: Path) -> Path:
+    common = Path(_git(repository, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    if common.name != ".git":
+        raise ExplorerInputError("Expected a non-bare shared project repository")
+    return common.parent.resolve()
+
+
+def _publication_directory(repository: Path, project_id: str, target: Path) -> Path:
+    project_repository = _project_repository(repository)
+    relative = Path("output/architecture-explorer/local-release") / project_id
+    expected = project_repository / relative
+    actual = validate_cli_output_path(project_repository, relative, directory=True)
+    if target != expected or actual != expected or not actual.is_dir():
+        raise ExplorerInputError(f"PUBLISH_TARGET: expected an existing project release directory at {expected}")
+    return actual
+
+
+def owner_review_confirmation_path(repository: Path, request: dict[str, Any]) -> Path:
+    """Locate the one confirmation slot shared by every worktree of this project."""
+    _check_request(request)
+    root = _project_repository(repository)
+    batch_id = request["batch"]["batch_sha256"]
+    relative = Path("output/architecture-explorer/local-confirmations") / request["project_id"]
+    relative /= f"local-confirmation-{batch_id}.json"
+    path = validate_cli_output_path(root, relative, directory=False)
+    if path != root / relative:
+        raise ExplorerInputError("Local confirmation slot must not be redirected")
+    return path
 
 
 def check_owner_review_request(repository: Path, request: dict[str, Any]) -> None:
@@ -188,7 +206,7 @@ def check_owner_review_request(repository: Path, request: dict[str, Any]) -> Non
     approved_source = request["source"]
     if source != {key: approved_source[key] for key in source}:
         raise ExplorerInputError("SOURCE_SNAPSHOT: checkout no longer matches the review request")
-    target = _publication_directory(repository, Path(request["publish_target"]))
+    target = _publication_directory(repository, request["project_id"], Path(request["publish_target"]))
     for field in ("review_data", "import_data", "build_data"):
         binding = request[field]
         document, current = _read_data(Path(binding["path"]), field.upper())
@@ -232,10 +250,9 @@ def submit_owner_review_confirmation(
     repository: Path,
     request: dict[str, Any],
     decisions: dict[str, Any],
-    path: Path,
 ) -> dict[str, Any]:
     """Commit only the Owner's explicit decisions once."""
-    _check_request(request)
+    path = owner_review_confirmation_path(repository, request)
     _validate_local_decisions(request, decisions)
 
     def existing() -> dict[str, Any]:
@@ -256,6 +273,7 @@ def submit_owner_review_confirmation(
         "decisions": decisions,
     }
     record["confirmation_id"] = _digest(record)
+    path.parent.mkdir(parents=True, exist_ok=True)
     try:
         write_review_artifact(path, record)
     except ExplorerInputError:
@@ -297,13 +315,17 @@ def main(argv: list[str] | None = None) -> int:
         _check_request(request)
         repository = args.repository.resolve()
         try:
-            target = request_path.with_name(f"local-confirmation-{request['request_sha256']}.json")
-            relative = target.relative_to(repository)
+            relative = request_path.relative_to(repository)
         except ValueError as error:
             raise ExplorerInputError("Review request must be in the repository output directory") from error
-        target = validate_cli_output_path(repository, relative, directory=False, inputs=(request_path,))
+        validate_cli_output_path(repository, relative, directory=False)
+        target = owner_review_confirmation_path(repository, request)
+        if request_path == target:
+            raise ExplorerInputError("Review request overlaps the project confirmation slot")
         if args.command == "preview":
             check_owner_review_request(repository, request)
+            if target.exists():
+                read_owner_review_confirmation(target, request)
             batch = request["batch"]
             view = {
                 "request_sha256": request["request_sha256"],
@@ -325,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
         for decision in decisions.values():
             if isinstance(decision, dict) and decision.get("result") == "APPROVED":
                 decision.setdefault("scope", "FULL_PACKET")
-        record = submit_owner_review_confirmation(repository, request, decisions, target)
+        record = submit_owner_review_confirmation(repository, request, decisions)
         print(json.dumps({
             "confirmation": str(target),
             "confirmation_id": record["confirmation_id"],
