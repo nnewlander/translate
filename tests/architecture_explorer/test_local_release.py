@@ -10,6 +10,8 @@ import pytest
 from booktrans.architecture_explorer import review_trust, trusted_batch_review
 from booktrans.architecture_explorer.batch_import import import_review_batch, read_published_review_batch
 from booktrans.architecture_explorer.generator import ExplorerInputError
+from booktrans.architecture_explorer.node_review_definitions import project_node_reviews, validate_node_review_definitions
+from booktrans.architecture_explorer.node_review_v2_continuity import evaluate_node_review_v2_state
 from booktrans.architecture_explorer.local_release import main, publish_local_reviews, rollback_local_release
 from booktrans.architecture_explorer.owner_review import (
     owner_review_confirmation_path,
@@ -240,24 +242,8 @@ def test_new_node_rejection_reevaluates_previously_approved_relationship(release
     assert relation["reasons"] == ["endpoint-rejection:worker-entry:rejection-basis-ambiguous"]
 
 
-@pytest.mark.parametrize(
-    ("bound_rejection", "state", "reason"),
-    [
-        (False, "unknown", "endpoint-rejection:worker-entry:rejection-basis-ambiguous"),
-        (True, "needs-review", "endpoint-rejection:worker-entry:responsibility-invalidated"),
-    ],
-)
-def test_local_node_rejection_reevaluates_independently_verified_relationship(
-    release_inputs, tmp_path, monkeypatch, bound_rejection, state, reason,
-):
-    inputs = release_inputs
-    definitions = inputs["relationship_definitions"]
-    explorer = json.loads(inputs["build_data"].read_bytes())
-    batch = prepare_owner_review_request(**inputs)["batch"]
-    historical = _freeze_fixture(batch, {
-        NODE: {"result": "PENDING", "reason": "No Node decision"},
-        RELATIONSHIP: {**APPROVED, "reason": "Evidence supports the handoff"},
-    })
+def archive_review(inputs, explorer, batch, decisions, archive, monkeypatch):
+    historical = _freeze_fixture(batch, decisions)
     legacy = trusted_batch_review
     plan = legacy.prepare_comment_publication(
         batch, historical, repository="nnewlander/translate", issue_number=79, issue_id=6599421144,
@@ -267,15 +253,12 @@ def test_local_node_rejection_reevaluates_independently_verified_relationship(
     candidate = legacy.prepare_anchor_confirmation(batch, historical, plan, receipts, github=github)
     second = legacy.confirm_anchor_batch(candidate, checklist=legacy.render_second_confirmation_checklist(candidate))
     digest = legacy.prepare_anchor_installation(candidate, second)["installation_sha256"]
-    monkeypatch.setattr(review_trust, "HOST_REVIEW_STATE_DIRECTORY", tmp_path / "host")
-    monkeypatch.setattr(review_trust, "PRODUCTION_BATCH_INSTALLATION_DIGESTS", frozenset({digest}))
+    monkeypatch.setattr(
+        review_trust, "PRODUCTION_BATCH_INSTALLATION_DIGESTS",
+        review_trust.PRODUCTION_BATCH_INSTALLATION_DIGESTS | {digest},
+    )
     legacy.install_anchor_batch(candidate, second)
-
-    repository = inputs["repository"]
-    exclude = repository / ".git/info/exclude"
-    with exclude.open("a", encoding="utf-8") as stream:
-        stream.write("/architecture-explorer/reviews/\n")
-    archive = repository / "architecture-explorer/reviews/legacy"
+    definitions = inputs["relationship_definitions"]
     (archive / "definitions").mkdir(parents=True)
     (archive / "definitions/relationship-definitions.json").write_text(json.dumps(definitions), encoding="utf-8")
     published = archive / "published"
@@ -284,8 +267,40 @@ def test_local_node_rejection_reevaluates_independently_verified_relationship(
         legacy.host_anchor_installation_path(digest), published, assessed_at="2026-11-26T11:00:00Z",
     )
     assert result["status"] == "imported", result
-    records, policy = read_published_review_batch(published)
-    item = records[RELATIONSHIP]
+    return read_published_review_batch(published)
+
+
+@pytest.fixture
+def historical_relationship(release_inputs, tmp_path, monkeypatch):
+    inputs = release_inputs
+    explorer = json.loads(inputs["build_data"].read_bytes())
+    batch = prepare_owner_review_request(**inputs)["batch"]
+    monkeypatch.setattr(review_trust, "HOST_REVIEW_STATE_DIRECTORY", tmp_path / "host")
+    monkeypatch.setattr(review_trust, "PRODUCTION_BATCH_INSTALLATION_DIGESTS", frozenset())
+    repository = inputs["repository"]
+    with (repository / ".git/info/exclude").open("a", encoding="utf-8") as stream:
+        stream.write("/architecture-explorer/reviews/\n")
+    archive = repository / "architecture-explorer/reviews/legacy"
+    records, policy = archive_review(inputs, explorer, batch, {
+        NODE: {"result": "PENDING", "reason": "No Node decision"},
+        RELATIONSHIP: {**APPROVED, "reason": "Evidence supports the handoff"},
+    }, archive, monkeypatch)
+    return explorer, batch, records[RELATIONSHIP], policy
+
+
+@pytest.mark.parametrize(
+    ("bound_rejection", "state", "reason"),
+    [
+        (False, "unknown", "endpoint-rejection:worker-entry:rejection-basis-ambiguous"),
+        (True, "needs-review", "endpoint-rejection:worker-entry:responsibility-invalidated"),
+    ],
+)
+def test_local_node_rejection_reevaluates_independently_verified_relationship(
+    release_inputs, historical_relationship, bound_rejection, state, reason,
+):
+    inputs = release_inputs
+    definitions = inputs["relationship_definitions"]
+    explorer, batch, item, policy = historical_relationship
     state_path = item.directory / "state.json"
     original = {path.name: path.read_bytes() for path in item.directory.iterdir()}
     projected = project_relationship_reviews(
@@ -325,6 +340,63 @@ def test_local_node_rejection_reevaluates_independently_verified_relationship(
     assert relation["approved_scope"] == prior["approved_scope"]
     assert relation["source"] == prior["source"]
     assert {path.name: path.read_bytes() for path in item.directory.iterdir()} == original
+
+
+def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
+    release_inputs, historical_relationship, monkeypatch,
+):
+    inputs = release_inputs
+    explorer, batch, relationship, relationship_policy = historical_relationship
+    definition = validate_relationship_review_definitions(inputs["relationship_definitions"])
+    original = {path.name: path.read_bytes() for path in relationship.directory.iterdir()}
+    historical_material = {RELATIONSHIP: {
+        "decision": relationship.decision, "source": relationship.source,
+        "state": evaluate_relationship_review_state(relationship.decision, relationship.directory / "state.json"),
+    }}
+    definitions = validate_node_review_definitions(inputs["node_definitions"])
+    records, node_policy = archive_review(inputs, explorer, batch, {
+        NODE: {"result": "REJECTED", "reason": "Evidence does not support the Node"},
+        RELATIONSHIP: {"result": "PENDING", "reason": "No new Relationship decision"},
+    }, inputs["repository"] / "architecture-explorer/reviews/legacy-node", monkeypatch)
+    node = records[NODE]
+    prior_explorer = project_node_reviews(explorer, definitions, {NODE: {
+        "decision": node.decision, "source": node.source,
+        "state": evaluate_node_review_v2_state(node.decision, node.directory / "state.json"),
+    }}, trust_policy=node_policy)
+    prior = project_relationship_reviews(prior_explorer, definition, historical_material, trust_policy=relationship_policy)
+    historical = prior["review_projection"]["objects"][RELATIONSHIP]
+    assert historical["state"] == "unknown"
+    for name in ("build_data", "import_data", "review_data"):
+        inputs[name].write_text(json.dumps(prior), encoding="utf-8")
+
+    first, _ = submit(inputs, {NODE: APPROVED})
+    publish(inputs, first)
+    _, published = read_entries(inputs)
+    assert published["view_projection"]["node_index"]["worker-entry"]["review"]["result"] == "APPROVED"
+    assert published["review_projection"]["objects"][RELATIONSHIP] == historical
+
+    # The later V6 input has a fresh current projection from the original
+    # archive. The already-published State for this Decision remains effective.
+    later = project_relationship_reviews(explorer, definition, historical_material, trust_policy=relationship_policy)
+    assert later["review_projection"]["objects"][RELATIONSHIP]["state"] == "current"
+    later_inputs = dict(inputs)
+    for name in ("build_data", "import_data", "review_data"):
+        path = inputs[name].with_name(f"later-{inputs[name].name}")
+        path.write_text(json.dumps(later), encoding="utf-8")
+        later_inputs[name] = path
+    followup, _ = submit(later_inputs, {RELATIONSHIP: {"result": "DEFERRED"}})
+    publish(later_inputs, followup)
+    assert read_entries(inputs)[1]["review_projection"]["objects"][RELATIONSHIP] == historical
+
+    renewed, record = submit(later_inputs, {RELATIONSHIP: APPROVED}, edit_input=True)
+    publish(later_inputs, renewed)
+    _, published = read_entries(inputs)
+    review = published["review_projection"]["objects"][RELATIONSHIP]
+    assert (review["result"], review["state"]) == ("APPROVED", "current")
+    assert review["source"]["confirmation_id"] == record["confirmation_id"]
+    assert review["source"]["decision_id"] != relationship.decision["decision_id"]
+    assert review["approved_scope"][0]["evidence_ids"] == historical["approved_scope"][0]["evidence_ids"]
+    assert {path.name: path.read_bytes() for path in relationship.directory.iterdir()} == original
 
 
 def test_concurrent_consumer_cannot_publish_a_partial_or_duplicate_batch(release_inputs):

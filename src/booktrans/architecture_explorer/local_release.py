@@ -27,6 +27,7 @@ from .owner_review import (
     submit_owner_review_confirmation,
 )
 from .relationship_review import (
+    assess_relationship_review_continuity,
     evaluate_relationship_review_state,
     project_relationship_reviews,
     stable_review_object_key,
@@ -345,6 +346,7 @@ def _definitions(
 
 
 def _include_historical_relationships(
+    data: dict[str, Any],
     selected: dict[str, tuple[PublishedReview, ReviewTrustPolicy]],
     definitions: dict[str, Any],
     materials: dict[str, dict[str, Any]],
@@ -367,10 +369,27 @@ def _include_historical_relationships(
         definitions[key] = definition
         materials[key] = {"decision": item.decision, "source": item.source}
         previous = previous_states.get(key, {})
-        prior_states[key] = (
-            previous if previous.get("decision_id") == item.decision["decision_id"]
-            else _json(item.directory / "state.json")
-        )
+        if previous.get("decision_id") == item.decision["decision_id"]:
+            prior_states[key] = previous
+        else:
+            archived = _json(item.directory / "state.json")
+            effective = data["review_projection"]["objects"][key]
+            # The bound V6 build may have assessed this same Decision after
+            # the archive was sealed. Recover that assessment before the
+            # local Node projection replaces the V6 inputs.
+            if (effective["state"], effective["reasons"]) != (archived["state"], archived["reasons"]):
+                assessment = assess_relationship_review_continuity(
+                    data, definition, item.decision, item.source, trust_policy=historical_policy,
+                    prior_state={**effective, "decision_id": effective["source"]["decision_id"]},
+                )
+                archived = {
+                    **archived,
+                    "state": assessment["status"],
+                    **{field: assessment[field] for field in (
+                        "continuity", "reasons", "evaluated_source_snapshot", "current_evidence_locations",
+                    )},
+                }
+            prior_states[key] = archived
         anchors.extend(historical_policy.anchors)
     return ReviewTrustPolicy(tuple(dict.fromkeys(anchors)), policy.local_decisions)
 
@@ -559,7 +578,7 @@ def publish_local_reviews(
                     policy = ReviewTrustPolicy(local_decisions=policy.local_decisions | prior_policy.local_decisions)
                     previous_states = _release_manifest(root, current["latest"]).get("states", {})
                 policy = _include_historical_relationships(
-                    history, definitions, materials, policy, prior_states, previous_states,
+                    data, history, definitions, materials, policy, prior_states, previous_states,
                 )
                 with tempfile.TemporaryDirectory(prefix=".build-", dir=destination.parent) as tmp:
                     staging = Path(tmp) / "site"

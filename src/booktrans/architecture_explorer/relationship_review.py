@@ -769,10 +769,18 @@ def assess_relationship_review_continuity(
             and prior_status in {"needs-review", "unknown"}
             and (status == "current" or prior_status == "unknown")
         ):
+            prior_reasons = prior_state["reasons"]
+            # V6 projections record the effective disposition and reasons,
+            # but omit continuity detail. Keep it if this assessment can
+            # reproduce that disposition; otherwise the detail is missing.
+            if "continuity" in prior_state:
+                continuity = prior_state["continuity"]
+                locations = list(prior_state.get("current_evidence_locations", []))
+            elif (status, reasons) != (prior_status, prior_reasons):
+                continuity = "missing"
+                locations = []
             status = prior_status
-            continuity = prior_state["continuity"]
-            reasons = list(prior_state["reasons"])
-            locations = list(prior_state.get("current_evidence_locations", []))
+            reasons = list(prior_reasons)
     return {
         "object_key": deepcopy(decision["object_key"]),
         "status": status,
