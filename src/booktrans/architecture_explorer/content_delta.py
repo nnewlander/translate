@@ -35,6 +35,11 @@ MANIFEST_SCHEMA = "architecture-explorer.content-delta-manifest.v1"
 TARGET_CONTRACT = "architecture-explorer/v3"
 FIXED_BASE_REVISION = "6a239f6919cbb791e69e56383b91dbb634aeaf0f"
 V4_FIXED_BASE_REVISION = "09aaf4a033123c7eca8d280fa8982e5b0e711b86"
+V5_FIXED_BASE_REVISION = "b9fe2a82460026ff242b564400003fa2c13c071a"
+_FIXED_CONTRACT_BASES = {
+    "architecture-explorer/v4": V4_FIXED_BASE_REVISION,
+    "architecture-explorer/v5": V5_FIXED_BASE_REVISION,
+}
 OBJECT_TYPES = frozenset(
     {
         "top-level-module",
@@ -938,14 +943,15 @@ def validate_content_delta_manifest(
         raise ExplorerInputError("Unsupported Content Delta Manifest schema")
     if not isinstance(manifest["delta_id"], str) or not manifest["delta_id"].strip():
         raise ExplorerInputError("Content Delta Manifest requires a stable delta_id")
-    if target_contract not in {TARGET_CONTRACT, "architecture-explorer/v4"}:
+    if target_contract != TARGET_CONTRACT and target_contract not in _FIXED_CONTRACT_BASES:
         raise ExplorerInputError("Unknown Content Delta Manifest target contract")
     if manifest["target_contract"] != target_contract:
         raise ExplorerInputError(f"Content Delta Manifest must target {target_contract}")
-    if target_contract == "architecture-explorer/v4":
-        if required_base_revision not in {None, V4_FIXED_BASE_REVISION}:
+    fixed_base = _FIXED_CONTRACT_BASES.get(target_contract)
+    if fixed_base is not None:
+        if required_base_revision not in {None, fixed_base}:
             raise ExplorerInputError("Content Delta Manifest has the wrong fixed Base revision")
-        required_base_revision = V4_FIXED_BASE_REVISION
+        required_base_revision = fixed_base
     elif required_base_revision is None:
         required_base_revision = FIXED_BASE_REVISION
     if manifest["base_revision"] != required_base_revision:

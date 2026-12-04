@@ -27,6 +27,7 @@ V1_EFFECTIVE_BASELINE = "47ca4276075735508c23e7caa3c03965d93cde5b"
 CANDIDATE_HEAD = "ef2782873d23db77731aabbb3aaef7362f8f75b0"
 V3_CONTRACT_REF = "architecture-explorer/v3"
 V4_CONTRACT_REF = "architecture-explorer/v4"
+V5_CONTRACT_REF = "architecture-explorer/v5"
 V4_CANDIDATE_HEAD = "a46aad8827f8ef04ca6df280c0f15db3dfb4b55a"
 V1_NORMATIVE_BODY_SHA256 = (
     "f71e35e0865e403d76a5ee8aa4e2e07f0749ffd0ffea10aa0eb3d81626740e2e"
@@ -213,13 +214,37 @@ def _structured_contract_status(path: Path) -> dict[str, str]:
     return status
 
 
+def test_v5_manifest_validates_zero_delta_at_its_fixed_base() -> None:
+    from booktrans.architecture_explorer.content_delta import (
+        inspect_content_delta,
+        validate_content_delta_manifest,
+    )
+
+    base = "b9fe2a82460026ff242b564400003fa2c13c071a"
+    target = V5_CONTRACT_REF
+    manifest = inspect_content_delta(REPOSITORY, base_revision=base, head_revision=base).to_manifest(
+        delta_id="p0-v5", target_contract=target,
+    )
+    result = validate_content_delta_manifest(
+        REPOSITORY, head_revision=base, manifest=manifest, target_contract=target,
+    )
+    assert result.base_revision == base
+    assert result.changes == ()
+    assert result.base_content_sha256 == result.head_content_sha256
+    with pytest.raises(ExplorerInputError, match="wrong fixed Base"):
+        validate_content_delta_manifest(
+            REPOSITORY, head_revision=base, manifest=manifest, target_contract=target,
+            required_base_revision="03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+        )
+
+
 def _assert_contract_status_matrix(
     docs: Path,
     *,
     activation_baseline: str,
 ) -> str:
     contracts = _contracts(docs)
-    assert set(contracts) - {V4_CONTRACT_REF} == {
+    assert set(contracts) - {V4_CONTRACT_REF, V5_CONTRACT_REF} == {
         "architecture-explorer/v1",
         "architecture-explorer/v2",
         V3_CONTRACT_REF,
@@ -230,6 +255,20 @@ def _assert_contract_status_matrix(
         if metadata.get("status") == "current"
     ]
     assert len(current) == 1, current
+    if V5_CONTRACT_REF in contracts:
+        v5_path, v5 = contracts[V5_CONTRACT_REF]
+        assert v5["inherits"] == V4_CONTRACT_REF
+        assert v5["runtime_authority"] == "false"
+        assert v5["status"] == "proposed"
+        assert current == [V4_CONTRACT_REF]
+        assert "effective_baseline" not in v5
+        assert "superseded_by" not in v5
+        assert _structured_contract_status(v5_path) == {
+            "current_contract": V4_CONTRACT_REF,
+            "target_contract": V5_CONTRACT_REF,
+            "target_status": "proposed",
+            "effective_baseline": "absent",
+        }
     if V4_CONTRACT_REF in contracts:
         _, v4 = contracts[V4_CONTRACT_REF]
         assert v4["inherits"] == V3_CONTRACT_REF
@@ -480,6 +519,7 @@ def test_contract_history_and_trusted_metadata_survive_activation() -> None:
         "architecture-explorer/v2",
         "architecture-explorer/v3",
         V4_CONTRACT_REF,
+        V5_CONTRACT_REF,
     }
     v1 = contracts["architecture-explorer/v1"][1]
     assert v1["status"] == "superseded-by-v2"
