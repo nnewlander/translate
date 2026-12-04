@@ -155,10 +155,10 @@ def _git(*arguments: str) -> str:
     ).stdout.strip()
 
 
-def _expected_repository_activation_baseline() -> str:
-    v3_path = DOCS / "architecture-explorer-acceptance-v3.md"
-    working_status = _frontmatter(v3_path).get("status")
-    committed_text = _git("show", "HEAD:docs/architecture-explorer-acceptance-v3.md")
+def _expected_repository_activation_baseline(version: int = 3) -> str:
+    relative = f"docs/architecture-explorer-acceptance-v{version}.md"
+    working_status = _frontmatter(REPOSITORY / relative).get("status")
+    committed_text = _git("show", f"HEAD:{relative}")
     committed_status = next(
         line.partition(":")[2].strip()
         for line in committed_text.splitlines()
@@ -174,7 +174,7 @@ def _expected_repository_activation_baseline() -> str:
         "-G",
         "^status: proposed$",
         "--",
-        "docs/architecture-explorer-acceptance-v3.md",
+        relative,
     )
     _git("cat-file", "-e", f"{activation_commit}^{{commit}}")
     _git("merge-base", "--is-ancestor", activation_commit, "HEAD")
@@ -242,6 +242,7 @@ def _assert_contract_status_matrix(
     docs: Path,
     *,
     activation_baseline: str,
+    v5_baseline: str | None = None,
 ) -> str:
     contracts = _contracts(docs)
     assert set(contracts) - {V4_CONTRACT_REF, V5_CONTRACT_REF} == {
@@ -259,22 +260,33 @@ def _assert_contract_status_matrix(
         v5_path, v5 = contracts[V5_CONTRACT_REF]
         assert v5["inherits"] == V4_CONTRACT_REF
         assert v5["runtime_authority"] == "false"
-        assert v5["status"] == "proposed"
-        assert current == [V4_CONTRACT_REF]
-        assert "effective_baseline" not in v5
         assert "superseded_by" not in v5
+        v5_active = current[0] == V5_CONTRACT_REF
+        if v5_active:
+            assert v5_baseline is not None
+            assert v5["effective_baseline"] == v5_baseline
+            assert "# Architecture Explorer v5 current acceptance contract" in _contract_body(v5_path)
+        else:
+            assert v5["status"] == "proposed"
+            assert current == [V4_CONTRACT_REF]
+            assert "effective_baseline" not in v5
+            assert "# Architecture Explorer v5 proposed acceptance contract" in _contract_body(v5_path)
         assert _structured_contract_status(v5_path) == {
-            "current_contract": V4_CONTRACT_REF,
+            "current_contract": current[0],
             "target_contract": V5_CONTRACT_REF,
-            "target_status": "proposed",
-            "effective_baseline": "absent",
+            "target_status": "current" if v5_active else "proposed",
+            "effective_baseline": v5_baseline if v5_active else "absent",
         }
     if V4_CONTRACT_REF in contracts:
         _, v4 = contracts[V4_CONTRACT_REF]
         assert v4["inherits"] == V3_CONTRACT_REF
         assert v4["runtime_authority"] == "false"
-        assert "superseded_by" not in v4
-        if current[0] != V4_CONTRACT_REF:
+        if current[0] == V5_CONTRACT_REF:
+            assert v4["status"] == "superseded-by-v5"
+            assert v4["superseded_by"] == V5_CONTRACT_REF
+        else:
+            assert "superseded_by" not in v4
+        if current[0] not in {V4_CONTRACT_REF, V5_CONTRACT_REF}:
             assert v4["status"] == "proposed"
             assert "effective_baseline" not in v4
 
@@ -318,7 +330,7 @@ def _assert_contract_status_matrix(
     assert "v2 is `superseded-by-v3`" in v2_body
     assert f"`effective_baseline` remains `{CANDIDATE_HEAD}`" in v2_body
     assert V3_CONTRACT_REF in v2_body
-    if current[0] == V4_CONTRACT_REF:
+    if current[0] in {V4_CONTRACT_REF, V5_CONTRACT_REF}:
         v4_path, v4 = contracts[V4_CONTRACT_REF]
         assert v3["status"] == "superseded-by-v4"
         assert v3["superseded_by"] == V4_CONTRACT_REF
@@ -332,16 +344,19 @@ def _assert_contract_status_matrix(
             v3_path
         )
         assert v4["effective_baseline"] == V4_CANDIDATE_HEAD
+        v4_status = "current" if current[0] == V4_CONTRACT_REF else "superseded-by-v5"
+        assert v4["status"] == v4_status
         assert _structured_contract_status(v4_path) == {
-            "current_contract": V4_CONTRACT_REF,
+            "current_contract": current[0],
             "target_contract": V4_CONTRACT_REF,
-            "target_status": "current",
+            "target_status": v4_status,
             "effective_baseline": V4_CANDIDATE_HEAD,
         }
-        assert "# Architecture Explorer v4 current acceptance contract" in _contract_body(
+        title_status = "current" if v4_status == "current" else "superseded"
+        assert f"# Architecture Explorer v4 {title_status} acceptance contract" in _contract_body(
             v4_path
         )
-        return "v4-activated"
+        return "v4-activated" if v4_status == "current" else "v5-activated"
 
     assert current[0] == V3_CONTRACT_REF
     assert v3["status"] == "current"
@@ -498,16 +513,18 @@ def published_explorer() -> dict:
 
 
 def test_repository_contract_status_matrix_is_valid() -> None:
+    _, metadata = _current_contract()
+    v5_active = metadata["contract_ref"] == V5_CONTRACT_REF
     stage = _assert_contract_status_matrix(
         DOCS,
         activation_baseline=_expected_repository_activation_baseline(),
+        v5_baseline=_expected_repository_activation_baseline(5) if v5_active else None,
     )
-    _, metadata = _current_contract()
 
     selection = select_acceptance_contract(REPOSITORY)
     assert selection.current_contract == metadata["contract_ref"]
     assert _effective_value(metadata, "reviewer_conflict_policy") == "report-and-block"
-    if stage == "v4-activated":
+    if stage in {"v4-activated", "v5-activated"}:
         _git("merge-base", "--is-ancestor", V4_CANDIDATE_HEAD, "HEAD")
 
 
@@ -575,6 +592,50 @@ def test_contract_status_matrix_accepts_the_allowlisted_activation(tmp_path: Pat
         docs,
         activation_baseline=baseline,
     ) == "activated"
+
+
+@pytest.mark.parametrize("scenario", ("proposed", "activated", "double-current", "zero-current", "wrong-baseline", "title-conflict", "historical-baseline"))
+def test_v5_activation_through_the_formal_contract_status_matrix(tmp_path: Path, scenario: str) -> None:
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    _, current = _current_contract()
+    proposed_revision = _expected_repository_activation_baseline(5) if current["contract_ref"] == V5_CONTRACT_REF else "HEAD"
+    for source in DOCS.glob("architecture-explorer-acceptance-v[1-5].md"):
+        (docs / source.name).write_text(
+            _git("show", f"{proposed_revision}:docs/{source.name}") + "\n", encoding="utf-8",
+        )
+    baseline = _git("rev-parse", "HEAD")
+    if scenario != "proposed":
+        old = docs / "architecture-explorer-acceptance-v4.md"
+        new = docs / "architecture-explorer-acceptance-v5.md"
+        if scenario != "double-current":
+            previous = old.read_text(encoding="utf-8").replace(
+                "status: current\n", "status: superseded-by-v5\nsuperseded_by: architecture-explorer/v5\n", 1,
+            ).replace("v4 current acceptance contract", "v4 superseded acceptance contract", 1).replace(
+                "- current_contract: architecture-explorer/v4", "- current_contract: architecture-explorer/v5", 1,
+            ).replace("- target_status: current", "- target_status: superseded-by-v5", 1)
+            if scenario == "historical-baseline":
+                previous = previous.replace(V4_CANDIDATE_HEAD, baseline)
+            old.write_text(previous, encoding="utf-8")
+        if scenario != "zero-current":
+            bound = "b" * 40 if scenario == "wrong-baseline" else baseline
+            activated = new.read_text(encoding="utf-8").replace(
+                "status: proposed\n", f"status: current\neffective_baseline: {bound}\n", 1,
+            ).replace("- current_contract: architecture-explorer/v4", "- current_contract: architecture-explorer/v5", 1).replace(
+                "- target_status: proposed", "- target_status: current", 1,
+            ).replace("- effective_baseline: absent", f"- effective_baseline: {bound}", 1)
+            if scenario != "title-conflict":
+                activated = activated.replace("v5 proposed acceptance contract", "v5 current acceptance contract", 1)
+            new.write_text(activated, encoding="utf-8")
+    if scenario in {"proposed", "activated"}:
+        assert _assert_contract_status_matrix(
+            docs, activation_baseline=_expected_repository_activation_baseline(), v5_baseline=baseline,
+        ) == ("v4-activated" if scenario == "proposed" else "v5-activated")
+    else:
+        with pytest.raises(AssertionError):
+            _assert_contract_status_matrix(
+                docs, activation_baseline=_expected_repository_activation_baseline(), v5_baseline=baseline,
+            )
 
 
 @pytest.mark.parametrize(
