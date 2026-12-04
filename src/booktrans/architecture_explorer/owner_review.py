@@ -1,0 +1,328 @@
+"""Prepare exact inputs and persist local human review decisions."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+from typing import Any
+
+from .batch_review import prepare_batch_review, validate_batch_decisions, validate_batch_review
+from .generator import ExplorerInputError, validate_cli_output_path
+from .review_artifacts import write_review_artifact
+
+
+REQUEST_SCHEMA = "architecture-explorer.owner-review-request.v1"
+CONFIRMATION_SCHEMA = "architecture-explorer.local-review-confirmation.v1"
+_PROJECT_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+
+
+def _digest(value: Any) -> str:
+    raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ExplorerInputError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> Any:
+    raise ExplorerInputError(f"Invalid JSON constant: {value}")
+
+
+def _json_object(raw: bytes) -> dict[str, Any]:
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+    except (UnicodeError, ValueError) as error:
+        raise ExplorerInputError("Invalid UTF-8 JSON review input") from error
+    if not isinstance(value, dict):
+        raise ExplorerInputError("Expected a JSON review object")
+    return value
+
+
+def _git(repository: Path, *args: str) -> str:
+    try:
+        return subprocess.check_output(
+            ["git", *args], cwd=repository, text=True, encoding="utf-8", timeout=30,
+        ).strip()
+    except (OSError, subprocess.SubprocessError, UnicodeError) as error:
+        raise ExplorerInputError("SOURCE_SNAPSHOT: failed to inspect the review checkout") from error
+
+
+def _clean_checkout(repository: Path) -> dict[str, str]:
+    if Path(_git(repository, "rev-parse", "--show-toplevel")).resolve() != repository:
+        raise ExplorerInputError("SOURCE_SNAPSHOT: review repository must be the checkout root")
+    revision = _git(repository, "rev-parse", "HEAD")
+    tree = _git(repository, "rev-parse", f"{revision}^{{tree}}")
+    if _git(repository, "status", "--porcelain=v1", "--untracked-files=normal"):
+        raise ExplorerInputError("SOURCE_SNAPSHOT: the review checkout must be clean")
+    return {"revision": revision, "tree": tree, "worktree_state": "clean"}
+
+
+def _read_data(path: Path, label: str) -> tuple[dict[str, Any], dict[str, str]]:
+    if path.drive.startswith("\\"):
+        raise ExplorerInputError(f"{label}: expected a local Explorer input")
+    try:
+        resolved = path.resolve(strict=True)
+        raw = resolved.read_bytes()
+        document = _json_object(raw)
+    except (OSError, ExplorerInputError) as error:
+        raise ExplorerInputError(f"{label}: unreadable Explorer input: {path}") from error
+    return document, {"path": str(resolved), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def _snapshot(document: dict[str, Any], project_id: str, source: dict[str, str], label: str) -> str:
+    # Existing translate standalone output predates top-level project_id.
+    if document.get("project_id", "translate") != project_id:
+        raise ExplorerInputError(f"{label}: Explorer input belongs to another project")
+    try:
+        facts = document["source_facts"]
+        snapshot = facts["source_snapshot"]
+        worktree = snapshot["worktree"]
+        digest = facts["deterministic_facts_sha256"]
+        if (snapshot["revision"] == source["revision"] and worktree["state"] == "clean"
+                and not worktree.get("porcelain") and re.fullmatch(r"[0-9a-f]{64}", digest)):
+            return digest
+    except (KeyError, TypeError, AttributeError):
+        pass
+    raise ExplorerInputError(f"SOURCE_SNAPSHOT: {label} does not identify the exact clean checkout")
+
+
+def prepare_owner_review_request(
+    *,
+    repository: Path,
+    project_id: str,
+    review_data: Path,
+    import_data: Path,
+    build_data: Path,
+    publish_target: Path,
+    node_definitions: dict[str, Any] | None,
+    relationship_definitions: dict[str, Any] | None,
+    analysis: dict[str, Any],
+) -> dict[str, Any]:
+    """Check all targets before offering a request. A request cannot confer trust."""
+    if not _PROJECT_ID.fullmatch(project_id):
+        raise ExplorerInputError("Invalid review project identity")
+    repository = repository.resolve()
+    source = _clean_checkout(repository)
+    review, review_binding = _read_data(review_data, "REVIEW_SOURCE")
+    target, import_binding = _read_data(import_data, "IMPORT_TARGET")
+    build, build_binding = _read_data(build_data, "BUILD_INPUT")
+    source["source_facts_sha256"] = _snapshot(review, project_id, source, "REVIEW_SOURCE")
+    publication = _publication_directory(repository, publish_target)
+    if any(Path(binding["path"]).is_relative_to(publication) for binding in (review_binding, import_binding, build_binding)):
+        raise ExplorerInputError("PUBLISH_TARGET: publication overlaps an Explorer input")
+
+    definitions = (node_definitions, relationship_definitions, analysis)
+    batch = prepare_batch_review(review, *definitions)
+    for document, label in ((target, "IMPORT_TARGET"), (build, "BUILD_INPUT")):
+        if _snapshot(document, project_id, source, label) != source["source_facts_sha256"]:
+            raise ExplorerInputError(f"SOURCE_SNAPSHOT: {label} has different Source Facts")
+        if document != review:
+            try:
+                target_batch = prepare_batch_review(document, *definitions)
+            except ExplorerInputError as error:
+                raise ExplorerInputError(f"PACKET_CHANGED: {label} could not reproduce the review Packet") from error
+            if target_batch != batch:
+                raise ExplorerInputError(f"PACKET_CHANGED: {label} produced a different review Packet")
+    if _clean_checkout(repository) != {k: source[k] for k in ("revision", "tree", "worktree_state")}:
+        raise ExplorerInputError("SOURCE_SNAPSHOT: the checkout changed during review preflight")
+    request = {
+        "schema": REQUEST_SCHEMA,
+        "project_id": project_id,
+        "source": source,
+        "review_data": review_binding,
+        "import_data": import_binding,
+        "build_data": build_binding,
+        "publish_target": str(publication),
+        "batch": batch,
+    }
+    request["request_sha256"] = _digest(request)
+    return request
+
+
+def _check_request(request: dict[str, Any]) -> None:
+    fields = {"schema", "project_id", "source", "review_data", "import_data", "build_data",
+              "publish_target", "batch", "request_sha256"}
+    if (set(request) != fields or request["schema"] != REQUEST_SCHEMA
+            or not isinstance(request["project_id"], str) or not _PROJECT_ID.fullmatch(request["project_id"])
+            or not isinstance(request["publish_target"], str)):
+        raise ExplorerInputError("Invalid local review request")
+    if _digest({key: value for key, value in request.items() if key != "request_sha256"}) != request["request_sha256"]:
+        raise ExplorerInputError("Local review request content changed")
+    validate_batch_review(request["batch"])
+
+
+def _publication_directory(repository: Path, target: Path) -> Path:
+    if not target.is_absolute() or target.drive.startswith("\\"):
+        raise ExplorerInputError("PUBLISH_TARGET: expected a local release directory")
+    try:
+        resolved = target.resolve(strict=True)
+    except OSError as error:
+        raise ExplorerInputError("PUBLISH_TARGET: the configured local release directory is missing") from error
+    if resolved != target or not resolved.is_dir() or repository.is_relative_to(resolved):
+        raise ExplorerInputError("PUBLISH_TARGET: expected a resolved release directory separate from source")
+    return resolved
+
+
+def check_owner_review_request(repository: Path, request: dict[str, Any]) -> None:
+    """Check the prepared request and its current inputs before display or submission."""
+    _check_request(request)
+    repository = repository.resolve()
+    source = _clean_checkout(repository)
+    approved_source = request["source"]
+    if source != {key: approved_source[key] for key in source}:
+        raise ExplorerInputError("SOURCE_SNAPSHOT: checkout no longer matches the review request")
+    target = _publication_directory(repository, Path(request["publish_target"]))
+    for field in ("review_data", "import_data", "build_data"):
+        binding = request[field]
+        document, current = _read_data(Path(binding["path"]), field.upper())
+        if (current != binding or Path(current["path"]).is_relative_to(target)
+                or _snapshot(document, request["project_id"], source, field.upper())
+                != approved_source["source_facts_sha256"]):
+            raise ExplorerInputError(f"{field.upper()}: input changed or overlaps publication")
+
+
+def _validate_local_decisions(request: dict[str, Any], decisions: dict[str, Any]) -> None:
+    validate_batch_decisions(request["batch"], decisions)
+    if any(decision["result"] == "PENDING" for decision in decisions.values()):
+        raise ExplorerInputError("A local submission requires an explicit decision for every object")
+
+
+def read_owner_review_confirmation(path: Path, expected_request: dict[str, Any]) -> dict[str, Any]:
+    """Read a submitted decision against the consumer's independently prepared request.
+
+    The digest detects inconsistent data. This is a local human-confirmation record,
+    made under the same-account operating model, and provides no identity proof.
+    """
+    try:
+        record = _json_object(path.read_bytes())
+    except FileNotFoundError as error:
+        raise ExplorerInputError("No local confirmation has been submitted for this batch") from error
+    except OSError as error:
+        raise ExplorerInputError("Cannot read the local confirmation record") from error
+    fields = {"schema", "source", "purpose", "submitted_at", "request", "decisions", "confirmation_id"}
+    if (path.name.lower().endswith(".pending") or set(record) != fields or record["schema"] != CONFIRMATION_SCHEMA
+            or record["source"] != "local-human-confirmation" or record["purpose"] != "import-and-publish"):
+        raise ExplorerInputError("Expected a submitted local confirmation record")
+    unsigned = {key: value for key, value in record.items() if key != "confirmation_id"}
+    if _digest(unsigned) != record["confirmation_id"]:
+        raise ExplorerInputError("Local confirmation record content changed")
+    _check_request(expected_request)
+    if _digest(record["request"]) != _digest(expected_request):
+        raise ExplorerInputError("Local confirmation differs from the expected project, material or publication target")
+    _validate_local_decisions(expected_request, record["decisions"])
+    return record
+
+
+def submit_owner_review_confirmation(
+    repository: Path,
+    request: dict[str, Any],
+    decisions: dict[str, Any],
+    path: Path,
+) -> dict[str, Any]:
+    """Commit the Owner's explicit selections once. The review UI is the normal producer."""
+    _check_request(request)
+    _validate_local_decisions(request, decisions)
+
+    def existing() -> dict[str, Any]:
+        confirmation = read_owner_review_confirmation(path, request)
+        if _digest(confirmation["decisions"]) != _digest(decisions):
+            raise ExplorerInputError("This batch already has different submitted decisions")
+        return confirmation
+
+    if path.exists():
+        return existing()
+    check_owner_review_request(repository, request)
+    record = {
+        "schema": CONFIRMATION_SCHEMA,
+        "source": "local-human-confirmation",
+        "purpose": "import-and-publish",
+        "submitted_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "request": request,
+        "decisions": decisions,
+    }
+    record["confirmation_id"] = _digest(record)
+    try:
+        write_review_artifact(path, record)
+    except ExplorerInputError:
+        if path.exists():
+            return existing()
+        raise
+    return read_owner_review_confirmation(path, request)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Offline Architecture Explorer local human confirmation")
+    commands = parser.add_subparsers(dest="command", required=True)
+    prepare = commands.add_parser("prepare")
+    prepare.add_argument("--project-id", required=True)
+    for name in ("repository", "review-data", "import-data", "build-data", "publish-target", "analysis", "output"):
+        prepare.add_argument(f"--{name}", type=Path, required=True)
+    prepare.add_argument("--node-definitions", type=Path)
+    prepare.add_argument("--relationship-definitions", type=Path)
+    review = commands.add_parser("review")
+    review.add_argument("--repository", type=Path, required=True)
+    review.add_argument("--request", type=Path, required=True)
+    read = commands.add_parser("read")
+    read.add_argument("--request", type=Path, required=True)
+    read.add_argument("--confirmation", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "read":
+        record = read_owner_review_confirmation(args.confirmation, _json_object(args.request.read_bytes()))
+        print(json.dumps(record, ensure_ascii=False, indent=2))
+        return 0
+    if args.command == "review":
+        from .owner_review_window import show_owner_review
+
+        request_path = args.request.resolve(strict=True)
+        request = _json_object(request_path.read_bytes())
+        _check_request(request)
+        repository = args.repository.resolve()
+        try:
+            target = request_path.with_name(f"local-confirmation-{request['request_sha256']}.json")
+            relative = target.relative_to(repository)
+        except ValueError as error:
+            raise ExplorerInputError("Review request must be in the repository output directory") from error
+        target = validate_cli_output_path(repository, relative, directory=False, inputs=(request_path,))
+        if target.exists():
+            read_owner_review_confirmation(target, request)
+        else:
+            check_owner_review_request(repository, request)
+        show_owner_review(repository, request, target)
+        return 0
+    request = prepare_owner_review_request(
+        repository=args.repository,
+        project_id=args.project_id,
+        review_data=args.review_data,
+        import_data=args.import_data,
+        build_data=args.build_data,
+        publish_target=args.publish_target,
+        node_definitions=_json_object(args.node_definitions.read_bytes()) if args.node_definitions else None,
+        relationship_definitions=(
+            _json_object(args.relationship_definitions.read_bytes()) if args.relationship_definitions else None
+        ),
+        analysis=_json_object(args.analysis.read_bytes()),
+    )
+    inputs = tuple(path for path in (
+        args.review_data, args.import_data, args.build_data, args.node_definitions,
+        args.relationship_definitions, args.analysis,
+    ) if path is not None)
+    output = validate_cli_output_path(args.repository, args.output, directory=False, inputs=inputs)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    write_review_artifact(output, request)
+    print(f"review_request={output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

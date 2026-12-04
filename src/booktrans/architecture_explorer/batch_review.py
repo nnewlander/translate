@@ -48,7 +48,7 @@ def _packet_key(key: str, packet: dict[str, Any]) -> None:
         raise ExplorerInputError(f"Batch Packet integrity mismatch: {key}")
 
 
-def _check_batch(batch: dict[str, Any]) -> None:
+def validate_batch_review(batch: dict[str, Any]) -> None:
     if not isinstance(batch, dict) or set(batch) != {"schema", "objects", "batch_sha256"} or batch.get("schema") != BATCH_SCHEMA:
         raise ExplorerInputError("Invalid batch review schema")
     objects = batch.get("objects")
@@ -94,12 +94,12 @@ def prepare_batch_review(
     objects = {key: {"packet": deepcopy(packet), "analysis": deepcopy(analysis_by_key[key])} for key, packet in sorted(packets.items())}
     batch = {"schema": BATCH_SCHEMA, "objects": objects}
     batch["batch_sha256"] = _sha(batch)
-    _check_batch(batch)
+    validate_batch_review(batch)
     return batch
 
 
-def _validate_decisions(batch: dict[str, Any], decisions: dict[str, dict[str, Any]]) -> None:
-    _check_batch(batch)
+def validate_batch_decisions(batch: dict[str, Any], decisions: dict[str, dict[str, Any]]) -> None:
+    validate_batch_review(batch)
     if not isinstance(decisions, dict) or set(decisions) != set(batch["objects"]):
         raise ExplorerInputError("First confirmation must list every batch object")
     for key, decision in decisions.items():
@@ -123,7 +123,7 @@ def _ordered_objects(batch: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
 def render_final_decision_list(batch: dict[str, Any], decisions: dict[str, dict[str, Any]]) -> str:
     """Deterministic content for Codex to show before the Owner's one confirmation."""
 
-    _validate_decisions(batch, decisions)
+    validate_batch_decisions(batch, decisions)
     lines = [
         "# 首次确认：逐对象最终决定清单", "",
         "> 请核对下列每项决定及完整批准范围。此清单只是离线内容绑定；真实 Owner 身份须由后续 GitHub Trust Policy 独立验证。", "",
@@ -193,7 +193,7 @@ def confirm_batch_review(
 def validate_batch_confirmation(record: dict[str, Any], batch: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Return immutable per-object decisions to #79/#80 only after exact recheck."""
 
-    _check_batch(batch)
+    validate_batch_review(batch)
     if not isinstance(record, dict) or set(record) != {"schema", "batch_sha256", "checklist_sha256", "final_decision_list_sha256", "decisions", "bindings", "confirmation_sha256"} or record.get("schema") != CONFIRMATION_SCHEMA:
         raise ExplorerInputError("Invalid first confirmation schema")
     if record["batch_sha256"] != batch["batch_sha256"] or record["confirmation_sha256"] != _sha({k: v for k, v in record.items() if k != "confirmation_sha256"}):
@@ -210,21 +210,27 @@ def decided_objects(record: dict[str, Any], batch: dict[str, Any]) -> dict[str, 
     return {key: value for key, value in validate_batch_confirmation(record, batch).items() if value["result"] in {"APPROVED", "REJECTED"}}
 
 
-def render_batch_checklist(batch: dict[str, Any]) -> str:
+def render_batch_checklist(batch: dict[str, Any], *, local_submission: bool = False) -> str:
     """Readable Chinese checklist; suggestions are visibly separate from decisions."""
 
-    _check_batch(batch)
+    validate_batch_review(batch)
     lines = [
         "# Architecture Explorer 集中审核清单", "",
         "> 这是候选材料。AI 建议不等于 Owner 决定；每项默认 Pending。技术原文见同目录 `batch-review.json`。", "",
         f"本批 {len(batch['objects'])} 项。您可在聊天中按下方序号说明各项意图和理由；Codex 先展示逐对象最终决定清单，您核对后一次集中确认。未明确决定的对象保持 Pending。", "",
     ]
+    if local_submission:
+        lines = [
+            "# 待审材料", "", f"本批 {len(batch['objects'])} 项。请逐项选择批准、拒绝或暂缓，并填写理由。",
+            "批准覆盖该对象在审核附录中的全部 Claims 与 Evidence。若只认可其中一部分，请选择暂缓。", "",
+        ]
     grouped: dict[str, list[tuple[int, str, dict[str, Any]]]] = {}
     for number, (key, item) in enumerate(_ordered_objects(batch), start=1):
         fact, analysis = item["packet"]["candidate_fact"], item["analysis"]
         topic = analysis.get("topic") or fact.get("name") or "候选架构对象"
         grouped.setdefault(topic, []).append((number, key, item))
     technical_index = []
+    shared_evidence: dict[str, tuple[int, dict[str, Any]]] = {}
     for topic, entries in grouped.items():
         lines.extend([f"## 审核主题：{topic}", ""])
         for number, key, item in entries:
@@ -269,7 +275,11 @@ def render_batch_checklist(batch: dict[str, Any]) -> str:
             lines.extend(["", "**Evidence 与源码支持**", ""])
             for evidence_number, evidence in enumerate(packet["candidate_evidence"], start=1):
                 location = evidence["current_location"]
-                lines.append(f"- 证据 {evidence_number}：`{evidence['path']}:{location['line_start']}-{location['line_end']}`，`{evidence['symbol']}`。")
+                if local_submission:
+                    ref = shared_evidence.setdefault(evidence["evidence_id"], (len(shared_evidence) + 1, evidence))
+                    lines.append(f"- 证据 {ref[0]}：{evidence['symbol']}，定位见共用 Evidence。")
+                else:
+                    lines.append(f"- 证据 {evidence_number}：`{evidence['path']}:{location['line_start']}-{location['line_end']}`，`{evidence['symbol']}`。")
             lines.extend([
                 f"- AI 源码分析：{analysis['source_check']}", "",
                 f"**不能证明**：{analysis['assessment']}", "",
@@ -277,10 +287,12 @@ def render_batch_checklist(batch: dict[str, Any]) -> str:
                 "**疑点**：" + ("；".join(analysis["concerns"]) or "暂无列明疑点"), "",
                 f"**风险**：{analysis['risk']}", "",
                 f"**AI 建议**：{analysis['suggestion']}。{analysis.get('suggestion_reason', '')}（仅供参考）", "",
-                "**Owner 决定：Pending**。可选择批准、拒绝或暂缓，并说明理由。", "",
+                *([] if local_submission else ["**Owner 决定：Pending**。可选择批准、拒绝或暂缓，并说明理由。", ""]),
             ])
             technical_index.append(f"- 对象 {number}：`batch-review.json` → `objects` → `{key}`；Packet `{packet['packet_sha256']}`。")
-    lines.extend(["## 一次集中确认", "", "您可以直接回复，例如：\"对象 1 可批准完整 Packet，理由……；对象 2 暂缓，理由……；对象 3 拒绝，理由……。请整理最终决定清单。\" 未提及的对象保持 Pending。Codex 展示包含中文名称、稳定身份、决定、理由和完整范围的最终清单后，您只需对该明确清单确认一次。", "", "## 审核附录", "", "以下是同一份清单的完整审核范围。批准只覆盖对应对象的整个 Packet 和全部 Claims；若只认可其中一部分，请暂缓并重新准备材料。", ""])
+    if not local_submission:
+        lines.extend(["## 一次集中确认", "", "您可以直接回复，例如：\"对象 1 可批准完整 Packet，理由……；对象 2 暂缓，理由……；对象 3 拒绝，理由……。请整理最终决定清单。\" 未提及的对象保持 Pending。Codex 展示包含中文名称、稳定身份、决定、理由和完整范围的最终清单后，您只需对该明确清单确认一次。", ""])
+    lines.extend(["## 审核附录", "", "以下是同一份清单的完整审核范围。批准只覆盖对应对象的整个 Packet 和全部 Claims；若只认可其中一部分，请暂缓并重新准备材料。", ""])
     for number, (key, item) in enumerate(_ordered_objects(batch), start=1):
         packet = item["packet"]
         limits = next(claim["value"] for claim in packet["claims"] if claim["kind"] == "DEPENDENCIES_AND_LIMITS")
@@ -295,12 +307,22 @@ def render_batch_checklist(batch: dict[str, Any]) -> str:
         lines.extend(["", "- Evidence 定位：", ""])
         for evidence in [*packet["candidate_evidence"], *packet.get("dependency_evidence", [])]:
             location = evidence["current_location"]
-            lines.append(f"  - `{evidence['evidence_id']}`：`{evidence['path']}:{location['line_start']}-{location['line_end']}`；symbol `{evidence['symbol']}`；文件 SHA-256 `{evidence['file_sha256']}`。")
+            if local_submission:
+                ref = shared_evidence.setdefault(evidence["evidence_id"], (len(shared_evidence) + 1, evidence))
+                lines.append(f"  - 证据 {ref[0]}：{evidence['symbol']}。")
+            else:
+                lines.append(f"  - `{evidence['evidence_id']}`：`{evidence['path']}:{location['line_start']}-{location['line_end']}`；symbol `{evidence['symbol']}`；文件 SHA-256 `{evidence['file_sha256']}`。")
         if limits["dependencies"]:
             lines.extend(["", "- 依赖："])
             lines.extend(f"  - {json.dumps(dependency, ensure_ascii=False, sort_keys=True)}" for dependency in limits["dependencies"])
         else:
             lines.append(f"- 零正式架构依赖：{limits['zero_dependency_reason']}")
         lines.extend(["- 保留未知项：" + "；".join(limits["retained_unknowns"]), ""])
-    lines.extend(["## 技术定位", "", "以下索引仅供追溯；完整 Packet 原文也保存在 `batch-review.json`。", "", *technical_index, ""])
+    if local_submission:
+        lines.extend(["## 共用 Evidence", ""])
+        for number, evidence in shared_evidence.values():
+            location = evidence["current_location"]
+            lines.append(f"- 证据 {number}：{evidence['path']}:{location['line_start']}-{location['line_end']}，{evidence['symbol']}。")
+    else:
+        lines.extend(["## 技术定位", "", "以下索引仅供追溯；完整 Packet 原文也保存在 `batch-review.json`。", "", *technical_index, ""])
     return "\n".join(lines)
