@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+from shutil import copytree
 import threading
 
 import pytest
@@ -121,6 +122,43 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     unsubmitted = prepare_owner_review_request(**{**inputs, "review_data": unsubmitted_data})
     with pytest.raises(ExplorerInputError, match=f"effective release {result['version']}.*No local confirmation"):
         publish(inputs, unsubmitted)
+
+
+@pytest.mark.parametrize(
+    ("approved", "omitted", "index", "object_id"),
+    [
+        (NODE, RELATIONSHIP, "relationship_index", "relationship-under-review"),
+        (RELATIONSHIP, NODE, "node_index", "worker-entry"),
+    ],
+)
+def test_translate_release_does_not_inherit_another_instances_local_decision(
+    release_inputs, tmp_path, approved, omitted, index, object_id,
+):
+    source = release_inputs
+    repository = tmp_path / "target"
+    copytree(source["repository"], repository)
+    request, _ = submit(source, {NODE: APPROVED, RELATIONSHIP: APPROVED})
+    publish(source, request)
+    _, source_page = read_entries(source)
+    assert source_page["view_projection"][index][object_id]["review"]["result"] == "APPROVED"
+
+    data = tmp_path / "source-instance.json"
+    data.write_text(json.dumps(source_page), encoding="utf-8")
+    target = {
+        **source,
+        "repository": repository,
+        "publish_target": repository / source["publish_target"].relative_to(source["repository"]),
+        "build_data": data,
+        "import_data": data,
+        "review_data": data,
+    }
+    request, _ = submit(target, {approved: APPROVED})
+    result = publish(target, request)
+    _, target_page = read_entries(target)
+
+    assert result["objects"][approved]["result"] == "APPROVED"
+    assert result["objects"][omitted]["effective"]["result"] == "Pending"
+    assert target_page["view_projection"][index][object_id]["review"]["approved_scope"] == []
 
 
 def test_unsubmitted_changed_and_cross_project_material_never_switches(release_inputs):
