@@ -22,4 +22,4 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 
 T1 落盘现有 `local-human-confirmation` 记录。T2 使用 `read_owner_review_confirmation(path, expected_request)` 或 CLI `read` 读回，按独立重建的预期请求核验。对象缺席表示 Pending，理由可缺席。原有记录与历史信任规则保持兼容。
 
-各 Worktree 共用主仓库 `output/architecture-explorer/local-release/<project_id>` 下的项目发布目录。提交将记录写入主仓库 `output/architecture-explorer/local-confirmations/<project_id>`，以批次摘要定位。请求移到其他输出子目录后，仍复用同一个确认位置。下游使用 `submit` 输出的确认路径或 `owner_review_confirmation_path(repository, request)`。已有确认可用原路径读取。
+各 Worktree 共用主仓库 `output/architecture-explorer/local-release/<project_id>` 下的项目发布目录。提交将记录写入主仓库 `output/architecture-explorer/local-confirmations/<project_id>`，按项目、源码快照、受审 Packet 和导入发布绑定定位。辅助文案或请求所在子目录变化后仍复用同一确认位置，记录保留原始提交时的展示内容。提交仍须提供 Owner 实际看到的精确请求摘要。下游使用 `submit` 输出的确认路径或 `owner_review_confirmation_path(repository, request)`。已有确认可用原路径读取。

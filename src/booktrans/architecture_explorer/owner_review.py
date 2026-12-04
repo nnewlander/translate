@@ -175,6 +175,21 @@ def _project_repository(repository: Path) -> Path:
     return common.parent.resolve()
 
 
+def _review_material_digest(request: dict[str, Any]) -> str:
+    """Identify the bound material independently of its review presentation."""
+    return _digest({
+        "project_id": request["project_id"],
+        "source": request["source"],
+        "review_data": request["review_data"],
+        "import_data": request["import_data"],
+        "build_data": request["build_data"],
+        "publish_target": request["publish_target"],
+        "packets": {
+            key: item["packet"]["packet_sha256"] for key, item in request["batch"]["objects"].items()
+        },
+    })
+
+
 def _publication_directory(repository: Path, project_id: str, target: Path) -> Path:
     project_repository = _project_repository(repository)
     relative = Path("output/architecture-explorer/local-release") / project_id
@@ -189,9 +204,9 @@ def owner_review_confirmation_path(repository: Path, request: dict[str, Any]) ->
     """Locate the one confirmation slot shared by every worktree of this project."""
     _check_request(request)
     root = _project_repository(repository)
-    batch_id = request["batch"]["batch_sha256"]
+    material_id = _review_material_digest(request)
     relative = Path("output/architecture-explorer/local-confirmations") / request["project_id"]
-    relative /= f"local-confirmation-{batch_id}.json"
+    relative /= f"local-confirmation-{material_id}.json"
     path = validate_cli_output_path(root, relative, directory=False)
     if path != root / relative:
         raise ExplorerInputError("Local confirmation slot must not be redirected")
@@ -240,7 +255,8 @@ def read_owner_review_confirmation(path: Path, expected_request: dict[str, Any])
     if _digest(unsigned) != record["confirmation_id"]:
         raise ExplorerInputError("Local confirmation record content changed")
     _check_request(expected_request)
-    if _digest(record["request"]) != _digest(expected_request):
+    _check_request(record["request"])
+    if _review_material_digest(record["request"]) != _review_material_digest(expected_request):
         raise ExplorerInputError("Local confirmation differs from the expected project, material or publication target")
     _validate_local_decisions(expected_request, record["decisions"])
     return record

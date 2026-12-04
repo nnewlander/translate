@@ -306,3 +306,42 @@ def test_parallel_submissions_share_one_atomic_slot(review_inputs, tmp_path, res
     stored = read_owner_review_confirmation(path, request)
     assert all(item["confirmation_id"] == stored["confirmation_id"] for item in successes)
     assert len(list((repository / "output").rglob("local-confirmation-*.json"))) == 1
+
+
+def test_review_identity_survives_suggestion_edit_but_not_packet_change(review_inputs, tmp_path, capsys):
+    from booktrans.architecture_explorer.owner_review import main, read_owner_review_confirmation
+
+    inputs, _, _ = review_inputs
+    repository = inputs["repository"]
+    key = "candidate-node::worker-entry"
+    original = prepare_owner_review_request(**inputs)
+    analysis = deepcopy(inputs["analysis"])
+    analysis[key]["suggestion_reason"] += "。"
+    reworded = prepare_owner_review_request(**{**inputs, "analysis": analysis})
+    assert reworded["request_sha256"] != original["request_sha256"]
+
+    def submit(request, result, displayed=None):
+        path = repository / "output" / f"{request['request_sha256'][:8]}.json"
+        path.write_text(json.dumps(request), encoding="utf-8")
+        decisions = tmp_path / "choices.json"
+        decisions.write_text(json.dumps({key: {"result": result}}), encoding="utf-8")
+        assert main(["submit", "--repository", str(repository), "--request", str(path),
+                     "--request-sha256", displayed or request["request_sha256"],
+                     "--decisions", str(decisions), "--publish"]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    first = submit(original, "APPROVED")
+    with pytest.raises(ExplorerInputError, match="displayed review batch"):
+        submit(reworded, "APPROVED", displayed=original["request_sha256"])
+    with pytest.raises(ExplorerInputError, match="different submitted decisions"):
+        submit(reworded, "REJECTED")
+    assert submit(reworded, "APPROVED") == first
+    confirmation = owner_review_confirmation_path(repository, original)
+    assert read_owner_review_confirmation(confirmation, reworded)["request"] == original
+
+    definitions = deepcopy(inputs["node_definitions"])
+    definitions["definitions"][0]["classification_rationale"] += " 新的分类依据。"
+    changed = prepare_owner_review_request(**{**inputs, "node_definitions": definitions})
+    assert owner_review_confirmation_path(repository, changed) != confirmation
+    with pytest.raises(ExplorerInputError, match="differs from the expected"):
+        read_owner_review_confirmation(confirmation, changed)
