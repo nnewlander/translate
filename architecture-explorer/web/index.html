@@ -112,7 +112,6 @@
         </div>
       </nav>
       <section id="global-view" aria-label="全局视野" hidden>
-        <p id="global-view-coverage" hidden></p>
         <svg id="global-view-canvas" aria-label="当前项目的全局架构图" aria-describedby="global-view-controls" role="group" tabindex="0" preserveAspectRatio="xMidYMid meet">
           <desc id="global-view-controls">滚轮或双指缩放，拖拽或方向键平移，加减键缩放，0 键适应全图。</desc>
           <defs></defs>
@@ -131,9 +130,10 @@
       <form method="dialog"><button class="dialog-close" aria-label="关闭关系详情">×</button></form>
       <div id="detail-content"></div>
     </dialog>
-    <dialog id="global-view-chooser" class="relationship-detail" aria-labelledby="global-view-chooser-title">
+    <dialog id="global-view-chooser" class="relationship-detail" aria-labelledby="global-view-chooser-title" aria-describedby="perspective-coverage">
       <form method="dialog"><button class="dialog-close" aria-label="取消选择内部视图">×</button></form>
       <h2 id="global-view-chooser-title"></h2>
+      <p id="perspective-coverage" hidden></p>
       <div id="global-view-destinations"></div>
     </dialog>
     <dialog id="global-trunk-chooser" aria-labelledby="global-trunk-title">

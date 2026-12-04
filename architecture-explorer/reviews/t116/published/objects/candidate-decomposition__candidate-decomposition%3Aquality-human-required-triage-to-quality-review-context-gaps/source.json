@@ -1,0 +1,50 @@
+{
+  "comment": {
+    "author_association": "OWNER",
+    "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374607300\nResult: APPROVED\nObject-Key: candidate-decomposition + candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps\nClaims-SHA256: b1d30d6e52ea9c2995842cb859e4dd0b0a9e17ed37bfc78a9422b731f0201970\nCandidate-Fact-SHA256: 6b46712cb4f80b22e4696e0d3b50961175ab004c76e91cc231dcd330503549f8\nReviewed-Revision: 1cce68ddbd9f75cd0344a6547ccf792e93bf9758\nPublication-Key: 58a7c05daaf4f137e35ec13eddd5abf63ff76a34ba5a82777e6023cd7c074477",
+    "created_at": "2026-12-03T10:00:51Z",
+    "html_url": "https://github.com/nnewlander/translate/issues/116#issuecomment-7374607300",
+    "id": 7374607300,
+    "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/116",
+    "node_id": "IC_kwDOVPRmzs8AAAABt4-TxA",
+    "updated_at": "2026-12-03T10:00:59Z",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "issue": {
+    "html_url": "https://github.com/nnewlander/translate/issues/116",
+    "id": 6740006247,
+    "node_id": "I_kwDOVPRmzs8AAAABkbxVZw",
+    "number": 116,
+    "repository_url": "https://api.github.com/repos/nnewlander/translate",
+    "state": "open"
+  },
+  "permission": {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "repository": {
+    "full_name": "nnewlander/translate",
+    "html_url": "https://github.com/nnewlander/translate",
+    "id": 1425303246,
+    "node_id": "R_kgDOVPRmzg",
+    "owner": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    },
+    "private": false
+  },
+  "schema": "architecture-explorer.github-review-source.v1"
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "architecture-explorer.node-review-definitions.v1",
+  "definitions": [
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "quality-human-required-triage"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "分诊统一决定复处理结果是否已解决、缺材料、未知或可送人工。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+        "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+        "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。",
+        "retained_unknowns": [
+          "具体批次是否复处理、是否送审；历史续段案例早于当前生产分诊。"
+        ]
+      },
+      "legacy_compatibility": null
+    },
+    {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "quality-review-context-gaps"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "classification_rationale": "缺口核对按当前单元需要解释审核载荷的实际缺件。",
+      "claim_kinds": [
+        "IDENTITY",
+        "NAME",
+        "CLASSIFICATION",
+        "RESPONSIBILITY",
+        "PLAIN_EXPLANATION",
+        "SOURCE_ASSIGNMENT",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。",
+        "retained_unknowns": [
+          "具体单元的实际缺口与修复结果。"
+        ]
+      },
+      "legacy_compatibility": null
+    }
+  ]
+}

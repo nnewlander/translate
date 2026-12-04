@@ -1,0 +1,83 @@
+{
+  "schema": "architecture-explorer.view-definitions.v1",
+  "entry_actions": [
+    {
+      "view_id": "v4-t07-request-context",
+      "node_id": "v4-t07-calibration-request",
+      "primary_action": {
+        "kind": "open-view",
+        "target_view_id": "v6-t6-request-to-execution",
+        "transition_kind": "cross-node",
+        "destination_label": "沿组装请求追到翻译执行"
+      }
+    }
+  ],
+  "views": [
+    {
+      "id": "v6-t6-request-to-execution",
+      "display_name": "组装好的请求由谁接手？",
+      "perspective": "data-flow",
+      "scope_node_id": "v6-t6-effective-request",
+      "coverage_note": "沿箭头读：请求组装提供冻结工单的原文材料，Worker 保存并解析生效版本，路由据此选择获取方式。RAW 入口继续解释复用条件与 QA 交接。",
+      "appearances": [
+        {"node_id": "v4-t07-calibration-request"},
+        {"node_id": "v6-t6-effective-request"},
+        {
+          "node_id": "translation-routing-and-acquisition",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "translation-routing-and-acquisition-internal",
+            "transition_kind": "decomposition",
+            "destination_label": "查看路由判断与 Provider 分派"
+          }
+        },
+        {
+          "node_id": "v6-t6-request-bound-raw",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "v6-t6-effective-raw-to-qa",
+            "transition_kind": "cross-node",
+            "destination_label": "查看何时复用 RAW、何时交给 QA"
+          }
+        }
+      ],
+      "relationship_ids": [
+        "candidate-collaboration:v6-t6-assembly-to-effective-request",
+        "candidate-collaboration:v6-t6-effective-request-to-routing",
+        "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+      ]
+    },
+    {
+      "id": "v6-t6-effective-raw-to-qa",
+      "display_name": "哪些 RAW 可以交给当前 QA？",
+      "perspective": "data-flow",
+      "scope_node_id": "v6-t6-request-bound-raw",
+      "coverage_note": "上一层定位了获取响应的接手方。这里追踪响应凭据：按当前路由绑定复用或取得 RAW，确认有效行覆盖请求集合后再生成 RAW QA 输入。从质量记录继续进入已有候选结果处置，查看「提交 RAW」。",
+      "appearances": [
+        {
+          "node_id": "translation-routing-and-acquisition",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "translation-routing-and-acquisition-internal",
+            "transition_kind": "decomposition",
+            "destination_label": "查看路由判断与 Provider 分派"
+          }
+        },
+        {"node_id": "v6-t6-request-bound-raw"},
+        {
+          "node_id": "quality-qa-record",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "quality-candidate-disposition",
+            "transition_kind": "cross-node",
+            "destination_label": "进入候选结果处置并查看提交 RAW"
+          }
+        }
+      ],
+      "relationship_ids": [
+        "candidate-collaboration:v6-t6-routing-to-request-bound-raw",
+        "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+      ]
+    }
+  ]
+}

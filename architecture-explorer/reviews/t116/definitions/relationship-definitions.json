@@ -1,0 +1,146 @@
+{
+  "schema": "architecture-explorer.relationship-review-definitions.v1",
+  "definitions": [
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "quality-qa-record",
+          "responsibility": "生产 harness_qa_record 从响应段构造带标签的候选，调用 FormatAnchorQA，并输出 unit_uid、display_id、passed 与 diagnostics。qa_codes 从诊断提取代码。"
+        },
+        "target": {
+          "node_id": "semantic-review-contract-boundary",
+          "responsibility": "候选职责：根据本地调度理由把任务绑定的候选结果送入审核合同边界，并验证审核返回类型、请求绑定和审核结果合同；具体 reviewer receiver dispatch 仍未知，静态事实不证明运行可达。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "quality-qa-record",
+          "target_node_id": "semantic-review-contract-boundary"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:1330bb40914dc1def7813d5192e5543a35f76d203a505ea8193c09b403976925",
+        "evidence:sha256:21bdd7d118512a9003b58a70c49bed4c10f42a27df0ef5a88614b4f5e363b8e5",
+        "evidence:sha256:fb6927f10564c9c02c296502861b6e10148849dc6470f19a3653a05a4a7b6dfd"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。",
+        "retained_unknowns": [
+          "具体运行的 reviewer 接单者、实际调用及后续分诊情况。"
+        ]
+      }
+    },
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "quality-reprocessing-record",
+          "responsibility": "run_production_checkpoint 的既有 RAW 复处理分支（production_checkpoint.py 第 7441–7511 行）重建审核组、保存审核载荷、运行审核，再按单元首次保存 production_reprocess。_reprocess_binding_matches_current_group 校验可复用记录对应当前组及候选。分诊读取复处理后的语义终态。"
+        },
+        "target": {
+          "node_id": "quality-human-required-triage",
+          "responsibility": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "quality-reprocessing-record",
+          "target_node_id": "quality-human-required-triage"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。",
+        "retained_unknowns": [
+          "某次复处理已运行、已通过或已满足人工入口。"
+        ]
+      }
+    },
+    {
+      "object_key": {
+        "kind": "candidate-decomposition",
+        "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "quality-human-required-triage",
+          "responsibility": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+        },
+        "target": {
+          "node_id": "quality-review-context-gaps",
+          "responsibility": "pipeline_gaps 比较 required_context 与落盘 reviewer_payloads。没有载荷时直接报告缺载荷；之后检查 V2 版本，以及适用的续段组、组合同、脚注道、保留数字的结构身份及前一个语义单元绑定。_persist_reviewer_payload 按工单持久化，已有记录时不覆写。"
+        }
+      },
+      "semantics": {
+        "family": "decomposition",
+        "direction": {
+          "source_node_id": "quality-human-required-triage",
+          "target_node_id": "quality-review-context-gaps"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。",
+        "retained_unknowns": [
+          "某次运行走到缺口检查，或所有实际缺口均被发现。"
+        ]
+      }
+    }
+  ]
+}

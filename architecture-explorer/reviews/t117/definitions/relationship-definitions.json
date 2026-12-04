@@ -1,0 +1,98 @@
+{
+  "schema": "architecture-explorer.relationship-review-definitions.v1",
+  "definitions": [
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "batch-release-debt-reconciliation",
+          "responsibility": "Worker 保存带候选绑定的 resolution_queue_deferred_debts/<display_id>.json。批次债务核对读取已封存的输入、阶段债务工件与当前候选。APPLY 核对或处理债务并写入清单及门禁；FINALIZE_ONLY 重新投影，要求当前债务为零，写入带当前状态摘要的 v2 清单和门禁。"
+        },
+        "target": {
+          "node_id": "batch-canonical-close-records",
+          "responsibility": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "batch-release-debt-reconciliation",
+          "target_node_id": "batch-canonical-close-records"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+        "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "生产者、消费者和交接条件由该关系直接绑定的 Evidence 支持。",
+        "retained_unknowns": [
+          "对应批次工件是否生成且有效。"
+        ]
+      }
+    },
+    {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+      },
+      "reviewed_source_snapshot": {
+        "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+        "worktree_state": "clean"
+      },
+      "endpoint_bindings": {
+        "source": {
+          "node_id": "release-membership-derivation",
+          "responsibility": "候选职责：从权威范围与既有通过记录派生发布成员资格，并按源顺序确定剩余工作。"
+        },
+        "target": {
+          "node_id": "batch-canonical-close-records",
+          "responsibility": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+        }
+      },
+      "semantics": {
+        "family": "collaboration",
+        "direction": {
+          "source_node_id": "release-membership-derivation",
+          "target_node_id": "batch-canonical-close-records"
+        }
+      },
+      "claim_kinds": [
+        "IDENTITY",
+        "ENDPOINT_RESPONSIBILITIES",
+        "SEMANTICS_AND_DIRECTION",
+        "RELATIONSHIP_DESCRIPTION",
+        "CANDIDATE_EVIDENCE",
+        "DEPENDENCIES_AND_LIMITS"
+      ],
+      "candidate_evidence_ids": [
+        "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ],
+      "dependencies_and_limits": {
+        "dependencies": [],
+        "zero_dependency_reason": "生产者、消费者和交接条件由该关系直接绑定的 Evidence 支持。",
+        "retained_unknowns": [
+          "对应批次工件是否生成且有效。"
+        ]
+      }
+    }
+  ]
+}

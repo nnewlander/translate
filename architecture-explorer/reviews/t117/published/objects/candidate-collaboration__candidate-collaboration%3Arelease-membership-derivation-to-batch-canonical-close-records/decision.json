@@ -1,0 +1,92 @@
+{
+  "batch_publication_sha256": "52d1afae577bce3a985caa8395faa3cef89fb50c4e64911cc4541dac5398fe5c",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "release-membership-derivation",
+          "responsibility": "候选职责：从权威范围与既有通过记录派生发布成员资格，并按源顺序确定剩余工作。"
+        },
+        "target": {
+          "node_id": "batch-canonical-close-records",
+          "responsibility": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "release-membership-derivation",
+          "target_node_id": "batch-canonical-close-records"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "派生集合供收口核对本批工单",
+        "plain_explanation": "发布集合回答哪些工单可计入。收口用它检查这批是否齐全，成功后才写下完成记录。",
+        "professional_description": "收口调用 derive_release_membership，逐项确认封存工单都在返回集合，并验证总数符合该模式下的进度预期。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "对应批次工件是否生成且有效。"
+        ],
+        "zero_dependency_reason": "生产者、消费者和交接条件由该关系直接绑定的 Evidence 支持。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374640036",
+  "inputs": {
+    "candidate_evidence_sha256": "a32650b14c4b7b65782b7a0efaf607243eb64980750861a8869afaabc7fecdbe",
+    "candidate_fact_sha256": "fccfec26eacc0d7f63f3602d7a5a66cb371042ff3de94de10e42d5d4398909b5",
+    "claims_sha256": "5321c13f9f660ab143c6f8752072865defe37e6e8bc9146eb2f099064b5a43bb",
+    "definition_sha256": "bb647d500ac848d37b9797d89b857b05d8932cfd2c480b596d0f800607916c6d",
+    "endpoint_bindings_sha256": "53001344388a180d6508b6d0593eb8bb732cf0c0c9a86b7e0648adfddf892808"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "17375dac99e6ff1d7d22351e1ee3221295621e25a6f0e48c8d0329ae657d7031"
+}

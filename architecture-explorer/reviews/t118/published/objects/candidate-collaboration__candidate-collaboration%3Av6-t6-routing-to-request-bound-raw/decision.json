@@ -1,0 +1,96 @@
+{
+  "batch_publication_sha256": "fcfb98bd5da95bd2522283ced87ebb3aa0bd28cd1ea309e471d865536e6350cb",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "translation-routing-and-acquisition",
+          "responsibility": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。"
+        },
+        "target": {
+          "node_id": "v6-t6-request-bound-raw",
+          "responsibility": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "translation-routing-and-acquisition",
+          "target_node_id": "v6-t6-request-bound-raw"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "按路由匹配或取得 RAW",
+        "plain_explanation": "执行用已经选定的路线核对是否有可复用的 RAW，再为缺行尝试获取并保存响应。",
+        "professional_description": "生产 Worker 用路由决定构造 Provider 请求指纹，解析已保存的响应；仅对缺行调用分派，保存 RAW 与来源或带请求绑定的重取记录，再解析有效集合。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374723004",
+  "inputs": {
+    "candidate_evidence_sha256": "00a763ca2d3e4467e7fa2ecf6410c00ad9ceed24295c5bcf0fd193a1949cdb93",
+    "candidate_fact_sha256": "5e71b02e01c0e7e42a67d4f60d2498c23f8bdb9c7af1d13382e32c785b8d2e00",
+    "claims_sha256": "9030d010675c1ea083fbeb4423edfff51c0bb230075c790bf9c47678107f95fd",
+    "definition_sha256": "5f4ccd5625a93a3d221958ac75ac1a6aeb30f230aabad0f7aebfe742c894bb66",
+    "endpoint_bindings_sha256": "c26a02ed6711f86b2a1593785f7b373ebcdb16a47b97039f78f53ed5d480e7ef"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "a7a7c21ddcaef059cfbaceaf329aaa314bab804f94d39181af18cf21d2bbba22"
+}

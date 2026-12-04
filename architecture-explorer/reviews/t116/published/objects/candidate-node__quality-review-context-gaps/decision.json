@@ -1,0 +1,110 @@
+{
+  "batch_publication_sha256": "7a429c05962aeeafd22c44c5e8e6c67842b93b729b3e048b87f195d0cdf9f67c",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "quality-review-context-gaps"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "审核上下文缺口"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "缺口核对按当前单元需要解释审核载荷的实际缺件。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "pipeline_gaps 比较 required_context 与落盘 reviewer_payloads。没有载荷时直接报告缺载荷；之后检查 V2 版本，以及适用的续段组、组合同、脚注道、保留数字的结构身份及前一个语义单元绑定。_persist_reviewer_payload 按工单持久化，已有记录时不覆写。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "载荷不存在时，先查该工单的 reviewer_payloads。正文续段要核对审核组和语义上相接的前文。",
+          "脚注和应原样保留的数字有各自的适用检查。已有载荷应保留，复处理应沿项目允许的路径保留新结果。"
+        ],
+        "examples": [
+          "上一条物理记录是脚注，当前正文实际接续更早的正文。把脚注当上一语义单元会得到 PHYSICAL_PREVIOUS_NOT_SEMANTIC。",
+          "普通正文没有脚注道要求时，分诊不会仅因缺脚注道而报缺口。"
+        ],
+        "rule": "先查系统保存的审核材料，然后按这个单元实际需要逐项核对。缺的是可定位的材料，例如正文续段所属的审核组，或它真正接续的上一段。",
+        "title": "先补哪份材料？"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+          "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+          "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体单元的实际缺口与修复结果。"
+        ],
+        "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374619951",
+  "inputs": {
+    "candidate_evidence_sha256": "ebcb7ef63e108ae1b4dc795eda41a9d409b2e5460f17e5d8551b5c1aab16955f",
+    "candidate_fact_sha256": "803cad47a2223dc049ab25f2724c9bdea73d310041149100a12420c6807f9df7",
+    "claims_sha256": "acbf2863532ef73d09c2a1612ec8274ea3856ed891cd37976f2f45e0a4327d33",
+    "definition_sha256": "eea99c468fb0e568770ac002733d0332dac340d83ca740c31a4e23250afb588f",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "quality-review-context-gaps"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "e332ccd971d00ffd14c3b42e98ef2ff84d91d97f6f67b04503b66a937b1e82d0"
+}

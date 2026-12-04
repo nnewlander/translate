@@ -1,0 +1,62 @@
+{
+  "schema": "architecture-explorer.batch-import.v1",
+  "batch_id": "301da6f457b1be7ecaf102317a8243301859d569cd55d9a632ba903208548216",
+  "batch_sha256": "dc8f12e026d87582d37102fc0773298dd84a0e77d368777c9dc6639dc8f34fc3",
+  "confirmation_sha256": "dc6a126e8bb67bb4aad8e8ae889a308cf172e7a0d71758432a506152d1e6834f",
+  "installation_sha256": "5b65fe2f85ce4af9548b4325a9cda47d02a46f50c493bf8cc848272d8d664944",
+  "assessed_at": "2026-12-03T10:26:41+00:00",
+  "imported_objects": [
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request",
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing",
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa",
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw",
+    "candidate-node::v4-t07-calibration-request",
+    "candidate-node::v4-t07-translation-segments",
+    "candidate-node::v6-t6-effective-request",
+    "candidate-node::v6-t6-request-bound-raw"
+  ],
+  "pending_objects": [],
+  "objects": {
+    "candidate-node::v4-t07-calibration-request": {
+      "decision_sha256": "286cbc59b8d59bd03633d4ddb49ecb8111191b3c3058163eeb2f5b266c0acb54",
+      "source_receipt_sha256": "3ee21be1e9c22e5568ea33f0a66d919258c0e494813a2309ecda01da17a40dde",
+      "state_sha256": "fa468df67136123af4edae3ec6d63f7c5e495b0b09b32197d114c804924315c0"
+    },
+    "candidate-node::v4-t07-translation-segments": {
+      "decision_sha256": "4886cc6695fc27064e4345368a82bc4aec8c3e6fccbdcf48d928a1188efedb6f",
+      "source_receipt_sha256": "2f4164c1104ccdbf278a0df7e32304dc2049e8b81662b204bab405b37a112316",
+      "state_sha256": "0d3319c5b7a0429652919c062f8c5eee143a21c1f1f75c5c3e68654279bc49ae"
+    },
+    "candidate-node::v6-t6-effective-request": {
+      "decision_sha256": "07f1f347b16dfc636f41b51ac2de8d7cba40e348e67e7087a1b32b911aecc897",
+      "source_receipt_sha256": "ffb47308506acfa3a5480dd2f5248e4f269c3c112a2e51223cbf0570f3f5ad88",
+      "state_sha256": "704c0ea57b5fa8ebeba503964711c6493df6730b21f9194097c504a623e70e93"
+    },
+    "candidate-node::v6-t6-request-bound-raw": {
+      "decision_sha256": "6c4ec2638cd9c0899c7c3f9a31a39e12222209a1400c1776f3aa0fa1780da67e",
+      "source_receipt_sha256": "2b0de9563066fe421d9dfb4c74ff6e73f87f5f23db5dbd927a2149c2404f70e7",
+      "state_sha256": "c1323700b931ded7e457695f9c89bbe431263216cf607c05028cb7d40353810f"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request": {
+      "decision_sha256": "2804eb48ba049b6163a4dca2fb782af646765174334dcb589905fb8016684389",
+      "source_receipt_sha256": "cd0d4be99a794aae93415231fd9f9aa3ea8878bddd7bf57c00b5a2f69b891072",
+      "state_sha256": "a667cab1dca7dcfb74afc3528ac543e199434b15f9bc47529ad47c549991565b"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing": {
+      "decision_sha256": "6957c24ebbd078a238948611ee157636ea1558e6a979720b12c7b36388c17edd",
+      "source_receipt_sha256": "b39417ea14a64c281891001ea8942c1742d0f5774f4940cfa30dc01c01c6fa08",
+      "state_sha256": "e4661231fcda76a7fa5de6bd4b6f64788b064eb24633df90e9e26a097034dd88"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa": {
+      "decision_sha256": "828ff257a456de0afc11b5a455f3bace847ee3fe2eac65726bdbc76f49695981",
+      "source_receipt_sha256": "9ce3dfd81c504a6a6fbced0aaf87f0fc81b7db2fe68e6c1a659010831160cd6c",
+      "state_sha256": "6338c313498d4b51e68528f62c7bb4260ac7808e1bbe6fba876c4694495a511d"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw": {
+      "decision_sha256": "d137c98897f9a5c440db022a74d7c55615419144d27417b415c9eae4790a14f9",
+      "source_receipt_sha256": "a7a7c21ddcaef059cfbaceaf329aaa314bab804f94d39181af18cf21d2bbba22",
+      "state_sha256": "ce133f337b29981d1fe7bc5657a16d8e5e1d83997335b50a1fb395068c626737"
+    }
+  },
+  "import_sha256": "4856ff761fe7dceea0134ca84c96af2882ecafeed56a2c7bb68345ac6fce8bd2"
+}

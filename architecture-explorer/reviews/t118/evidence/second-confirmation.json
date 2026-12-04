@@ -1,0 +1,85 @@
+{
+  "schema": "architecture-explorer.batch-anchor-confirmation.v1",
+  "candidate_sha256": "47b5d300724894619a8b46d54a2d8b66658e050bcec9574acc392f96b2c8dd0f",
+  "batch_sha256": "dc8f12e026d87582d37102fc0773298dd84a0e77d368777c9dc6639dc8f34fc3",
+  "first_confirmation_sha256": "dc6a126e8bb67bb4aad8e8ae889a308cf172e7a0d71758432a506152d1e6834f",
+  "receipts_sha256": "61af3fc7a523398894252c1cf98e92030787d4ace45e8327d46c3793af20908e",
+  "object_keys": [
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request",
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing",
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa",
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw",
+    "candidate-node::v4-t07-calibration-request",
+    "candidate-node::v4-t07-translation-segments",
+    "candidate-node::v6-t6-effective-request",
+    "candidate-node::v6-t6-request-bound-raw"
+  ],
+  "anchors": {
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374681770,
+      "comment_created_at": "2026-12-03T10:03:55Z",
+      "comment_updated_at": "2026-12-03T10:04:01Z",
+      "source_receipt_sha256": "cd0d4be99a794aae93415231fd9f9aa3ea8878bddd7bf57c00b5a2f69b891072"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374687807,
+      "comment_created_at": "2026-12-03T10:04:10Z",
+      "comment_updated_at": "2026-12-03T10:05:13Z",
+      "source_receipt_sha256": "b39417ea14a64c281891001ea8942c1742d0f5774f4940cfa30dc01c01c6fa08"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374716679,
+      "comment_created_at": "2026-12-03T10:05:20Z",
+      "comment_updated_at": "2026-12-03T10:05:27Z",
+      "source_receipt_sha256": "9ce3dfd81c504a6a6fbced0aaf87f0fc81b7db2fe68e6c1a659010831160cd6c"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374723004,
+      "comment_created_at": "2026-12-03T10:05:35Z",
+      "comment_updated_at": "2026-12-03T10:05:43Z",
+      "source_receipt_sha256": "a7a7c21ddcaef059cfbaceaf329aaa314bab804f94d39181af18cf21d2bbba22"
+    },
+    "candidate-node::v4-t07-calibration-request": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374730799,
+      "comment_created_at": "2026-12-03T10:05:54Z",
+      "comment_updated_at": "2026-12-03T10:06:03Z",
+      "source_receipt_sha256": "3ee21be1e9c22e5568ea33f0a66d919258c0e494813a2309ecda01da17a40dde"
+    },
+    "candidate-node::v4-t07-translation-segments": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374743407,
+      "comment_created_at": "2026-12-03T10:06:25Z",
+      "comment_updated_at": "2026-12-03T10:06:36Z",
+      "source_receipt_sha256": "2f4164c1104ccdbf278a0df7e32304dc2049e8b81662b204bab405b37a112316"
+    },
+    "candidate-node::v6-t6-effective-request": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374751923,
+      "comment_created_at": "2026-12-03T10:06:46Z",
+      "comment_updated_at": "2026-12-03T10:09:50Z",
+      "source_receipt_sha256": "ffb47308506acfa3a5480dd2f5248e4f269c3c112a2e51223cbf0570f3f5ad88"
+    },
+    "candidate-node::v6-t6-request-bound-raw": {
+      "issue_id": 6740011648,
+      "issue_number": 118,
+      "comment_id": 7374831800,
+      "comment_created_at": "2026-12-03T10:09:58Z",
+      "comment_updated_at": "2026-12-03T10:10:09Z",
+      "source_receipt_sha256": "2b0de9563066fe421d9dfb4c74ff6e73f87f5f23db5dbd927a2149c2404f70e7"
+    }
+  },
+  "checklist_sha256": "dcf7950d3584147e84bbb4ffab33b69a480183826e069ba4f923508dc0f0347f",
+  "second_confirmation_sha256": "301da6f457b1be7ecaf102317a8243301859d569cd55d9a632ba903208548216"
+}

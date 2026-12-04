@@ -1,0 +1,130 @@
+{
+  "batch_publication_sha256": "69fb3557dc7abffd388dde6dd8e267a3ceb2db3c8942fa9ba2736b2310c1a1e7",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "batch-release-debt-reconciliation"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "批次发布债务与门禁"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "批次运行从封存输入投影当前候选与债务并写门禁。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "Worker 保存带候选绑定的 resolution_queue_deferred_debts/<display_id>.json。批次债务核对读取已封存的输入、阶段债务工件与当前候选。APPLY 核对或处理债务并写入清单及门禁；FINALIZE_ONLY 重新投影，要求当前债务为零，写入带当前状态摘要的 v2 清单和门禁。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "先核对批次与已封存的输入，再用工单号、Checkpoint 与候选绑定核对债务工件；能否消债取决于当前候选状态。",
+          "FINALIZE_ONLY 依赖零当前债务，不调用模型。它写出的终结门禁记录 PASS、零未解决项，以及完整性和候选权威性通过。"
+        ],
+        "examples": [
+          "最终 QA 的旧报告保留原有债务记录。后续解决走独立工件，审核时可追溯原记录和后来的解决结果。"
+        ],
+        "rule": "在批次边界重看现在还欠哪些语义处理。债务为零时可以生成收口门禁，收口程序随后核对门禁与当前批次工件。",
+        "title": "延后的语义债务在批次边界怎样收口？",
+        "unknowns": "某次是否需要人工裁决、清单是否已落盘，须查看当次工件。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+          "evidence:sha256:092b7d85502c635a93142f63c34996fca4afe123064e8ffc5fd07ebff1176b49",
+          "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+          "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+          "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+          "evidence:sha256:b7053fb691a1010a0586fd14f4b8c4112f15344eb74c62e0a73844523dee3b8c",
+          "evidence:sha256:858144e9eb76bc3664fec9510a7582cad32816d5100498221e17d66e1cbfdb43"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:092b7d85502c635a93142f63c34996fca4afe123064e8ffc5fd07ebff1176b49",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:b7053fb691a1010a0586fd14f4b8c4112f15344eb74c62e0a73844523dee3b8c",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:858144e9eb76bc3664fec9510a7582cad32816d5100498221e17d66e1cbfdb43",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "某次债务是否清零，门禁和债务清单是否已落盘。"
+        ],
+        "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374652287",
+  "inputs": {
+    "candidate_evidence_sha256": "e62fca5348e7acfd3b40b0233245c9f9010acd0467c9f7f0bfb0e1ec5ab02110",
+    "candidate_fact_sha256": "c03c758dd7e21fcc14afa2f262ee14df6dc932dc6a69d72a608f01c814a07e1b",
+    "claims_sha256": "1002dd1a6c7407d1fe23b8fc0605b31d24f9e2a1bd2ae993a921f71d3b050089",
+    "definition_sha256": "0285f1a7a7ee66309fb5d68287dff5bb8bb0b2967008a3f0eaeb16502ee41089",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "batch-release-debt-reconciliation"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "f2fce69c5bf2537a27c9e882431f310c1a832b9416abd7bfe944af1b2ee9c244"
+}

@@ -1,0 +1,100 @@
+{
+  "batch_publication_sha256": "df8698f2e7ca0106ae35229f0aedfd42a5943806e4b62344de976d7660b60a7b",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "quality-reprocessing-record",
+          "responsibility": "run_production_checkpoint 的既有 RAW 复处理分支（production_checkpoint.py 第 7441–7511 行）重建审核组、保存审核载荷、运行审核，再按单元首次保存 production_reprocess。_reprocess_binding_matches_current_group 校验可复用记录对应当前组及候选。分诊读取复处理后的语义终态。"
+        },
+        "target": {
+          "node_id": "quality-human-required-triage",
+          "responsibility": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "quality-reprocessing-record",
+          "target_node_id": "quality-human-required-triage"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "把复处理终态交给分诊",
+        "plain_explanation": "复查结果和当时实际保存的材料一起用来判去向。",
+        "professional_description": "production_checkpoint.py 第 7489–7511 行从复处理结果取语义终态，与重建的上下文要求和持久化审核载荷一并交给 classify_human_required。该调用未传升级理由，且保留已有分诊记录。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "某次复处理已运行、已通过或已满足人工入口。"
+        ],
+        "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374601281",
+  "inputs": {
+    "candidate_evidence_sha256": "9ccff79690217e1cd8f22203da73d2683168349f8c95411b05edd35a86cbc46c",
+    "candidate_fact_sha256": "e234cc53b21ebc2b069426f2990e1158eba437aa359127cc86912009661fb543",
+    "claims_sha256": "2f5f8e3effda0cbd0fbb64f0045d642d4d8a4f72591c96ba2e423137df7204c8",
+    "definition_sha256": "9555e1d1512686b4c5417af489432f901e86a32a9a5e06874234e086ab63c603",
+    "endpoint_bindings_sha256": "12aa6bbd6271b92804c15da4241e85fe79095cc6717611ccd8f6f70b859e4a14"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "34b765fc597d8e051200f8be9c87e6fd4620ccc7a1f410b46c85755ff14c26fd"
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "architecture-explorer.node-review-state.v2",
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "checkpoint-final-qa-evidence"
+  },
+  "decision_id": "github-comment:7374660127",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean",
+    "source_facts_sha256": "5ff3de9ceba8dc0890e81d16cca9b3056189cf7f3a0785289e054e761e4afc46"
+  },
+  "assessed_at": "2026-12-03T10:26:40+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 5235,
+      "line_end": 8380
+    },
+    {
+      "evidence_id": "evidence:sha256:596a63f9d523cafc71fc693e6f5f1e40df69b3b4a4b680d12679c718ff2dd374",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 1007,
+      "line_end": 1348
+    },
+    {
+      "evidence_id": "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 1514,
+      "line_end": 1589
+    },
+    {
+      "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+      "path": "src/booktrans/harness/release_membership.py",
+      "line_start": 283,
+      "line_end": 320
+    },
+    {
+      "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+      "path": "scripts/advance_full_book_batch013.py",
+      "line_start": 128,
+      "line_end": 375
+    },
+    {
+      "evidence_id": "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+      "path": "src/booktrans/harness/batch_manifest.py",
+      "line_start": 218,
+      "line_end": 303
+    }
+  ]
+}

@@ -143,10 +143,16 @@
       "display_name": "发布成员资格与后继选择",
       "perspective": "responsibility",
       "scope_node_id": "release-membership-derivation",
-      "coverage_note": "哪些证据能纳入发布集合，集合如何影响后继选择？分解指向准入规则，协作沿门禁证据和派生集合的流向。实际成员和运行阶段未知。",
+      "coverage_note": "先核对 QA 通过记录、批准 UID 与延后债务，再看适用门禁如何补充成员依据。打开发布成员资格派生的详情，可继续核对本批实际发布。",
       "appearances": [
         {
-          "node_id": "release-membership-derivation"
+          "node_id": "release-membership-derivation",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "batch-release-closure",
+            "transition_kind": "cross-node",
+            "destination_label": "核对批次门禁与实际发布"
+          }
         },
         {
           "node_id": "release-membership-evidence-rules"
@@ -169,7 +175,7 @@
       "display_name": "从封存工件到批次发布",
       "perspective": "responsibility",
       "scope_node_id": "batch-release-debt-reconciliation",
-      "coverage_note": "封存产物通过哪些路径支撑发布？箭头分别跟随批次清单、最终 QA 和门禁证据。门禁在批次就绪后才接入。实际通过结果和 DOCX 视觉验收均未由这些依据证明。",
+      "coverage_note": "封存清单交给债务核对，最终 QA 报告交给发布成员派生。报告记录检查通过、适用的批准 UID 与延后债务；已绑定的后续门禁可补充成员依据。继续下钻可查实际批次发布的收口材料。",
       "appearances": [
         {
           "node_id": "batch-release-debt-reconciliation"

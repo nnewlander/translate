@@ -1,0 +1,127 @@
+{
+  "batch_publication_sha256": "af890bfd8a5fdd7afe28ffbf520bdd341f6dec00628e00cc9ec6765c757f8e7e",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "checkpoint-final-qa-evidence"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "Checkpoint 最终 QA 证据"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "Worker 持久化通过记录、批准 UID 和延后债务，成员派生读取。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "Checkpoint Worker 将确定性 QA 的 records、最终批准 UID 和延后语义债务 UID 写入 translation_final_qa_report.json。发布成员派生读取这份报告与工作范围，按 UID 比对批准和债务，用 display_id 核对工单身份。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "检查通过：在 records 中找到工单及其 UID，查看 passed。",
+          "报告准入：若有 final_approved_unit_uids，UID 必须在其中。UID 也必须没有列在 deferred_semantic_debt_unit_uids 中，通过记录的 display_id 还须属于当前范围。",
+          "实际批次发布：沿发布交接核对已写入的批次完成报告、同批进度及它们引用的工件。"
+        ],
+        "examples": [
+          "按源码规则取一张此前未批准的工单 A。A 的确定性 QA 通过，受限恢复已经用尽，当前候选通过权威性、影响范围和核心完整性检查。Worker 将余下的语义问题归为可延后的债务，记录 passed 并把 A 的 UID 列入延后债务。单靠这份报告，成员派生会跳过 A。",
+          "若后来取得与 A 正确绑定的人工批准或适用门禁依据，成员派生可补入 A。是否完成该批发布，仍要查看对应的收口工件。"
+        ],
+        "rule": "先看这项确定性检查有没有通过，再看译文能不能计入发布集合。要知道某批是否已经发布，还要核对该批的正式收口记录。",
+        "title": "最终 QA 通过了，这份译文就发布了吗？",
+        "unknowns": "A 是用于复走真实规则的示例。具体哪一单存在债务、后续获准或随批发布，需要该次运行的不可变工件。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "evidence:sha256:596a63f9d523cafc71fc693e6f5f1e40df69b3b4a4b680d12679c718ff2dd374",
+          "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+          "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+          "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+          "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:596a63f9d523cafc71fc693e6f5f1e40df69b3b4a4b680d12679c718ff2dd374",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体工单的 QA、债务、终态和批次收口结果。"
+        ],
+        "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374660127",
+  "inputs": {
+    "candidate_evidence_sha256": "82d70a8750403821e1234a77a90bed7d1208db413c07a99bb029eb1aeb6941a3",
+    "candidate_fact_sha256": "2e88cb438ff307d9d2a122f52fb9eadeb0e7245628edc3bd00fcfc1888f2e29c",
+    "claims_sha256": "3daedba35b687a088f06a3a1b934036d9bbb4fe990b45f0acb8a70706c3fe792",
+    "definition_sha256": "fe2cf62c0215033fd7c97df2ef8968982426f194511cc1c4f55d54bb273e7c4f",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "checkpoint-final-qa-evidence"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "7a095dbf567dbd2b029cfe7029602f77801a43a6852ff9120590e3e7819ce98a"
+}

@@ -1,0 +1,37 @@
+{
+  "schema": "architecture-explorer.relationship-review-state.v1",
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+  },
+  "decision_id": "github-comment:7374594996",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean",
+    "source_facts_sha256": "981c23bee189d279d08a3360ec3bbb0c6c8135ecf86b4ace67da8be14a4bf43e"
+  },
+  "assessed_at": "2026-12-03T10:25:56+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:1330bb40914dc1def7813d5192e5543a35f76d203a505ea8193c09b403976925",
+      "path": "src/booktrans/production_worker/pipeline.py",
+      "line_start": 344,
+      "line_end": 557
+    },
+    {
+      "evidence_id": "evidence:sha256:21bdd7d118512a9003b58a70c49bed4c10f42a27df0ef5a88614b4f5e363b8e5",
+      "path": "src/booktrans/production_worker/pipeline.py",
+      "line_start": 454,
+      "line_end": 461
+    },
+    {
+      "evidence_id": "evidence:sha256:fb6927f10564c9c02c296502861b6e10148849dc6470f19a3653a05a4a7b6dfd",
+      "path": "src/booktrans/production_worker/pipeline.py",
+      "line_start": 458,
+      "line_end": 458
+    }
+  ]
+}

@@ -46,6 +46,12 @@ PRODUCTION_BATCH_INSTALLATION_DIGESTS: frozenset[str] = frozenset({
     "1041dab86073f3ea4aea04a9b492d27e4310566b203ac360f858275780a10a08",
     # Issue #113 second confirmation for the two translate node reviews.
     "e9fdb2df7948e1fa56f6f804eafc15ab46857e3fa2ee0b4707d788e031a8a20a",
+    # Issues #116, #117, and #118. Exact batches approved in one second confirmation.
+    "7e6e4a2608081df8df944f12edc017215a4571c04e8eae7f37fc18e1b0f09786",
+    "ab68a4711f2d1a90e9c45823ca71d46ff1698e2b90600bbf5115cd7d49411bd4",
+    "5b65fe2f85ce4af9548b4325a9cda47d02a46f50c493bf8cc848272d8d664944",
+    # Issue #116 T4-1 re-review, bound to comment 7378255426.
+    "e4fd2e4f187698a537fa7acbc65758309616465b159dd53b214bff72db4cdab3",
 })
 
 # Per-owner host state shared by every local Worktree. Neither the selected

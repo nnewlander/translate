@@ -1,0 +1,126 @@
+{
+  "batch_publication_sha256": "f0056afc85c578c5c00d92f75a46658a2ed74c7178304a1ac7f76b0c7d89be81",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "v4-t07-calibration-request"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "组装校准请求"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "冻结清单决定这一单取哪段原文、排在第几张。脚注凭据须同时匹配工单和原文单元。缺少原文材料会阻断组装，其他工单的脚注证据也不会借给这一单。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "load_checkpoint_requests 严格迭代 frozen_checkpoint_order 并校验每个 ID 都有 TranslationView 和 BlockIR。按 (logical_work_order_id, unit_uid) 从已验证 D050 注册表取证；build_calibration_request 复制片段、可用锚点、保护文本和上下文，并检查脚注依据是否与源文本及片段一致。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "冻结 ID 必须同时对应一个 TranslationView 和一个 IR 块。",
+          "D050 先匹配工单 ID 和 unit UID，再验证标记与文字。"
+        ],
+        "examples": [
+          "冻结顺序是 A、B，B 没有对应的 IR 块，Worker 拒绝组装该切片。",
+          "脚注 3 的证据属于另一工单，或工单 ID 相同但证据的原文单元不同，当前请求不会附上这份证据。"
+        ],
+        "rule": "冻结清单决定这一单取哪段原文、排在第几张。脚注凭据须同时匹配工单和原文单元。缺少原文材料会阻断组装，其他工单的脚注证据也不会借给这一单。",
+        "title": "这张请求为何是这张工单？",
+        "unknowns": "具体脚注匹配须查看该 Checkpoint 的注册表与请求工件。请求组装完成后，由生产 Worker 解析生效版本，再进入翻译执行。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+          "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+          "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+          "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+          "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体脚注匹配须查看该 Checkpoint 的注册表与请求工件。请求组装完成后，由生产 Worker 解析生效版本，再进入翻译执行。"
+        ],
+        "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374730799",
+  "inputs": {
+    "candidate_evidence_sha256": "f53779cc21bbd31b04305335c5fa6946b9c09a74cf10c92770ef63c98ad7f732",
+    "candidate_fact_sha256": "a1afa43dd9758331fe0b6a51e99a57492740f2f167b40f023345d2ad9fdcfa8b",
+    "claims_sha256": "b9aadeb1a9b9102729f4e6388eb4058d51f206c53bb3428f5dc0a33ed0677032",
+    "definition_sha256": "619dd79eeca1ee73cdf635b15dd644ac8970dd1da979f1930f1ab6a019fae44b",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "v4-t07-calibration-request"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "3ee21be1e9c22e5568ea33f0a66d919258c0e494813a2309ecda01da17a40dde"
+}

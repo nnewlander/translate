@@ -1,0 +1,163 @@
+{
+  "schema": "architecture-explorer.batch-first-confirmation.v1",
+  "batch_sha256": "dc8f12e026d87582d37102fc0773298dd84a0e77d368777c9dc6639dc8f34fc3",
+  "checklist_sha256": "32598c3a8ed94edfd7c8bf5a95e43b9bd9a4fbcd71badf0e38725a9972e2ea49",
+  "final_decision_list_sha256": "f12e3a2a19126d443b34bca17f9551a10f29c87c5759414f22c79955bd77097a",
+  "decisions": {
+    "candidate-node::v4-t07-calibration-request": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可冻结请求组装及脚注身份匹配规则。"
+    },
+    "candidate-node::v4-t07-translation-segments": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可原文定位、片段与格式锚点投影规则。"
+    },
+    "candidate-node::v6-t6-effective-request": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可当前生效请求的解析和核验规则。"
+    },
+    "candidate-node::v6-t6-request-bound-raw": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可匹配 RAW 的复用、重新获取及保存规则。"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可组装请求交给生效版本解析的关系。"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可生效请求进入路由与分派的关系。"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可完整有效 RAW 集合支持当前 QA 的条件。"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw": {
+      "result": "APPROVED",
+      "scope": "FULL_PACKET",
+      "reason": "认可按路由匹配或取得 RAW 的关系。"
+    }
+  },
+  "bindings": {
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-assembly-to-effective-request"
+      },
+      "packet_sha256": "0bcf0934dbcfb28ea875df426a9f64dec40cd41abd0d069f59ea80026814edd7",
+      "claims_sha256": "e3cfe9396b6fc79888e732cb21f2c41079df56bb908cd16e3b7d0fea0c280b16",
+      "candidate_evidence_sha256": "4e66d2e1bd72383bcb6a70383b95668b5f63595c9e3cd0bd8bb4207b647cbdd5",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "c9047506d2cf46dabc68455fbdc300369e3cace2f26e5b97b2c25c38f99faa5b"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-effective-request-to-routing"
+      },
+      "packet_sha256": "76dc1dd3871f9cbbe85653095f473d5fa5c33a50b4944f4415eb19a877140b57",
+      "claims_sha256": "5fa9d3c4a9a199d23ddda8215fe50850b2168c438d6ae2f942319e1736e7f526",
+      "candidate_evidence_sha256": "8c38f9c2e4b83d5edc573763b7a171f68c7e683d16b9bf798ddcaf22812a0921",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "e36cef2cee1891ac40e576fbd147d999af3943cf7a639a8609533d4600049396"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+      },
+      "packet_sha256": "44beee59385ebfb0d93e5f8247e66d821a295d0bcd73191a8a8b717ece370dc7",
+      "claims_sha256": "bf68f08eb1e0f3c39edc851f86db3208b0b982c651de6f352a9f6d4a290b2369",
+      "candidate_evidence_sha256": "72997b39d58fb68198a629c648d8bbe88b81425c37b83b2a4d9ac2376f798b5a",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "c0ecbf0886ac0e5e92245144c0a00bba7c22d6f1c6559f05154b9e1e59b87bc9"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw": {
+      "object_key": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+      },
+      "packet_sha256": "d6ce98bb215e75ad4f756375fd2afdd28e200495c43f95931dda736dd8ab26d5",
+      "claims_sha256": "9030d010675c1ea083fbeb4423edfff51c0bb230075c790bf9c47678107f95fd",
+      "candidate_evidence_sha256": "00a763ca2d3e4467e7fa2ecf6410c00ad9ceed24295c5bcf0fd193a1949cdb93",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "810ae44a3c7e31ddbb384042dbd3c8cc801b901971f71edc4844e6f09abca79b"
+    },
+    "candidate-node::v4-t07-calibration-request": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v4-t07-calibration-request"
+      },
+      "packet_sha256": "c1d80115978eafc5e09153020edaa093acf530dbe9c6b0d9e89fc8e9a364de56",
+      "claims_sha256": "b9aadeb1a9b9102729f4e6388eb4058d51f206c53bb3428f5dc0a33ed0677032",
+      "candidate_evidence_sha256": "f53779cc21bbd31b04305335c5fa6946b9c09a74cf10c92770ef63c98ad7f732",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "c64b3b6adcb6480c3a9afaf21c2e7383e90d0eb80c56457c6c26cd32dbad758f"
+    },
+    "candidate-node::v4-t07-translation-segments": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v4-t07-translation-segments"
+      },
+      "packet_sha256": "12b31c2f42c93304a14e02bead990e43eabc1f1f968aeee8b1ecf1f2cadbd46b",
+      "claims_sha256": "ef91445ede689dcc7b0fd6a3dc0722275beb4c474aedd3a18f3dc9faaf0424e3",
+      "candidate_evidence_sha256": "7f3ca210d6b1f2cabc603a9b6a7004a96c615cb5cd31d44af61bc71769697e57",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "411b0715c7d80278ee1df90be3d0b85e6832462f1deddcffd4b8cac457f22920"
+    },
+    "candidate-node::v6-t6-effective-request": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v6-t6-effective-request"
+      },
+      "packet_sha256": "271f00c6f5e255595b1f0fafec680c8705ec31dd5a27d2e516cc96195095d4b4",
+      "claims_sha256": "b06e699ed2c56fe7e64d22d129428907684ddac5ac8ef410ea35e715d9ecf0ce",
+      "candidate_evidence_sha256": "d9c28d5a1791746e332c26211def25546dbc75784bf53e6906a1b820cd1c1b58",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "6f5311d33a7913e6fbab10b59b69cb3015fa3890711e2421597385c0d92c49d6"
+    },
+    "candidate-node::v6-t6-request-bound-raw": {
+      "object_key": {
+        "kind": "candidate-node",
+        "node_id": "v6-t6-request-bound-raw"
+      },
+      "packet_sha256": "700a9e4f4d8658f7bdf93580f8be3cba1ecc241708a3d5ae2f6335e17176cddc",
+      "claims_sha256": "bd498438b705ffe2bb865fd28d3f5051e81af6fd9e47e809c3e49ca9a2b420bc",
+      "candidate_evidence_sha256": "aff7fbd3f54610153b5cffef6e7570bb3ab7472744f2b817bc129cd98ef847c1",
+      "reviewed_source_snapshot": {
+        "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+        "worktree_state": "clean"
+      },
+      "decision_sha256": "8ea07bb702dd7e59db702ca894b82248acb7fcece8e7b8ca9d5318a8a0e28b6b"
+    }
+  },
+  "confirmation_sha256": "dc6a126e8bb67bb4aad8e8ae889a308cf172e7a0d71758432a506152d1e6834f"
+}

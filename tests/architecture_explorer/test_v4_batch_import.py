@@ -499,3 +499,62 @@ def test_mixed_deferred_batch_builds_approved_and_rejected_objects(
     relationships = projection["review_projection"]["objects"]
     assert relationships[COLLABORATION]["result"] == "APPROVED"
     assert relationships[DECOMPOSITION]["result"] == "REJECTED"
+
+def test_reviewed_build_projects_new_approval_and_preserves_old_batch(
+    producer_batch, output_root, monkeypatch, review_commands,
+):
+    from booktrans.architecture_explorer import trusted_batch_review as producer
+    from booktrans.architecture_explorer.batch_review import prepare_batch_review
+    from test_v4_trusted_batch_review import FakeGitHubReviewPublisher
+
+    build, update, current = review_commands
+    previous = output_root / "output" / "previous"
+    assert _import(producer_batch, previous)["status"] == "imported"
+    old_manifest = (previous / "import-manifest.json").read_bytes()
+    old_decision_path = previous / "objects" / NODE.replace("::", "__") / "decision.json"
+    old_decision = old_decision_path.read_bytes()
+
+    revision = "f" * 40
+    current["source_facts"]["source_snapshot"]["revision"] = revision
+    current["implementation"]["revision"] = revision
+    current["navigation"]["drilldowns"][0]["children"][1]["responsibility"] = "Revised Worker responsibility."
+    explorer, old_batch, _, old_nodes, *_ = producer_batch
+    nodes = deepcopy(old_nodes)
+    nodes["definitions"] = [item for item in nodes["definitions"] if item["object_key"]["node_id"] == "worker-entry"]
+    nodes["definitions"][0]["reviewed_source_snapshot"]["revision"] = revision
+    batch = prepare_batch_review(current, nodes, None, {NODE: old_batch["objects"][NODE]["analysis"]})
+    first = _freeze_fixture(batch, {NODE: {
+        "result": "APPROVED", "reason": "Revised static responsibility", "scope": "FULL_PACKET",
+    }})
+    plan = producer.prepare_comment_publication(
+        batch, first, repository="nnewlander/translate", issue_number=79, issue_id=6599421144,
+    )
+    github = FakeGitHubReviewPublisher()
+    github.created = 10
+    receipts = producer.publish_review_comments(batch, first, plan, github)
+    candidate = producer.prepare_anchor_confirmation(batch, first, plan, receipts, github=github)
+    second = producer.confirm_anchor_batch(candidate, checklist=producer.render_second_confirmation_checklist(candidate))
+    digest = producer.prepare_anchor_installation(candidate, second)["installation_sha256"]
+    monkeypatch.setattr(
+        review_trust, "PRODUCTION_BATCH_INSTALLATION_DIGESTS",
+        review_trust.PRODUCTION_BATCH_INSTALLATION_DIGESTS | {digest},
+    )
+    producer.install_anchor_batch(candidate, second)
+    latest = output_root / "output" / "latest"
+    assert import_review_batch(
+        current, batch, first, nodes, None, plan, receipts, producer.host_anchor_installation_path(digest),
+        latest, assessed_at="2026-11-26T11:00:00Z",
+    )["status"] == "imported"
+    assert update(previous) == 0
+    assert update(previous, COLLABORATION) == 0
+    assert update(previous, DECOMPOSITION) == 0
+    node_path = output_root / "current-nodes.json"
+    node_path.write_text(json.dumps(nodes), encoding="utf-8")
+    assert build(
+        "with-history", "--node-review-definitions", str(node_path),
+        "--review-batch-directory", str(latest), "--review-batch-directory", str(previous),
+    ) == 0
+    data = json.loads((output_root / "output/with-history/explorer-data.json").read_bytes())
+    assert data["node_review_projection"]["objects"][NODE]["projection"] == "Current · Approved"
+    assert old_decision_path.read_bytes() == old_decision
+    assert (previous / "import-manifest.json").read_bytes() == old_manifest

@@ -1,0 +1,22 @@
+{
+  "schema": "architecture-explorer.batch-anchor-confirmation.v1",
+  "candidate_sha256": "bd7d55293036ed8d7586588e1a0bdfc511d7bfc43c56723bd68b618324f556ca",
+  "batch_sha256": "f779cb43a27bc82ad92f5814269b651f953fd7de8be442d43d972ce8d4512fe8",
+  "first_confirmation_sha256": "85ed967ef6bb0a6d97b512b89f39fdaac064548a124eeec31864eaf94756a70d",
+  "receipts_sha256": "fbd2edd35f17ec61e2d0c72bdbbc24f8e0ce0da0e51681a7cbf6326d9f00f44f",
+  "object_keys": [
+    "candidate-node::quality-human-required-triage"
+  ],
+  "anchors": {
+    "candidate-node::quality-human-required-triage": {
+      "issue_id": 6740006247,
+      "issue_number": 116,
+      "comment_id": 7378255426,
+      "comment_created_at": "2026-12-03T12:26:58Z",
+      "comment_updated_at": "2026-12-03T12:27:06Z",
+      "source_receipt_sha256": "fb75855dee14591d7dabebd9b4966c80002084c72ded8daf2d429d5a39a7cd8a"
+    }
+  },
+  "checklist_sha256": "b2018df7fd4f5927f563efaf867769d24e363b2be363b8c261a3699dd057e50d",
+  "second_confirmation_sha256": "9bd6ce73dee816b15450852e16c9df7a3516a6e4550a4945f8264611172676fc"
+}

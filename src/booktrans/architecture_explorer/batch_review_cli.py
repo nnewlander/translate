@@ -41,6 +41,10 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     prepare = commands.add_parser("prepare")
     prepare.add_argument("--explorer-data", type=Path, required=True)
+    prepare.add_argument(
+        "--import-target-data", type=Path,
+        help="Check the planned import snapshot and Packets before writing Owner materials",
+    )
     prepare.add_argument("--node-definitions", type=Path)
     prepare.add_argument("--relationship-definitions", type=Path)
     prepare.add_argument("--ai-analysis", type=Path, required=True)
@@ -62,12 +66,19 @@ def main(argv: list[str] | None = None) -> int:
         batch_path, checklist_path = output / "batch-review.json", output / "checklist.md"
         if batch_path.exists() or checklist_path.exists():
             raise ExplorerInputError("Refusing to overwrite batch review artifacts")
-        batch = prepare_batch_review(
-            _read(args.explorer_data),
-            _read(args.node_definitions) if args.node_definitions else None,
-            _read(args.relationship_definitions) if args.relationship_definitions else None,
-            _read(args.ai_analysis),
-        )
+        explorer = _read(args.explorer_data)
+        nodes = _read(args.node_definitions) if args.node_definitions else None
+        relationships = _read(args.relationship_definitions) if args.relationship_definitions else None
+        analysis = _read(args.ai_analysis)
+        batch = prepare_batch_review(explorer, nodes, relationships, analysis)
+        if args.import_target_data is not None:
+            target = _read(args.import_target_data)
+            snapshot = explorer.get("source_facts", {}).get("source_snapshot", {})
+            target_snapshot = target.get("source_facts", {}).get("source_snapshot", {})
+            if snapshot != target_snapshot or target_snapshot.get("worktree", {}).get("state") != "clean":
+                raise ExplorerInputError("SOURCE_SNAPSHOT: review source and planned import target must use the same clean snapshot")
+            if target != explorer and prepare_batch_review(target, nodes, relationships, analysis) != batch:
+                raise ExplorerInputError("PACKET_CHANGED: planned import target produces different review Packets")
         _write_new(batch_path, json.dumps(batch, ensure_ascii=False, indent=2) + "\n")
         _write_new(checklist_path, render_batch_checklist(batch) + "\n")
         print(f"batch={batch_path}")

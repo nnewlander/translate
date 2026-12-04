@@ -1,0 +1,922 @@
+{
+  "schema": "architecture-explorer.batch-comment-publication.v1",
+  "repository": "nnewlander/translate",
+  "issue_number": 118,
+  "issue_id": 6740011648,
+  "batch_sha256": "dc8f12e026d87582d37102fc0773298dd84a0e77d368777c9dc6639dc8f34fc3",
+  "first_confirmation_sha256": "dc6a126e8bb67bb4aad8e8ae889a308cf172e7a0d71758432a506152d1e6834f",
+  "objects": {
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request": {
+      "publication_key": "320507cbf960755a9d97572a4a6e918d824af00363cca12ebbb2234e56b7c84d",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:v6-t6-assembly-to-effective-request"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可组装请求交给生效版本解析的关系。",
+        "packet_sha256": "0bcf0934dbcfb28ea875df426a9f64dec40cd41abd0d069f59ea80026814edd7",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "1970099c9703b69270107aa57689eb5a8b050ce9442094d59748cc8375d6b731",
+          "candidate_fact_sha256": "1cd4465da903075e641d6bdc2a0d18795b1fa29e44a0a39101e769c75391fd62",
+          "endpoint_bindings_sha256": "f1ae3f98fe577e7fec4f78e1db48973b2824b6000446cbb6b18675f2da8928a1",
+          "claims_sha256": "e3cfe9396b6fc79888e732cb21f2c41079df56bb908cd16e3b7d0fea0c280b16",
+          "candidate_evidence_sha256": "4e66d2e1bd72383bcb6a70383b95668b5f63595c9e3cd0bd8bb4207b647cbdd5"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:v6-t6-assembly-to-effective-request"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "v4-t07-calibration-request",
+                "responsibility": "load_checkpoint_requests 严格迭代 frozen_checkpoint_order 并校验每个 ID 都有 TranslationView 和 BlockIR。按 (logical_work_order_id, unit_uid) 从已验证 D050 注册表取证；build_calibration_request 复制片段、可用锚点、保护文本和上下文，并检查脚注依据是否与源文本及片段一致。"
+              },
+              "target": {
+                "node_id": "v6-t6-effective-request",
+                "responsibility": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "collaboration",
+              "direction": {
+                "source_node_id": "v4-t07-calibration-request",
+                "target_node_id": "v6-t6-effective-request"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "组装请求交给生效版本解析",
+              "professional_description": "fresh_checkpoint_requests_from_current_view 调用 load_checkpoint_requests；run_production_checkpoint 首次保存这些行，之后通过 current_batch_checkpoint_inputs 解析当前执行版本。",
+              "plain_explanation": "Worker 保存首次组装的请求，以核验后的生效版本交给执行。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+                "role": "python_definition"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+              "retained_unknowns": [
+                "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nPublication-State: DRAFT\nPublication-Key: 320507cbf960755a9d97572a4a6e918d824af00363cca12ebbb2234e56b7c84d\nObject-Key: candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可组装请求交给生效版本解析的关系。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: 0bcf0934dbcfb28ea875df426a9f64dec40cd41abd0d069f59ea80026814edd7\nClaims-SHA256: e3cfe9396b6fc79888e732cb21f2c41079df56bb908cd16e3b7d0fea0c280b16\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing": {
+      "publication_key": "a69e1d659a60531256c70904f72135b27e3ac94ce910ea87c170d5bf60becd8a",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:v6-t6-effective-request-to-routing"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可生效请求进入路由与分派的关系。",
+        "packet_sha256": "76dc1dd3871f9cbbe85653095f473d5fa5c33a50b4944f4415eb19a877140b57",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "8aafcb7f4bf80c8f3571e9edb10b0de49047c702c913fa71727aa1e13d0cad86",
+          "candidate_fact_sha256": "787b90d34821d56a52343838ff7cc82ae208ce8acfad5579277732d77e46e409",
+          "endpoint_bindings_sha256": "cb33668d7d7fc5dbcccea3d589b29e94dc3923e3e04448895d6ece3222d531c5",
+          "claims_sha256": "5fa9d3c4a9a199d23ddda8215fe50850b2168c438d6ae2f942319e1736e7f526",
+          "candidate_evidence_sha256": "8c38f9c2e4b83d5edc573763b7a171f68c7e683d16b9bf798ddcaf22812a0921"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:v6-t6-effective-request-to-routing"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "v6-t6-effective-request",
+                "responsibility": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。"
+              },
+              "target": {
+                "node_id": "translation-routing-and-acquisition",
+                "responsibility": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "collaboration",
+              "direction": {
+                "source_node_id": "v6-t6-effective-request",
+                "target_node_id": "translation-routing-and-acquisition"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "生效请求进入路由与分派",
+              "professional_description": "生产 Worker 对生效 CalibrationRequest 调用 route_semantic_unit：恰有一个非保护可翻译片段且符合单段投影条件时选择 MT，否则选择结构化路线。缺少可用 RAW 时，translate_unit 将带路由绑定的请求交给 WorkerProviders 中对应的接收者。接收者可注入，默认由 providers_from_environment 构造。",
+              "plain_explanation": "请求的片段形状决定走单段还是结构化路线。需要新响应时，Worker 把请求交给该路线对应的接收者；配置决定用哪个接收者。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:4e2f5b8f4df9cd957c300be39038a518ec9320963488d80642d55076656d2bfa",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:2bbed5580700f742f3334e8ad69970f5a74f0f568580ba2a046706ef96facc8c",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:75d95356d0ae83525bad30c798c1a91c092cc8f36fd87aa7f029f2b442008fae",
+                "role": "python_definition"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+              "retained_unknowns": [
+                "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nPublication-State: DRAFT\nPublication-Key: a69e1d659a60531256c70904f72135b27e3ac94ce910ea87c170d5bf60becd8a\nObject-Key: candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可生效请求进入路由与分派的关系。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: 76dc1dd3871f9cbbe85653095f473d5fa5c33a50b4944f4415eb19a877140b57\nClaims-SHA256: 5fa9d3c4a9a199d23ddda8215fe50850b2168c438d6ae2f942319e1736e7f526\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa": {
+      "publication_key": "5e45b677fd68b2e036a146ae69e36666a94ac585d3439da3019afdd308c712da",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可完整有效 RAW 集合支持当前 QA 的条件。",
+        "packet_sha256": "44beee59385ebfb0d93e5f8247e66d821a295d0bcd73191a8a8b717ece370dc7",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "836095edbc1297e8ec14b1e217a7f3e212c03415399059c1089879dbe2d32305",
+          "candidate_fact_sha256": "bd5c8c3e3e9a4e8a75ce1e7b106678b771fde1c8dc68fbf2fdf7783b07c9862d",
+          "endpoint_bindings_sha256": "de8783ee937371762dd390342a8fb2833f22029f6e0a34715c769e797d2b3b9e",
+          "claims_sha256": "bf68f08eb1e0f3c39edc851f86db3208b0b982c651de6f352a9f6d4a290b2369",
+          "candidate_evidence_sha256": "72997b39d58fb68198a629c648d8bbe88b81425c37b83b2a4d9ac2376f798b5a"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:v6-t6-request-bound-raw-to-qa"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "v6-t6-request-bound-raw",
+                "responsibility": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。"
+              },
+              "target": {
+                "node_id": "quality-qa-record",
+                "responsibility": "生产 harness_qa_record 从响应段构造带标签的候选，调用 FormatAnchorQA，并输出 unit_uid、display_id、passed 与 diagnostics。qa_codes 从诊断提取代码。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "collaboration",
+              "direction": {
+                "source_node_id": "v6-t6-request-bound-raw",
+                "target_node_id": "quality-qa-record"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "完整的生效 RAW 集合支持当前 QA",
+              "professional_description": "run_production_checkpoint 核对生效取件集合，_current_raw_qa_payload 要求它与当前请求 UID 集合恰好一致。若 RAW 与基线未变且有历史报告，函数读取并验证报告的 UID 集合，否则基于当前请求、视图与 RAW 运行 QA。",
+              "plain_explanation": "每张生效工单都要有对应 RAW。材料完整后，Worker 才能核对可用的既有 QA 记录，或用当前材料计算 RAW QA。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902",
+                "role": "python_definition"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+              "retained_unknowns": [
+                "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nPublication-State: DRAFT\nPublication-Key: 5e45b677fd68b2e036a146ae69e36666a94ac585d3439da3019afdd308c712da\nObject-Key: candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可完整有效 RAW 集合支持当前 QA 的条件。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: 44beee59385ebfb0d93e5f8247e66d821a295d0bcd73191a8a8b717ece370dc7\nClaims-SHA256: bf68f08eb1e0f3c39edc851f86db3208b0b982c651de6f352a9f6d4a290b2369\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw": {
+      "publication_key": "fcfb98bd5da95bd2522283ced87ebb3aa0bd28cd1ea309e471d865536e6350cb",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可按路由匹配或取得 RAW 的关系。",
+        "packet_sha256": "d6ce98bb215e75ad4f756375fd2afdd28e200495c43f95931dda736dd8ab26d5",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "5f4ccd5625a93a3d221958ac75ac1a6aeb30f230aabad0f7aebfe742c894bb66",
+          "candidate_fact_sha256": "5e71b02e01c0e7e42a67d4f60d2498c23f8bdb9c7af1d13382e32c785b8d2e00",
+          "endpoint_bindings_sha256": "c26a02ed6711f86b2a1593785f7b373ebcdb16a47b97039f78f53ed5d480e7ef",
+          "claims_sha256": "9030d010675c1ea083fbeb4423edfff51c0bb230075c790bf9c47678107f95fd",
+          "candidate_evidence_sha256": "00a763ca2d3e4467e7fa2ecf6410c00ad9ceed24295c5bcf0fd193a1949cdb93"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+            },
+            "source": "relationship-review-definition.object-key"
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "value": {
+              "source": {
+                "node_id": "translation-routing-and-acquisition",
+                "responsibility": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。"
+              },
+              "target": {
+                "node_id": "v6-t6-request-bound-raw",
+                "responsibility": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。"
+              }
+            },
+            "source": "relationship-review-definition.endpoint-bindings"
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "value": {
+              "family": "collaboration",
+              "direction": {
+                "source_node_id": "translation-routing-and-acquisition",
+                "target_node_id": "v6-t6-request-bound-raw"
+              }
+            },
+            "source": "relationship-review-definition.semantics"
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "value": {
+              "name": "按路由匹配或取得 RAW",
+              "professional_description": "生产 Worker 用路由决定构造 Provider 请求指纹，解析已保存的响应；仅对缺行调用分派，保存 RAW 与来源或带请求绑定的重取记录，再解析有效集合。",
+              "plain_explanation": "执行用已经选定的路线核对是否有可复用的 RAW，再为缺行尝试获取并保存响应。"
+            },
+            "source": "candidate-relationship"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+                "role": "python_definition"
+              }
+            ],
+            "source": "relationship-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。",
+              "retained_unknowns": [
+                "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+              ]
+            },
+            "source": "relationship-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nPublication-State: DRAFT\nPublication-Key: fcfb98bd5da95bd2522283ced87ebb3aa0bd28cd1ea309e471d865536e6350cb\nObject-Key: candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可按路由匹配或取得 RAW 的关系。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: d6ce98bb215e75ad4f756375fd2afdd28e200495c43f95931dda736dd8ab26d5\nClaims-SHA256: 9030d010675c1ea083fbeb4423edfff51c0bb230075c790bf9c47678107f95fd\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-node::v4-t07-calibration-request": {
+      "publication_key": "f0056afc85c578c5c00d92f75a46658a2ed74c7178304a1ac7f76b0c7d89be81",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "v4-t07-calibration-request"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可冻结请求组装及脚注身份匹配规则。",
+        "packet_sha256": "c1d80115978eafc5e09153020edaa093acf530dbe9c6b0d9e89fc8e9a364de56",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "619dd79eeca1ee73cdf635b15dd644ac8970dd1da979f1930f1ab6a019fae44b",
+          "candidate_fact_sha256": "a1afa43dd9758331fe0b6a51e99a57492740f2f167b40f023345d2ad9fdcfa8b",
+          "claims_sha256": "b9aadeb1a9b9102729f4e6388eb4058d51f206c53bb3428f5dc0a33ed0677032",
+          "candidate_evidence_sha256": "f53779cc21bbd31b04305335c5fa6946b9c09a74cf10c92770ef63c98ad7f732",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "v4-t07-calibration-request"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "组装校准请求",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "冻结清单决定这一单取哪段原文、排在第几张。脚注凭据须同时匹配工单和原文单元。缺少原文材料会阻断组装，其他工单的脚注证据也不会借给这一单。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "load_checkpoint_requests 严格迭代 frozen_checkpoint_order 并校验每个 ID 都有 TranslationView 和 BlockIR。按 (logical_work_order_id, unit_uid) 从已验证 D050 注册表取证；build_calibration_request 复制片段、可用锚点、保护文本和上下文，并检查脚注依据是否与源文本及片段一致。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "冻结清单决定这一单取哪段原文、排在第几张。脚注凭据须同时匹配工单和原文单元。缺少原文材料会阻断组装，其他工单的脚注证据也不会借给这一单。",
+              "title": "这张请求为何是这张工单？",
+              "conditions": [
+                "冻结 ID 必须同时对应一个 TranslationView 和一个 IR 块。",
+                "D050 先匹配工单 ID 和 unit UID，再验证标记与文字。"
+              ],
+              "examples": [
+                "冻结顺序是 A、B，B 没有对应的 IR 块，Worker 拒绝组装该切片。",
+                "脚注 3 的证据属于另一工单，或工单 ID 相同但证据的原文单元不同，当前请求不会附上这份证据。"
+              ],
+              "unknowns": "具体脚注匹配须查看该 Checkpoint 的注册表与请求工件。请求组装完成后，由生产 Worker 解析生效版本，再进入翻译执行。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+                "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+                "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+                "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+                "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:73ba50fb0d78c7e9fd5372fc445768b97362b28062f52b6499a55ff71582068b",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+              "retained_unknowns": [
+                "具体脚注匹配须查看该 Checkpoint 的注册表与请求工件。请求组装完成后，由生产 Worker 解析生效版本，再进入翻译执行。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nPublication-State: DRAFT\nPublication-Key: f0056afc85c578c5c00d92f75a46658a2ed74c7178304a1ac7f76b0c7d89be81\nObject-Key: candidate-node::v4-t07-calibration-request\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可冻结请求组装及脚注身份匹配规则。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: c1d80115978eafc5e09153020edaa093acf530dbe9c6b0d9e89fc8e9a364de56\nClaims-SHA256: b9aadeb1a9b9102729f4e6388eb4058d51f206c53bb3428f5dc0a33ed0677032\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-node::v4-t07-translation-segments": {
+      "publication_key": "d721c5433009c299c3a31fd72352dd4accf787264cea4c13715d4d50aa64de79",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "v4-t07-translation-segments"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可原文定位、片段与格式锚点投影规则。",
+        "packet_sha256": "12b31c2f42c93304a14e02bead990e43eabc1f1f968aeee8b1ecf1f2cadbd46b",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "6720f18d57e7c4529f0b756aa223d7d9059626b5cad131ec3c7dd41ff3355579",
+          "candidate_fact_sha256": "bf429e37c6b65cce03ad628d1ae7107af640f17899ad7bf2515a47541d88fb9a",
+          "claims_sha256": "ef91445ede689dcc7b0fd6a3dc0722275beb4c474aedd3a18f3dc9faaf0424e3",
+          "candidate_evidence_sha256": "7f3ca210d6b1f2cabc603a9b6a7004a96c615cb5cd31d44af61bc71769697e57",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "v4-t07-translation-segments"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "投影片段与格式锚点",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "IR 里有地址，构建器用地址回到 DOCX 找文字和结构。它给片段留好身份和格式锚点，后面的请求就能带上同一段原文的结构。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "TranslationViewBuilder 从 IR 的 SourceLocator 解析 DOCX 部件及文字，把原单元身份、片段与格式锚点投影成 TranslationView。锚点的 anchor_id 和 template_locator 关联源模板。structural-tagged-synthetic 命令把视图写入 translation_views.jsonl，Worker 的冻结材料载入器读取此类文件；首次写请求时重建视图，当前执行再比对已保存和派生视图，选用与生效请求结构匹配的视图。请求组装消费片段和可用锚点。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "IR 里有地址，构建器用地址回到 DOCX 找文字和结构。它给片段留好身份和格式锚点，后面的请求就能带上同一段原文的结构。",
+              "title": "原文位置怎样随片段进入请求？",
+              "conditions": [
+                "先用 IR 的部件和位置在同一源 DOCX 回找。视图可保存成逐行记录，Worker 按冻结工单找到视图和 IR 块后才能组装请求。"
+              ],
+              "examples": [
+                "一段里的加粗文字形成带锚点的片段。请求带片段及可用锚点，视图保存用来关联原模板的位置。"
+              ],
+              "unknowns": "某次执行实际采用已保存视图还是新投影，需要结合该次请求工件和运行记录。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",
+                "evidence:sha256:b31fcccc56f731444d27555823d70e6b56cac15438f8eb534ee7492725049a92",
+                "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+                "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+                "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+                "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+                "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+                "evidence:sha256:80885db753213744530da71214385d868749a5ce1bd271129c5eb1b010f9917d",
+                "evidence:sha256:bcc9d9627b3d1c2474d3cec5c5bb203d7cb7cd5194eaf3669d790760c8fc54f8"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b31fcccc56f731444d27555823d70e6b56cac15438f8eb534ee7492725049a92",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:80885db753213744530da71214385d868749a5ce1bd271129c5eb1b010f9917d",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:bcc9d9627b3d1c2474d3cec5c5bb203d7cb7cd5194eaf3669d790760c8fc54f8",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+              "retained_unknowns": [
+                "某次执行实际采用已保存视图还是新投影，需要结合该次请求工件和运行记录。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nPublication-State: DRAFT\nPublication-Key: d721c5433009c299c3a31fd72352dd4accf787264cea4c13715d4d50aa64de79\nObject-Key: candidate-node::v4-t07-translation-segments\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可原文定位、片段与格式锚点投影规则。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: 12b31c2f42c93304a14e02bead990e43eabc1f1f968aeee8b1ecf1f2cadbd46b\nClaims-SHA256: ef91445ede689dcc7b0fd6a3dc0722275beb4c474aedd3a18f3dc9faaf0424e3\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-node::v6-t6-effective-request": {
+      "publication_key": "a3fad94186b1a637dc98055cb4da48cfa7a8fc31a7c20a036b77e93d6ddb5791",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "v6-t6-effective-request"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可当前生效请求的解析和核验规则。",
+        "packet_sha256": "271f00c6f5e255595b1f0fafec680c8705ec31dd5a27d2e516cc96195095d4b4",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "1715402d2fcfd48e88a3052c81cd0651424fb5cd358a2fe89d4d640cfd1b0f47",
+          "candidate_fact_sha256": "4d2391425d164cb06bf47a2f9f0dbb02ab122519876e40aaf646612780c89c52",
+          "claims_sha256": "b06e699ed2c56fe7e64d22d129428907684ddac5ac8ef410ea35e715d9ecf0ce",
+          "candidate_evidence_sha256": "d9c28d5a1791746e332c26211def25546dbc75784bf53e6906a1b820cd1c1b58",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "v6-t6-effective-request"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "解析当前生效请求",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "执行取当前有效的请求。首次由 Worker 用当前翻译视图组装并保存，之后按本批次的冻结范围和请求记录核对可用版本。核验失败就阻断执行。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "执行取当前有效的请求。首次由 Worker 用当前翻译视图组装并保存，之后按本批次的冻结范围和请求记录核对可用版本。核验失败就阻断执行。",
+              "title": "执行究竟拿哪一版请求？",
+              "conditions": [
+                "首次创建需从不可变的文档／IR 和冻结工单得到当前视图，按同一个冻结顺序生成请求。",
+                "读取已有原件时，解析器校验它的工单顺序；若存在封存前修订，解析器还核对修订的上下文绑定与版本谱系。执行另外核对视图和生效请求的结构。"
+              ],
+              "examples": [
+                "首次处理工单 B 时，Worker 可重新构建 B 的翻译视图并保存请求。之后重读同一批次时，执行以核验后的请求为准。",
+                "保存的请求顺序与冻结清单不符，Worker 阻断这次执行。"
+              ],
+              "unknowns": "要确认某次运行创建、复用或采用了哪份请求，须查该次 Checkpoint 的请求工件及谱系。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+                "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+                "evidence:sha256:bc0abed89a746a4ae7f3513c417e4aff8e95520228f95f1768be9a022861b023"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:bc0abed89a746a4ae7f3513c417e4aff8e95520228f95f1768be9a022861b023",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+              "retained_unknowns": [
+                "要确认某次运行创建、复用或采用了哪份请求，须查该次 Checkpoint 的请求工件及谱系。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nPublication-State: DRAFT\nPublication-Key: a3fad94186b1a637dc98055cb4da48cfa7a8fc31a7c20a036b77e93d6ddb5791\nObject-Key: candidate-node::v6-t6-effective-request\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可当前生效请求的解析和核验规则。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: 271f00c6f5e255595b1f0fafec680c8705ec31dd5a27d2e516cc96195095d4b4\nClaims-SHA256: b06e699ed2c56fe7e64d22d129428907684ddac5ac8ef410ea35e715d9ecf0ce\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    },
+    "candidate-node::v6-t6-request-bound-raw": {
+      "publication_key": "679659e50808461a3c735a484e5b1548735f966eca5952315b99042226d74c78",
+      "decision": {
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "v6-t6-request-bound-raw"
+        },
+        "result": "APPROVED",
+        "scope": "FULL_PACKET",
+        "reason": "认可匹配 RAW 的复用、重新获取及保存规则。",
+        "packet_sha256": "700a9e4f4d8658f7bdf93580f8be3cba1ecc241708a3d5ae2f6335e17176cddc",
+        "reviewed_source_snapshot": {
+          "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+          "worktree_state": "clean"
+        },
+        "inputs": {
+          "definition_sha256": "e025ce723fa3bb6c26d6ea85b66c7f27953fd671acbbb716e403393adcda1155",
+          "candidate_fact_sha256": "fee283168b5232ef30d82108bcbf8e91334aede10d5d976cf69b76fa7d80017c",
+          "claims_sha256": "bd498438b705ffe2bb865fd28d3f5051e81af6fd9e47e809c3e49ca9a2b420bc",
+          "candidate_evidence_sha256": "aff7fbd3f54610153b5cffef6e7570bb3ab7472744f2b817bc129cd98ef847c1",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "v6-t6-request-bound-raw"
+            },
+            "source": "candidate-fact.object-key"
+          },
+          {
+            "kind": "NAME",
+            "value": "取得与生效请求匹配的 RAW",
+            "source": "candidate-fact.name"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "Worker 先找当前请求可以使用的 RAW，按请求和凭据核对。缺少匹配的行时才尝试获取。凑齐这批有效的 RAW 后，才有当前 RAW QA 的输入。"
+            },
+            "source": "node-review-definition.classification"
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "value": "run_production_checkpoint 由路由绑定的 Provider 请求计算指纹，调用 resolve_effective_provider_acquisition。基础 RAW 与来源记录、绑定当前请求的重取记录、特定历史封存证明按各自合同校验。缺行时按路由获取，基础行追加到 RAW 和来源日志；如已有历史 RAW，则独立保存带请求绑定的重取记录。有效集合完整后才生成当前 RAW QA 输入。",
+            "source": "candidate-fact.responsibility"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "value": {
+              "rule": "Worker 先找当前请求可以使用的 RAW，按请求和凭据核对。缺少匹配的行时才尝试获取。凑齐这批有效的 RAW 后，才有当前 RAW QA 的输入。",
+              "title": "何时复用 RAW，何时重新获取？",
+              "conditions": [
+                "常规基础 RAW 需按单元 UID 取到对应来源记录，且来源记录中的请求指纹与当前路由绑定一致。",
+                "独立的重取记录还要核对本批次和生效请求的绑定。更早的封存数据走源码中的专门证明分支。",
+                "重取失败或核验后仍缺有效行时，当前 RAW QA 停在输入边界。"
+              ],
+              "examples": [
+                "同一单元的旧 RAW 指纹和当前结构化请求一致，且符合解析器条件，可以直接复用。",
+                "单元 UID 相同但常规来源记录的指纹对不上。若没有其他有效凭据，Worker 为这一行重新获取并单独保存凭据。"
+              ],
+              "unknowns": "静态源码说明何时分派和校验。实际 Provider、调用次数、命中的记录和 QA 判定须查当次工件。"
+            },
+            "source": "candidate-fact.plain-explanation"
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "value": {
+              "status": "unverified",
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "evidence_ids": [
+                "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+                "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+                "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+                "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
+              ]
+            },
+            "source": "candidate-fact.source-assignment"
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902",
+                "role": "python_definition"
+              }
+            ],
+            "source": "node-review-definition.candidate-evidence-ids"
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "value": {
+              "dependencies": [],
+              "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。",
+              "retained_unknowns": [
+                "静态源码说明何时分派和校验。实际 Provider、调用次数、命中的记录和 QA 判定须查当次工件。"
+              ]
+            },
+            "source": "node-review-definition.dependencies-and-limits"
+          }
+        ]
+      },
+      "draft_body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nPublication-State: DRAFT\nPublication-Key: 679659e50808461a3c735a484e5b1548735f966eca5952315b99042226d74c78\nObject-Key: candidate-node::v6-t6-request-bound-raw\nResult: APPROVED\nOwner-Decision: {\"reason\":\"认可匹配 RAW 的复用、重新获取及保存规则。\",\"result\":\"APPROVED\",\"scope\":\"FULL_PACKET\"}\nPacket-SHA256: 700a9e4f4d8658f7bdf93580f8be3cba1ecc241708a3d5ae2f6335e17176cddc\nClaims-SHA256: bd498438b705ffe2bb865fd28d3f5051e81af6fd9e47e809c3e49ca9a2b420bc\nReviewed-Revision: 06eacd621547663ffb2d946de8a1b84595e3e01b"
+    }
+  },
+  "publication_sha256": "16be78808f17899f10c257c45f63afa5c443ed8f0bf76d1dc1a6f8c22ee51b14"
+}

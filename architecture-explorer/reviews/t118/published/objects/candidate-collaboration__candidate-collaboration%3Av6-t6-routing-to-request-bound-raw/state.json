@@ -1,0 +1,37 @@
+{
+  "schema": "architecture-explorer.relationship-review-state.v1",
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:v6-t6-routing-to-request-bound-raw"
+  },
+  "decision_id": "github-comment:7374723004",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean",
+    "source_facts_sha256": "b06bbbeb4a6c5ab84a68e061ce50a684172ae3e0e3e1649754ad5386252ca017"
+  },
+  "assessed_at": "2026-12-03T10:26:41+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 5235,
+      "line_end": 8380
+    },
+    {
+      "evidence_id": "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+      "path": "src/booktrans/production_worker/unit_store.py",
+      "line_start": 424,
+      "line_end": 500
+    },
+    {
+      "evidence_id": "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5",
+      "path": "src/booktrans/production_worker/unit_store.py",
+      "line_start": 503,
+      "line_end": 526
+    }
+  ]
+}

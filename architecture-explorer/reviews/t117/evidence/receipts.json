@@ -1,0 +1,1012 @@
+{
+  "batch_sha256": "7deefd61c340189c4855e70fc8539eb835cef3eab0824c3b9d539a3da96cad11",
+  "entries": {
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records": {
+      "comment_body_sha256": "5b395f113f65c48478305298b3d3e4d9f9f8763f86ccd9fb411ba7cc5ee68008",
+      "decision": {
+        "batch_publication_sha256": "037e97c39fcd717959aa1f9786e5a2ce91a19aca93418aa562f91255a0975b86",
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "source": "relationship-review-definition.object-key",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records"
+            }
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "source": "relationship-review-definition.endpoint-bindings",
+            "value": {
+              "source": {
+                "node_id": "batch-release-debt-reconciliation",
+                "responsibility": "Worker 保存带候选绑定的 resolution_queue_deferred_debts/<display_id>.json。批次债务核对读取已封存的输入、阶段债务工件与当前候选。APPLY 核对或处理债务并写入清单及门禁；FINALIZE_ONLY 重新投影，要求当前债务为零，写入带当前状态摘要的 v2 清单和门禁。"
+              },
+              "target": {
+                "node_id": "batch-canonical-close-records",
+                "responsibility": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+              }
+            }
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "source": "relationship-review-definition.semantics",
+            "value": {
+              "direction": {
+                "source_node_id": "batch-release-debt-reconciliation",
+                "target_node_id": "batch-canonical-close-records"
+              },
+              "family": "collaboration"
+            }
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "source": "candidate-relationship",
+            "value": {
+              "name": "终结门禁交给批次收口",
+              "plain_explanation": "收口从门禁和债务清单判断当前批次能否关账。完成报告记录它使用的工件绑定。",
+              "professional_description": "债务核对把终结门禁和零债务投影持久化。收口读取适用门禁，校验批次、PASS、完整性、候选权威性、债务清单的哈希及状态摘要。"
+            }
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "source": "relationship-review-definition.candidate-evidence-ids",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+                "role": "python_definition"
+              }
+            ]
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "source": "relationship-review-definition.dependencies-and-limits",
+            "value": {
+              "dependencies": [],
+              "retained_unknowns": [
+                "对应批次工件是否生成且有效。"
+              ],
+              "zero_dependency_reason": "生产者、消费者和交接条件由该关系直接绑定的 Evidence 支持。"
+            }
+          }
+        ],
+        "decision_id": "github-comment:7374633375",
+        "inputs": {
+          "candidate_evidence_sha256": "ddedb2256eef22eba5174cdf2bc3a6af3b008efa1ee0d3e3bc65f71fa3dd4797",
+          "candidate_fact_sha256": "7c2431dfe8ab9c4f1a0c0a381e726601c4a0ffc7bccea3cc0413212f6a25c59a",
+          "claims_sha256": "0dd88be72bf6654c451bfcf5998580974d282f03cb1012e3701c51e71c8e0d34",
+          "definition_sha256": "cdfc4c65aaeb104e5532ce5b785c43103f7fc536a125ff46e97531197f19ef58",
+          "endpoint_bindings_sha256": "1dcb4ccc15d12e15c624745bc9de9668d28ecdb0bfae8b165b60b76c22132f2d"
+        },
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records"
+        },
+        "result": "APPROVED",
+        "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+        "reviewed_source_snapshot": {
+          "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+          "worktree_state": "clean"
+        },
+        "schema": "architecture-explorer.relationship-review-decision.v1",
+        "source_receipt_sha256": "3f9236d8263ab4f23614f87f480b69178f340a5df68453f66173d90d7bc59bd8"
+      },
+      "first_decision_sha256": "35fc2f6a88c3d3d42978665adf660cbed8d3357e1b9aa4911c7ad46535cee5fe",
+      "packet_sha256": "7c694ba50a8835c15f658b76c639167b9d5c70deb6be4b51e8ac5c012d630158",
+      "publication_key": "037e97c39fcd717959aa1f9786e5a2ce91a19aca93418aa562f91255a0975b86",
+      "source": {
+        "comment": {
+          "author_association": "OWNER",
+          "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374633375\nResult: APPROVED\nObject-Key: candidate-collaboration + candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records\nClaims-SHA256: 0dd88be72bf6654c451bfcf5998580974d282f03cb1012e3701c51e71c8e0d34\nCandidate-Fact-SHA256: 7c2431dfe8ab9c4f1a0c0a381e726601c4a0ffc7bccea3cc0413212f6a25c59a\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: 037e97c39fcd717959aa1f9786e5a2ce91a19aca93418aa562f91255a0975b86",
+          "created_at": "2026-12-03T10:01:55Z",
+          "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374633375",
+          "id": 7374633375,
+          "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+          "node_id": "IC_kwDOVPRmzs8AAAABt4_5nw",
+          "updated_at": "2026-12-03T10:02:03Z",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "issue": {
+          "html_url": "https://github.com/nnewlander/translate/issues/117",
+          "id": 6740008560,
+          "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+          "number": 117,
+          "repository_url": "https://api.github.com/repos/nnewlander/translate",
+          "state": "open"
+        },
+        "permission": {
+          "permission": "admin",
+          "role_name": "admin",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "repository": {
+          "full_name": "nnewlander/translate",
+          "html_url": "https://github.com/nnewlander/translate",
+          "id": 1425303246,
+          "node_id": "R_kgDOVPRmzg",
+          "owner": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          },
+          "private": false
+        },
+        "schema": "architecture-explorer.github-review-source.v1"
+      },
+      "source_receipt_sha256": "3f9236d8263ab4f23614f87f480b69178f340a5df68453f66173d90d7bc59bd8"
+    },
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records": {
+      "comment_body_sha256": "148be3eb6af25805d0f1d2dd24ef44c3bde44c52c70a25da42006078d2255eb8",
+      "decision": {
+        "batch_publication_sha256": "52d1afae577bce3a985caa8395faa3cef89fb50c4e64911cc4541dac5398fe5c",
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "source": "relationship-review-definition.object-key",
+            "value": {
+              "kind": "candidate-collaboration",
+              "object_id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+            }
+          },
+          {
+            "kind": "ENDPOINT_RESPONSIBILITIES",
+            "source": "relationship-review-definition.endpoint-bindings",
+            "value": {
+              "source": {
+                "node_id": "release-membership-derivation",
+                "responsibility": "候选职责：从权威范围与既有通过记录派生发布成员资格，并按源顺序确定剩余工作。"
+              },
+              "target": {
+                "node_id": "batch-canonical-close-records",
+                "responsibility": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+              }
+            }
+          },
+          {
+            "kind": "SEMANTICS_AND_DIRECTION",
+            "source": "relationship-review-definition.semantics",
+            "value": {
+              "direction": {
+                "source_node_id": "release-membership-derivation",
+                "target_node_id": "batch-canonical-close-records"
+              },
+              "family": "collaboration"
+            }
+          },
+          {
+            "kind": "RELATIONSHIP_DESCRIPTION",
+            "source": "candidate-relationship",
+            "value": {
+              "name": "派生集合供收口核对本批工单",
+              "plain_explanation": "发布集合回答哪些工单可计入。收口用它检查这批是否齐全，成功后才写下完成记录。",
+              "professional_description": "收口调用 derive_release_membership，逐项确认封存工单都在返回集合，并验证总数符合该模式下的进度预期。"
+            }
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "source": "relationship-review-definition.candidate-evidence-ids",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+                "role": "python_definition"
+              }
+            ]
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "source": "relationship-review-definition.dependencies-and-limits",
+            "value": {
+              "dependencies": [],
+              "retained_unknowns": [
+                "对应批次工件是否生成且有效。"
+              ],
+              "zero_dependency_reason": "生产者、消费者和交接条件由该关系直接绑定的 Evidence 支持。"
+            }
+          }
+        ],
+        "decision_id": "github-comment:7374640036",
+        "inputs": {
+          "candidate_evidence_sha256": "a32650b14c4b7b65782b7a0efaf607243eb64980750861a8869afaabc7fecdbe",
+          "candidate_fact_sha256": "fccfec26eacc0d7f63f3602d7a5a66cb371042ff3de94de10e42d5d4398909b5",
+          "claims_sha256": "5321c13f9f660ab143c6f8752072865defe37e6e8bc9146eb2f099064b5a43bb",
+          "definition_sha256": "bb647d500ac848d37b9797d89b857b05d8932cfd2c480b596d0f800607916c6d",
+          "endpoint_bindings_sha256": "53001344388a180d6508b6d0593eb8bb732cf0c0c9a86b7e0648adfddf892808"
+        },
+        "object_key": {
+          "kind": "candidate-collaboration",
+          "object_id": "candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records"
+        },
+        "result": "APPROVED",
+        "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+        "reviewed_source_snapshot": {
+          "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+          "worktree_state": "clean"
+        },
+        "schema": "architecture-explorer.relationship-review-decision.v1",
+        "source_receipt_sha256": "17375dac99e6ff1d7d22351e1ee3221295621e25a6f0e48c8d0329ae657d7031"
+      },
+      "first_decision_sha256": "129c308863c9cf311dfdd50226cb2080cc7d97530d8a3579cce0b7805693ffb1",
+      "packet_sha256": "46f1869185552bf5188cb3b36255377c7d8c4566c944f03ce1b0dbc25502d8a8",
+      "publication_key": "52d1afae577bce3a985caa8395faa3cef89fb50c4e64911cc4541dac5398fe5c",
+      "source": {
+        "comment": {
+          "author_association": "OWNER",
+          "body": "ARCHITECTURE_EXPLORER_RELATIONSHIP_REVIEW_V1\nDecision-ID: github-comment:7374640036\nResult: APPROVED\nObject-Key: candidate-collaboration + candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records\nClaims-SHA256: 5321c13f9f660ab143c6f8752072865defe37e6e8bc9146eb2f099064b5a43bb\nCandidate-Fact-SHA256: fccfec26eacc0d7f63f3602d7a5a66cb371042ff3de94de10e42d5d4398909b5\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: 52d1afae577bce3a985caa8395faa3cef89fb50c4e64911cc4541dac5398fe5c",
+          "created_at": "2026-12-03T10:02:12Z",
+          "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374640036",
+          "id": 7374640036,
+          "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+          "node_id": "IC_kwDOVPRmzs8AAAABt5ATpA",
+          "updated_at": "2026-12-03T10:02:20Z",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "issue": {
+          "html_url": "https://github.com/nnewlander/translate/issues/117",
+          "id": 6740008560,
+          "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+          "number": 117,
+          "repository_url": "https://api.github.com/repos/nnewlander/translate",
+          "state": "open"
+        },
+        "permission": {
+          "permission": "admin",
+          "role_name": "admin",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "repository": {
+          "full_name": "nnewlander/translate",
+          "html_url": "https://github.com/nnewlander/translate",
+          "id": 1425303246,
+          "node_id": "R_kgDOVPRmzg",
+          "owner": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          },
+          "private": false
+        },
+        "schema": "architecture-explorer.github-review-source.v1"
+      },
+      "source_receipt_sha256": "17375dac99e6ff1d7d22351e1ee3221295621e25a6f0e48c8d0329ae657d7031"
+    },
+    "candidate-node::batch-canonical-close-records": {
+      "comment_body_sha256": "02eed7cfdd72f4545a5a3fc735aaa8cb26361681e3c8dc11a8579d0bd6e3937f",
+      "decision": {
+        "batch_publication_sha256": "ca917ac8ec386aada57f596dfdaa53d5ce2d7c40f05b0dce3f426d1241f5a299",
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "source": "candidate-fact.object-key",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "batch-canonical-close-records"
+            }
+          },
+          {
+            "kind": "NAME",
+            "source": "candidate-fact.name",
+            "value": "批次收口与发布记录"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "source": "node-review-definition.classification",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "批次收口核对适用的终结门禁、冻结成员和完成顺序，写完成报告及进度。"
+            }
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "source": "candidate-fact.responsibility",
+            "value": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "source": "candidate-fact.plain-explanation",
+            "value": {
+              "conditions": [
+                "用同一来源指纹和批次标识，核对 full_book_batch_NNN_completion_report.json 的 COMPLETE 和 canonical_close，以及相应 full_book_progress_vN.json 的 latest_completed_batch。",
+                "核对冻结选择与封存清单的工单身份和顺序。通用门禁批次同时核对报告绑定的 gate、债务清单及哈希与当前状态摘要。"
+              ],
+              "examples": [
+                "只有一份 PASS 门禁时，可以继续核对能否收口。找到相互对应的完成报告和进度，并核实它们所绑定的工单，才有这批实际收口的记录。"
+              ],
+              "rule": "要确认某批实际纳入生产发布，找到该批写入的完成报告和对应进度，再核对它们引用的冻结工单、封存清单与门禁。",
+              "title": "到哪里查某批实际发布？",
+              "unknowns": "这里的发布指生产批次收口。整书候选、视觉验收及对外交付各有独立运行证据。"
+            }
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "source": "candidate-fact.source-assignment",
+            "value": {
+              "evidence_ids": [
+                "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+                "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4"
+              ],
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "status": "unverified"
+            }
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "source": "node-review-definition.candidate-evidence-ids",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+                "role": "python_definition"
+              }
+            ]
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "source": "node-review-definition.dependencies-and-limits",
+            "value": {
+              "dependencies": [],
+              "retained_unknowns": [
+                "某个批次是否已收口，以及整书视觉验收与外部交付。"
+              ],
+              "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+            }
+          }
+        ],
+        "decision_id": "github-comment:7374646885",
+        "inputs": {
+          "candidate_evidence_sha256": "19224105f84324d3932d5919675a6439ed078812eae44686edfee31b57fb81e3",
+          "candidate_fact_sha256": "bd1534b4fe32172393f542d1c8c769f826afd3979e2e840ecc603e7181c35830",
+          "claims_sha256": "6d263d5113d89b4826874d25b46d9d925348497d56976accf81ddd53e14e78da",
+          "definition_sha256": "b544d0954d7843f863817fa25f0a78e1f3cdcc5a8131d351ad1e6d858af1db79",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "batch-canonical-close-records"
+        },
+        "result": "APPROVED",
+        "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+        "reviewed_source_snapshot": {
+          "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+          "worktree_state": "clean"
+        },
+        "schema": "architecture-explorer.node-review-decision.v2",
+        "source_receipt_sha256": "f2038fe853690c658de106a0ac4b8d3b7dedcdd2411d63d9a562d9aa95af8882"
+      },
+      "first_decision_sha256": "2407ea7b5eee0d3d531647bbb3afe1fe4cbdbe24e8b97c369a834616e0c29511",
+      "packet_sha256": "1a33185e3ce55ed471398846258fb7ffe3f57b1cc6b4db731ae32e1f1c4203b8",
+      "publication_key": "ca917ac8ec386aada57f596dfdaa53d5ce2d7c40f05b0dce3f426d1241f5a299",
+      "source": {
+        "comment": {
+          "author_association": "OWNER",
+          "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374646885\nResult: APPROVED\nObject-Key: candidate-node + batch-canonical-close-records\nClaims-SHA256: 6d263d5113d89b4826874d25b46d9d925348497d56976accf81ddd53e14e78da\nCandidate-Fact-SHA256: bd1534b4fe32172393f542d1c8c769f826afd3979e2e840ecc603e7181c35830\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: ca917ac8ec386aada57f596dfdaa53d5ce2d7c40f05b0dce3f426d1241f5a299",
+          "created_at": "2026-12-03T10:02:29Z",
+          "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374646885",
+          "id": 7374646885,
+          "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+          "node_id": "IC_kwDOVPRmzs8AAAABt5AuZQ",
+          "updated_at": "2026-12-03T10:02:36Z",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "issue": {
+          "html_url": "https://github.com/nnewlander/translate/issues/117",
+          "id": 6740008560,
+          "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+          "number": 117,
+          "repository_url": "https://api.github.com/repos/nnewlander/translate",
+          "state": "open"
+        },
+        "permission": {
+          "permission": "admin",
+          "role_name": "admin",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "repository": {
+          "full_name": "nnewlander/translate",
+          "html_url": "https://github.com/nnewlander/translate",
+          "id": 1425303246,
+          "node_id": "R_kgDOVPRmzg",
+          "owner": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          },
+          "private": false
+        },
+        "schema": "architecture-explorer.github-review-source.v1"
+      },
+      "source_receipt_sha256": "f2038fe853690c658de106a0ac4b8d3b7dedcdd2411d63d9a562d9aa95af8882"
+    },
+    "candidate-node::batch-release-debt-reconciliation": {
+      "comment_body_sha256": "c7d202a0aef59307d8bc082671d7a9bd13b9807f425253c3d498abc95cf6e788",
+      "decision": {
+        "batch_publication_sha256": "69fb3557dc7abffd388dde6dd8e267a3ceb2db3c8942fa9ba2736b2310c1a1e7",
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "source": "candidate-fact.object-key",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "batch-release-debt-reconciliation"
+            }
+          },
+          {
+            "kind": "NAME",
+            "source": "candidate-fact.name",
+            "value": "批次发布债务与门禁"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "source": "node-review-definition.classification",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "批次运行从封存输入投影当前候选与债务并写门禁。"
+            }
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "source": "candidate-fact.responsibility",
+            "value": "Worker 保存带候选绑定的 resolution_queue_deferred_debts/<display_id>.json。批次债务核对读取已封存的输入、阶段债务工件与当前候选。APPLY 核对或处理债务并写入清单及门禁；FINALIZE_ONLY 重新投影，要求当前债务为零，写入带当前状态摘要的 v2 清单和门禁。"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "source": "candidate-fact.plain-explanation",
+            "value": {
+              "conditions": [
+                "先核对批次与已封存的输入，再用工单号、Checkpoint 与候选绑定核对债务工件；能否消债取决于当前候选状态。",
+                "FINALIZE_ONLY 依赖零当前债务，不调用模型。它写出的终结门禁记录 PASS、零未解决项，以及完整性和候选权威性通过。"
+              ],
+              "examples": [
+                "最终 QA 的旧报告保留原有债务记录。后续解决走独立工件，审核时可追溯原记录和后来的解决结果。"
+              ],
+              "rule": "在批次边界重看现在还欠哪些语义处理。债务为零时可以生成收口门禁，收口程序随后核对门禁与当前批次工件。",
+              "title": "延后的语义债务在批次边界怎样收口？",
+              "unknowns": "某次是否需要人工裁决、清单是否已落盘，须查看当次工件。"
+            }
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "source": "candidate-fact.source-assignment",
+            "value": {
+              "evidence_ids": [
+                "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+                "evidence:sha256:092b7d85502c635a93142f63c34996fca4afe123064e8ffc5fd07ebff1176b49",
+                "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+                "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+                "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+                "evidence:sha256:b7053fb691a1010a0586fd14f4b8c4112f15344eb74c62e0a73844523dee3b8c",
+                "evidence:sha256:858144e9eb76bc3664fec9510a7582cad32816d5100498221e17d66e1cbfdb43"
+              ],
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "status": "unverified"
+            }
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "source": "node-review-definition.candidate-evidence-ids",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:092b7d85502c635a93142f63c34996fca4afe123064e8ffc5fd07ebff1176b49",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b7053fb691a1010a0586fd14f4b8c4112f15344eb74c62e0a73844523dee3b8c",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:858144e9eb76bc3664fec9510a7582cad32816d5100498221e17d66e1cbfdb43",
+                "role": "python_definition"
+              }
+            ]
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "source": "node-review-definition.dependencies-and-limits",
+            "value": {
+              "dependencies": [],
+              "retained_unknowns": [
+                "某次债务是否清零，门禁和债务清单是否已落盘。"
+              ],
+              "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+            }
+          }
+        ],
+        "decision_id": "github-comment:7374652287",
+        "inputs": {
+          "candidate_evidence_sha256": "e62fca5348e7acfd3b40b0233245c9f9010acd0467c9f7f0bfb0e1ec5ab02110",
+          "candidate_fact_sha256": "c03c758dd7e21fcc14afa2f262ee14df6dc932dc6a69d72a608f01c814a07e1b",
+          "claims_sha256": "1002dd1a6c7407d1fe23b8fc0605b31d24f9e2a1bd2ae993a921f71d3b050089",
+          "definition_sha256": "0285f1a7a7ee66309fb5d68287dff5bb8bb0b2967008a3f0eaeb16502ee41089",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "batch-release-debt-reconciliation"
+        },
+        "result": "APPROVED",
+        "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+        "reviewed_source_snapshot": {
+          "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+          "worktree_state": "clean"
+        },
+        "schema": "architecture-explorer.node-review-decision.v2",
+        "source_receipt_sha256": "f2fce69c5bf2537a27c9e882431f310c1a832b9416abd7bfe944af1b2ee9c244"
+      },
+      "first_decision_sha256": "9eb6bc7be3537d58eac7b82299a056a3e6a84976b628f600ab66043906e5e98f",
+      "packet_sha256": "fa2eb7d18f4d8c94fb28c57c1d273073b1d85765fe1890fd966818c8cd9fb27e",
+      "publication_key": "69fb3557dc7abffd388dde6dd8e267a3ceb2db3c8942fa9ba2736b2310c1a1e7",
+      "source": {
+        "comment": {
+          "author_association": "OWNER",
+          "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374652287\nResult: APPROVED\nObject-Key: candidate-node + batch-release-debt-reconciliation\nClaims-SHA256: 1002dd1a6c7407d1fe23b8fc0605b31d24f9e2a1bd2ae993a921f71d3b050089\nCandidate-Fact-SHA256: c03c758dd7e21fcc14afa2f262ee14df6dc932dc6a69d72a608f01c814a07e1b\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: 69fb3557dc7abffd388dde6dd8e267a3ceb2db3c8942fa9ba2736b2310c1a1e7",
+          "created_at": "2026-12-03T10:02:42Z",
+          "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374652287",
+          "id": 7374652287,
+          "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+          "node_id": "IC_kwDOVPRmzs8AAAABt5BDfw",
+          "updated_at": "2026-12-03T10:02:51Z",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "issue": {
+          "html_url": "https://github.com/nnewlander/translate/issues/117",
+          "id": 6740008560,
+          "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+          "number": 117,
+          "repository_url": "https://api.github.com/repos/nnewlander/translate",
+          "state": "open"
+        },
+        "permission": {
+          "permission": "admin",
+          "role_name": "admin",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "repository": {
+          "full_name": "nnewlander/translate",
+          "html_url": "https://github.com/nnewlander/translate",
+          "id": 1425303246,
+          "node_id": "R_kgDOVPRmzg",
+          "owner": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          },
+          "private": false
+        },
+        "schema": "architecture-explorer.github-review-source.v1"
+      },
+      "source_receipt_sha256": "f2fce69c5bf2537a27c9e882431f310c1a832b9416abd7bfe944af1b2ee9c244"
+    },
+    "candidate-node::checkpoint-final-qa-evidence": {
+      "comment_body_sha256": "30d7330d50dc2365beb5b385235c0c9f320e1b585aef02ae9ff5029bb531d77a",
+      "decision": {
+        "batch_publication_sha256": "af890bfd8a5fdd7afe28ffbf520bdd341f6dec00628e00cc9ec6765c757f8e7e",
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "source": "candidate-fact.object-key",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "checkpoint-final-qa-evidence"
+            }
+          },
+          {
+            "kind": "NAME",
+            "source": "candidate-fact.name",
+            "value": "Checkpoint 最终 QA 证据"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "source": "node-review-definition.classification",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "Worker 持久化通过记录、批准 UID 和延后债务，成员派生读取。"
+            }
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "source": "candidate-fact.responsibility",
+            "value": "Checkpoint Worker 将确定性 QA 的 records、最终批准 UID 和延后语义债务 UID 写入 translation_final_qa_report.json。发布成员派生读取这份报告与工作范围，按 UID 比对批准和债务，用 display_id 核对工单身份。"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "source": "candidate-fact.plain-explanation",
+            "value": {
+              "conditions": [
+                "检查通过：在 records 中找到工单及其 UID，查看 passed。",
+                "报告准入：若有 final_approved_unit_uids，UID 必须在其中。UID 也必须没有列在 deferred_semantic_debt_unit_uids 中，通过记录的 display_id 还须属于当前范围。",
+                "实际批次发布：沿发布交接核对已写入的批次完成报告、同批进度及它们引用的工件。"
+              ],
+              "examples": [
+                "按源码规则取一张此前未批准的工单 A。A 的确定性 QA 通过，受限恢复已经用尽，当前候选通过权威性、影响范围和核心完整性检查。Worker 将余下的语义问题归为可延后的债务，记录 passed 并把 A 的 UID 列入延后债务。单靠这份报告，成员派生会跳过 A。",
+                "若后来取得与 A 正确绑定的人工批准或适用门禁依据，成员派生可补入 A。是否完成该批发布，仍要查看对应的收口工件。"
+              ],
+              "rule": "先看这项确定性检查有没有通过，再看译文能不能计入发布集合。要知道某批是否已经发布，还要核对该批的正式收口记录。",
+              "title": "最终 QA 通过了，这份译文就发布了吗？",
+              "unknowns": "A 是用于复走真实规则的示例。具体哪一单存在债务、后续获准或随批发布，需要该次运行的不可变工件。"
+            }
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "source": "candidate-fact.source-assignment",
+            "value": {
+              "evidence_ids": [
+                "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "evidence:sha256:596a63f9d523cafc71fc693e6f5f1e40df69b3b4a4b680d12679c718ff2dd374",
+                "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+                "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+                "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+                "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a"
+              ],
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "status": "unverified"
+            }
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "source": "node-review-definition.candidate-evidence-ids",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:596a63f9d523cafc71fc693e6f5f1e40df69b3b4a4b680d12679c718ff2dd374",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
+                "role": "python_definition"
+              }
+            ]
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "source": "node-review-definition.dependencies-and-limits",
+            "value": {
+              "dependencies": [],
+              "retained_unknowns": [
+                "具体工单的 QA、债务、终态和批次收口结果。"
+              ],
+              "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+            }
+          }
+        ],
+        "decision_id": "github-comment:7374660127",
+        "inputs": {
+          "candidate_evidence_sha256": "82d70a8750403821e1234a77a90bed7d1208db413c07a99bb029eb1aeb6941a3",
+          "candidate_fact_sha256": "2e88cb438ff307d9d2a122f52fb9eadeb0e7245628edc3bd00fcfc1888f2e29c",
+          "claims_sha256": "3daedba35b687a088f06a3a1b934036d9bbb4fe990b45f0acb8a70706c3fe792",
+          "definition_sha256": "fe2cf62c0215033fd7c97df2ef8968982426f194511cc1c4f55d54bb273e7c4f",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "checkpoint-final-qa-evidence"
+        },
+        "result": "APPROVED",
+        "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+        "reviewed_source_snapshot": {
+          "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+          "worktree_state": "clean"
+        },
+        "schema": "architecture-explorer.node-review-decision.v2",
+        "source_receipt_sha256": "7a095dbf567dbd2b029cfe7029602f77801a43a6852ff9120590e3e7819ce98a"
+      },
+      "first_decision_sha256": "a5904f32af19f480ab0af5357b372591e3e871e34ed2f9d0d7ac407a90cc1384",
+      "packet_sha256": "14a0939999f9e6cc681bd9fbb4a89566f07f625f9e32c5f44edded1a592a2962",
+      "publication_key": "af890bfd8a5fdd7afe28ffbf520bdd341f6dec00628e00cc9ec6765c757f8e7e",
+      "source": {
+        "comment": {
+          "author_association": "OWNER",
+          "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374660127\nResult: APPROVED\nObject-Key: candidate-node + checkpoint-final-qa-evidence\nClaims-SHA256: 3daedba35b687a088f06a3a1b934036d9bbb4fe990b45f0acb8a70706c3fe792\nCandidate-Fact-SHA256: 2e88cb438ff307d9d2a122f52fb9eadeb0e7245628edc3bd00fcfc1888f2e29c\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: af890bfd8a5fdd7afe28ffbf520bdd341f6dec00628e00cc9ec6765c757f8e7e",
+          "created_at": "2026-12-03T10:03:02Z",
+          "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374660127",
+          "id": 7374660127,
+          "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+          "node_id": "IC_kwDOVPRmzs8AAAABt5BiHw",
+          "updated_at": "2026-12-03T10:03:11Z",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "issue": {
+          "html_url": "https://github.com/nnewlander/translate/issues/117",
+          "id": 6740008560,
+          "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+          "number": 117,
+          "repository_url": "https://api.github.com/repos/nnewlander/translate",
+          "state": "open"
+        },
+        "permission": {
+          "permission": "admin",
+          "role_name": "admin",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "repository": {
+          "full_name": "nnewlander/translate",
+          "html_url": "https://github.com/nnewlander/translate",
+          "id": 1425303246,
+          "node_id": "R_kgDOVPRmzg",
+          "owner": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          },
+          "private": false
+        },
+        "schema": "architecture-explorer.github-review-source.v1"
+      },
+      "source_receipt_sha256": "7a095dbf567dbd2b029cfe7029602f77801a43a6852ff9120590e3e7819ce98a"
+    },
+    "candidate-node::release-membership-evidence-rules": {
+      "comment_body_sha256": "3ee7b208f195b443c97feb76f80eb98615e8483c23e10b5b38b90e8f740bc4fd",
+      "decision": {
+        "batch_publication_sha256": "91fda822affdd1062b028472898c662fb99db5b70beadcc77b7940be6f36dabc",
+        "claims": [
+          {
+            "kind": "IDENTITY",
+            "source": "candidate-fact.object-key",
+            "value": {
+              "kind": "candidate-node",
+              "node_id": "release-membership-evidence-rules"
+            }
+          },
+          {
+            "kind": "NAME",
+            "source": "candidate-fact.name",
+            "value": "发布成员证据准入"
+          },
+          {
+            "kind": "CLASSIFICATION",
+            "source": "node-review-definition.classification",
+            "value": {
+              "node_type": "responsibility",
+              "rationale": "成员派生根据当前范围、最终 QA 及适用终态决定工单准入。"
+            }
+          },
+          {
+            "kind": "RESPONSIBILITY",
+            "source": "candidate-fact.responsibility",
+            "value": "derive_release_membership 从 scope 的 ALREADY_APPROVED 起算，读取不可变最终 QA 报告。报告提供批准 UID 列表时取其约束，始终排除报告列出的延后债务 UID，随后合并有效的人审和门禁路径。"
+          },
+          {
+            "kind": "PLAIN_EXPLANATION",
+            "source": "candidate-fact.plain-explanation",
+            "value": {
+              "conditions": [
+                "对报告路径同时核对 passed、批准 UID（旧报告可以没有批准列表）、延后债务及范围内工单号。",
+                "对后补路径核对人工批准的终态绑定。通用门禁也可提供依据：逐项解决需绑定当前候选及解决记录；终结门禁引用零债务投影，并由成员派生读取该批冻结选择。"
+              ],
+              "examples": [
+                "当报告提供批准列表时，UID 缺席就跳过。即使同一 UID 同时出现在批准和延后债务列表，仍从这份报告的准入路径跳过。",
+                "通用门禁可能因另一单仍欠债务而阻塞整批。一条已满足绑定条件的解决记录仍可补入成员集合；整批收口另查终结门禁。"
+              ],
+              "rule": "用工单号找到记录，再用 UID 确认通过和批准指的是同一个翻译单元。报告里的延后债务仍需要后续处理。",
+              "title": "发布集合会接纳哪条记录？",
+              "unknowns": "最终集合还要计入范围内原已批准的工单及有效后补证据。实际批次发布另需收口材料。"
+            }
+          },
+          {
+            "kind": "SOURCE_ASSIGNMENT",
+            "source": "candidate-fact.source-assignment",
+            "value": {
+              "evidence_ids": [
+                "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+                "evidence:sha256:3bd9146d396cd0e12afa702b127aa61261455129ed74ef3f4ab5e9d250245735",
+                "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0"
+              ],
+              "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+              "relationship_ids": [],
+              "status": "unverified"
+            }
+          },
+          {
+            "kind": "CANDIDATE_EVIDENCE",
+            "source": "node-review-definition.candidate-evidence-ids",
+            "value": [
+              {
+                "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:3bd9146d396cd0e12afa702b127aa61261455129ed74ef3f4ab5e9d250245735",
+                "role": "python_definition"
+              },
+              {
+                "evidence_id": "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+                "role": "python_definition"
+              }
+            ]
+          },
+          {
+            "kind": "DEPENDENCIES_AND_LIMITS",
+            "source": "node-review-definition.dependencies-and-limits",
+            "value": {
+              "dependencies": [],
+              "retained_unknowns": [
+                "某次派生所用的范围、报告、人工批准和门禁版本。"
+              ],
+              "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+            }
+          }
+        ],
+        "decision_id": "github-comment:7374667331",
+        "inputs": {
+          "candidate_evidence_sha256": "0c866c9560d85714be4c41a1ae8480208eec26f89cae28242a4bdcda788ec4e6",
+          "candidate_fact_sha256": "bbc21196019b76d13c428d6df239fd297a1edfae33f297c6fe038e09c0fc86d0",
+          "claims_sha256": "a77805fad9436bb8cc15caf35558ab671a0e6e879861bf54953ef429662b4525",
+          "definition_sha256": "dbe9ceb3d0d9b9cfc3bbd964ac406de2bf88b4aaeba91e14d7d6c6fcf6dcb3a8",
+          "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "object_key": {
+          "kind": "candidate-node",
+          "node_id": "release-membership-evidence-rules"
+        },
+        "result": "APPROVED",
+        "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+        "reviewed_source_snapshot": {
+          "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+          "worktree_state": "clean"
+        },
+        "schema": "architecture-explorer.node-review-decision.v2",
+        "source_receipt_sha256": "d4b24ac5d06b3dce748683f9c5fe77acad8a3d7867f6fe20d300490e6860d926"
+      },
+      "first_decision_sha256": "494108536a09657dab85d88a3bcc4936952de8d8efcd4910802136c8699a6a27",
+      "packet_sha256": "54aac939d0bc65be86206b608898fd20c9fd7447d3f22f37c5fc258cac4a026f",
+      "publication_key": "91fda822affdd1062b028472898c662fb99db5b70beadcc77b7940be6f36dabc",
+      "source": {
+        "comment": {
+          "author_association": "OWNER",
+          "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374667331\nResult: APPROVED\nObject-Key: candidate-node + release-membership-evidence-rules\nClaims-SHA256: a77805fad9436bb8cc15caf35558ab671a0e6e879861bf54953ef429662b4525\nCandidate-Fact-SHA256: bbc21196019b76d13c428d6df239fd297a1edfae33f297c6fe038e09c0fc86d0\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: 91fda822affdd1062b028472898c662fb99db5b70beadcc77b7940be6f36dabc",
+          "created_at": "2026-12-03T10:03:20Z",
+          "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374667331",
+          "id": 7374667331,
+          "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+          "node_id": "IC_kwDOVPRmzs8AAAABt5B-Qw",
+          "updated_at": "2026-12-03T10:03:28Z",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "issue": {
+          "html_url": "https://github.com/nnewlander/translate/issues/117",
+          "id": 6740008560,
+          "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+          "number": 117,
+          "repository_url": "https://api.github.com/repos/nnewlander/translate",
+          "state": "open"
+        },
+        "permission": {
+          "permission": "admin",
+          "role_name": "admin",
+          "user": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          }
+        },
+        "repository": {
+          "full_name": "nnewlander/translate",
+          "html_url": "https://github.com/nnewlander/translate",
+          "id": 1425303246,
+          "node_id": "R_kgDOVPRmzg",
+          "owner": {
+            "id": 256049772,
+            "login": "nnewlander",
+            "node_id": "U_kgDOD0MCbA",
+            "type": "User"
+          },
+          "private": false
+        },
+        "schema": "architecture-explorer.github-review-source.v1"
+      },
+      "source_receipt_sha256": "d4b24ac5d06b3dce748683f9c5fe77acad8a3d7867f6fe20d300490e6860d926"
+    }
+  },
+  "first_confirmation_sha256": "84a7a70d0848efb419e98d08421d734c4ae32a91a5f2f6f7978022c8bde1fb8a",
+  "publication_sha256": "4c10b63bcc0952ac52274643b5eb31ed6ca880885e3a1df1271074c7ed916c0f",
+  "receipts_sha256": "404f8a1fbe3b1e7aca50e2f3c7177f5c696f1eafcc61702182ce6d33a951fb9a",
+  "schema": "architecture-explorer.batch-comment-receipts.v1"
+}

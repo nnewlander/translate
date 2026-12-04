@@ -1,0 +1,43 @@
+{
+  "schema": "architecture-explorer.relationship-review-state.v1",
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage"
+  },
+  "decision_id": "github-comment:7374601281",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean",
+    "source_facts_sha256": "981c23bee189d279d08a3360ec3bbb0c6c8135ecf86b4ace67da8be14a4bf43e"
+  },
+  "assessed_at": "2026-12-03T10:25:56+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 1665,
+      "line_end": 1689
+    },
+    {
+      "evidence_id": "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 4624,
+      "line_end": 4646
+    },
+    {
+      "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+      "path": "src/booktrans/production_worker/human_required_triage.py",
+      "line_start": 101,
+      "line_end": 151
+    },
+    {
+      "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 5235,
+      "line_end": 8380
+    }
+  ]
+}

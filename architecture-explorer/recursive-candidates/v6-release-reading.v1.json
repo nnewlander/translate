@@ -1,0 +1,75 @@
+{
+  "schema": "architecture-explorer.candidate-readings.v1",
+  "nodes": [
+    {
+      "id": "checkpoint-final-qa-evidence",
+      "professional_description": "Checkpoint Worker 将确定性 QA 的 records、最终批准 UID 和延后语义债务 UID 写入 translation_final_qa_report.json。发布成员派生读取这份报告与工作范围，按 UID 比对批准和债务，用 display_id 核对工单身份。",
+      "plain_explanation": "先看这项确定性检查有没有通过，再看译文能不能计入发布集合。要知道某批是否已经发布，还要核对该批的正式收口记录。",
+      "reading": {
+        "title": "最终 QA 通过了，这份译文就发布了吗？",
+        "conditions": [
+          "检查通过：在 records 中找到工单及其 UID，查看 passed。",
+          "报告准入：若有 final_approved_unit_uids，UID 必须在其中。UID 也必须没有列在 deferred_semantic_debt_unit_uids 中，通过记录的 display_id 还须属于当前范围。",
+          "实际批次发布：沿发布交接核对已写入的批次完成报告、同批进度及它们引用的工件。"
+        ],
+        "examples": [
+          "按源码规则取一张此前未批准的工单 A。A 的确定性 QA 通过，受限恢复已经用尽，当前候选通过权威性、影响范围和核心完整性检查。Worker 将余下的语义问题归为可延后的债务，记录 passed 并把 A 的 UID 列入延后债务。单靠这份报告，成员派生会跳过 A。",
+          "若后来取得与 A 正确绑定的人工批准或适用门禁依据，成员派生可补入 A。是否完成该批发布，仍要查看对应的收口工件。"
+        ],
+        "unknowns": "A 是用于复走真实规则的示例。具体哪一单存在债务、后续获准或随批发布，需要该次运行的不可变工件。"
+      },
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:596a63f9d523cafc71fc693e6f5f1e40df69b3b4a4b680d12679c718ff2dd374",
+        "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+        "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ]
+    },
+    {
+      "id": "release-membership-evidence-rules",
+      "professional_description": "derive_release_membership 从 scope 的 ALREADY_APPROVED 起算，读取不可变最终 QA 报告。报告提供批准 UID 列表时取其约束，始终排除报告列出的延后债务 UID，随后合并有效的人审和门禁路径。",
+      "plain_explanation": "用工单号找到记录，再用 UID 确认通过和批准指的是同一个翻译单元。报告里的延后债务仍需要后续处理。",
+      "reading": {
+        "title": "发布集合会接纳哪条记录？",
+        "conditions": [
+          "对报告路径同时核对 passed、批准 UID（旧报告可以没有批准列表）、延后债务及范围内工单号。",
+        "对后补路径核对人工批准的终态绑定。通用门禁也可提供依据：逐项解决需绑定当前候选及解决记录；终结门禁引用零债务投影，并由成员派生读取该批冻结选择。"
+        ],
+        "examples": [
+        "当报告提供批准列表时，UID 缺席就跳过。即使同一 UID 同时出现在批准和延后债务列表，仍从这份报告的准入路径跳过。",
+        "通用门禁可能因另一单仍欠债务而阻塞整批。一条已满足绑定条件的解决记录仍可补入成员集合；整批收口另查终结门禁。"
+        ],
+        "unknowns": "最终集合还要计入范围内原已批准的工单及有效后补证据。实际批次发布另需收口材料。"
+      },
+      "evidence_ids": [
+        "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+        "evidence:sha256:3bd9146d396cd0e12afa702b127aa61261455129ed74ef3f4ab5e9d250245735",
+        "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0"
+      ]
+    },
+    {
+      "id": "batch-release-debt-reconciliation",
+      "professional_description": "Worker 保存带候选绑定的 resolution_queue_deferred_debts/<display_id>.json。批次债务核对读取已封存的输入、阶段债务工件与当前候选。APPLY 核对或处理债务并写入清单及门禁；FINALIZE_ONLY 重新投影，要求当前债务为零，写入带当前状态摘要的 v2 清单和门禁。",
+      "plain_explanation": "在批次边界重看现在还欠哪些语义处理。债务为零时可以生成收口门禁，收口程序随后核对门禁与当前批次工件。",
+      "reading": {
+        "title": "延后的语义债务在批次边界怎样收口？",
+        "conditions": [
+        "先核对批次与已封存的输入，再用工单号、Checkpoint 与候选绑定核对债务工件；能否消债取决于当前候选状态。",
+        "FINALIZE_ONLY 依赖零当前债务，不调用模型。它写出的终结门禁记录 PASS、零未解决项，以及完整性和候选权威性通过。"
+        ],
+        "examples": [
+          "最终 QA 的旧报告保留原有债务记录。后续解决走独立工件，审核时可追溯原记录和后来的解决结果。"
+        ],
+        "unknowns": "某次是否需要人工裁决、清单是否已落盘，须查看当次工件。"
+      },
+      "evidence_ids": [
+        "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+        "evidence:sha256:092b7d85502c635a93142f63c34996fca4afe123064e8ffc5fd07ebff1176b49",
+        "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+        "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+        "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4"
+      ]
+    }
+  ]
+}

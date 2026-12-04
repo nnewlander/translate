@@ -1,0 +1,73 @@
+{
+  "schema": "architecture-explorer.node-review-state.v2",
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "v4-t07-translation-segments"
+  },
+  "decision_id": "github-comment:7374743407",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean",
+    "source_facts_sha256": "b06bbbeb4a6c5ab84a68e061ce50a684172ae3e0e3e1649754ad5386252ca017"
+  },
+  "assessed_at": "2026-12-03T10:26:41+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",
+      "path": "src/booktrans/ooxml/translation_view.py",
+      "line_start": 45,
+      "line_end": 122
+    },
+    {
+      "evidence_id": "evidence:sha256:b31fcccc56f731444d27555823d70e6b56cac15438f8eb534ee7492725049a92",
+      "path": "src/booktrans/ooxml/translation_view.py",
+      "line_start": 203,
+      "line_end": 211
+    },
+    {
+      "evidence_id": "evidence:sha256:da0cab08951ad99c28b95e7fbdb37f4062721ef60fbccd844367b237f295728a",
+      "path": "src/booktrans/production_worker/worker.py",
+      "line_start": 109,
+      "line_end": 112
+    },
+    {
+      "evidence_id": "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+      "path": "src/booktrans/production_worker/selection.py",
+      "line_start": 894,
+      "line_end": 921
+    },
+    {
+      "evidence_id": "evidence:sha256:fbeed4e7ce6bd8a227539432b9068a6501d22285bd07708d6e5d0c9e1dea3b31",
+      "path": "src/booktrans/production_worker/selection.py",
+      "line_start": 852,
+      "line_end": 891
+    },
+    {
+      "evidence_id": "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+      "path": "src/booktrans/production_worker/worker.py",
+      "line_start": 177,
+      "line_end": 224
+    },
+    {
+      "evidence_id": "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+      "path": "src/booktrans/production_worker/worker.py",
+      "line_start": 227,
+      "line_end": 294
+    },
+    {
+      "evidence_id": "evidence:sha256:80885db753213744530da71214385d868749a5ce1bd271129c5eb1b010f9917d",
+      "path": "src/booktrans/cli.py",
+      "line_start": 470,
+      "line_end": 503
+    },
+    {
+      "evidence_id": "evidence:sha256:bcc9d9627b3d1c2474d3cec5c5bb203d7cb7cd5194eaf3669d790760c8fc54f8",
+      "path": "src/booktrans/ooxml/translation_view.py",
+      "line_start": 241,
+      "line_end": 251
+    }
+  ]
+}

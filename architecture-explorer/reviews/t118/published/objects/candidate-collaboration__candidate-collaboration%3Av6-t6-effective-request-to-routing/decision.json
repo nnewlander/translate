@@ -1,0 +1,104 @@
+{
+  "batch_publication_sha256": "a69e1d659a60531256c70904f72135b27e3ac94ce910ea87c170d5bf60becd8a",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:v6-t6-effective-request-to-routing"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "v6-t6-effective-request",
+          "responsibility": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。"
+        },
+        "target": {
+          "node_id": "translation-routing-and-acquisition",
+          "responsibility": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "v6-t6-effective-request",
+          "target_node_id": "translation-routing-and-acquisition"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "生效请求进入路由与分派",
+        "plain_explanation": "请求的片段形状决定走单段还是结构化路线。需要新响应时，Worker 把请求交给该路线对应的接收者；配置决定用哪个接收者。",
+        "professional_description": "生产 Worker 对生效 CalibrationRequest 调用 route_semantic_unit：恰有一个非保护可翻译片段且符合单段投影条件时选择 MT，否则选择结构化路线。缺少可用 RAW 时，translate_unit 将带路由绑定的请求交给 WorkerProviders 中对应的接收者。接收者可注入，默认由 providers_from_environment 构造。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:4e2f5b8f4df9cd957c300be39038a518ec9320963488d80642d55076656d2bfa",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:2bbed5580700f742f3334e8ad69970f5a74f0f568580ba2a046706ef96facc8c",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:75d95356d0ae83525bad30c798c1a91c092cc8f36fd87aa7f029f2b442008fae",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体批次的生效请求、Provider 调用、RAW 复用及 QA 执行须查对应工件。"
+        ],
+        "zero_dependency_reason": "关系方向和条件由绑定的静态 Evidence 直接支持。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374687807",
+  "inputs": {
+    "candidate_evidence_sha256": "8c38f9c2e4b83d5edc573763b7a171f68c7e683d16b9bf798ddcaf22812a0921",
+    "candidate_fact_sha256": "787b90d34821d56a52343838ff7cc82ae208ce8acfad5579277732d77e46e409",
+    "claims_sha256": "5fa9d3c4a9a199d23ddda8215fe50850b2168c438d6ae2f942319e1736e7f526",
+    "definition_sha256": "8aafcb7f4bf80c8f3571e9edb10b0de49047c702c913fa71727aa1e13d0cad86",
+    "endpoint_bindings_sha256": "cb33668d7d7fc5dbcccea3d589b29e94dc3923e3e04448895d6ece3222d531c5"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:v6-t6-effective-request-to-routing"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "b39417ea14a64c281891001ea8942c1742d0f5774f4940cfa30dc01c01c6fa08"
+}

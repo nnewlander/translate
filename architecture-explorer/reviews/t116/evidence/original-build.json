@@ -1,0 +1,162 @@
+{
+  "source_checkout": "D:\\translate\\worktrees\\architecture-explorer-v6-t4-reviewed-1cce68d",
+  "source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree": {
+      "state": "clean",
+      "porcelain": []
+    }
+  },
+  "facts_sha256": "981c23bee189d279d08a3360ec3bbb0c6c8135ecf86b4ace67da8be14a4bf43e",
+  "archived_build": "D:\\translate\\worktrees\\architecture-explorer-v6-t4\\output\\v6-t4-delivery\\standalone\\explorer-data.json",
+  "archived_build_sha256": "56f16ec307919af77eb7a9a4495e43a5e4eed9185743ad93e2464bba3defeb3d",
+  "generation_inputs": {
+    "snapshot": {
+      "path": "build-snapshot.json",
+      "sha256": "73a70904aacaa905fce0d59a9dfb2fe3ed2e09af369e81886cfbafab5158aaa2"
+    },
+    "mapping": {
+      "path": "modules.json",
+      "sha256": "3f863cef70653f8374c3e9d32f5f6220c662d0262b8fbaed02ad5442f5dc79ca"
+    },
+    "review_mapping": {
+      "path": "supervisor-worker.v1.json",
+      "sha256": "03ad7e0b78c454326dbeab311d6133ed141c4bc1b54de0c6bf537ae9e4c707f1"
+    },
+    "review_source": {
+      "path": "supervisor-worker.source.v1.json",
+      "sha256": "62c296838c8d76c6e621ebb473e38c3b45b67d970c88a41b59cf73ed2de6ad2b"
+    },
+    "navigation": {
+      "path": "navigation.v1.json",
+      "sha256": "e4589d88bf091a318561bf525a9e24657bb5f55ab21fa9e8e50eae243fd14f70"
+    },
+    "candidate_fragments": [
+      {
+        "path": "candidate-and-release.v1.json",
+        "sha256": "ae516552f1ab474664bfc783f11351beecc683f0b290148693f816091494e437"
+      },
+      {
+        "path": "document-understanding.v1.json",
+        "sha256": "f2f35cb3f0dd83c42feecfae4bb554ca4f7bac8757cfb2af2f64f19098d6b147"
+      },
+      {
+        "path": "production-control.v1.json",
+        "sha256": "201c4283ccbf2850395c5a326dee0a5a8462fb8194e05df755e743bee731e669"
+      },
+      {
+        "path": "production-evidence.v1.json",
+        "sha256": "63ab78e9001998da30fc94b00e4fa43cc4e9db1488b93df6374ae5cbda0346ef"
+      },
+      {
+        "path": "quality-and-repair.v1.json",
+        "sha256": "8b7833f9edcd4fc462b0c023c296422f3f0b33d31e097cd5fdd0f03a292248f0"
+      },
+      {
+        "path": "scope-and-request.v1.json",
+        "sha256": "07615387ab0e766aa8e57c79a416acefb93e34e6267d3ec35cf612c209912898"
+      },
+      {
+        "path": "translation-execution.v1.json",
+        "sha256": "b9ecdab5bdf2eb37447015746a4cd964368d74eccb2fa1374d8d7137a7082514"
+      },
+      {
+        "path": "v6-recovery-reading.v1.json",
+        "sha256": "213c614f52d50e038ccd3074b156cc5e2501960d70272dd996a90f00d8919b49"
+      },
+      {
+        "path": "candidate-document-projection.v2.json",
+        "sha256": "74795a845a120827dff0e3e1a65f3fb8c8a4c434905bbc5a32a1be91e4eac134"
+      },
+      {
+        "path": "checkpoint-evidence-persistence.v2.json",
+        "sha256": "bb8b75bc0b20e5cd576e521ae447a9edeeeb58ad82e5451646a2da81320af8cf"
+      },
+      {
+        "path": "checkpoint-manifest-seal.v2.json",
+        "sha256": "a58cdc386d55470da7ff2ae8fa7e1e59a5009012c604dd30f3282e5e7ddf87ee"
+      },
+      {
+        "path": "package-preservation-verifier.v2.json",
+        "sha256": "9cf0adc5d095d0d41af6e262e32be8ea6cf2c93db6318ab8d9fdf321c7914790"
+      },
+      {
+        "path": "quality-semantic-review-and-repair.v2.json",
+        "sha256": "fba60b40147e862d97f811f829e0b8a3910c20b2d8b01b3119301a0a17b60f8e"
+      },
+      {
+        "path": "qwen-provider-adapters.v2.json",
+        "sha256": "f8ac024c5eee084d5c8ad63ffb2f19c2bf54bd4e893f48721e04fd48cb8f325f"
+      },
+      {
+        "path": "release-membership-derivation.v2.json",
+        "sha256": "493f735d1176dfa7069e3ea0849944eec90b5f7c151fa5dd19a6a702dd0600e2"
+      },
+      {
+        "path": "translation-routing-and-acquisition.v2.json",
+        "sha256": "e64f46c31d5ff1c8b953ef853e53fede662f6516ba6837493b59957e1542f8f5"
+      },
+      {
+        "path": "v4-t07-01-docx-extraction.v2.json",
+        "sha256": "f2cdbc705158f87332290b1d8e58c128104dfcd01d13c9641e44db7fd868bb0c"
+      },
+      {
+        "path": "v4-t07-02-document-view.v2.json",
+        "sha256": "ad7cbe96765547208b5b5a52032a6847d32245be9550c50504bc46b2950df945"
+      },
+      {
+        "path": "v4-t07-03-logical-selection.v2.json",
+        "sha256": "f9e8fa7c674886944e882f8e4025e46b90fede98b78b8cadb2166e932336392c"
+      },
+      {
+        "path": "v4-t07-04-request-context.v2.json",
+        "sha256": "6bdd26e1434c741d29442ecebf150046ca9e59eae7fa342ed878d2ff80593adf"
+      },
+      {
+        "path": "v4-ticket-09-quality.v2.json",
+        "sha256": "604ef7f9d5d872492d1dfa49d9d5e5d13d1450e784f4a0e1ae4898d059915fa9"
+      },
+      {
+        "path": "v6-t4-quality-triage.v2.json",
+        "sha256": "2905a9ce2f2da0ee4154fdc08ca16ca43ae7c6cc265af8f139913c1d377da28b"
+      },
+      {
+        "path": "worker-launch-boundary.v2.json",
+        "sha256": "bfb86ed9efb1f8ecdd78d1c29cdf8f9752c329fa18051b47d03e6b1bab4d1bf3"
+      }
+    ],
+    "view_definitions": [
+      {
+        "path": "architecture-explorer/views/recursive-views.v1.json",
+        "sha256": "c219620f72d9ebccfd2d004e10b0c94d369647e0f8106120a9cb21a1a4ebf561"
+      },
+      {
+        "path": "architecture-explorer/views/v4-ticket-07.v1.json",
+        "sha256": "fe8f50449921d3904c980af4c464bdb628e9c45127b084d8b5f0378c1864b8cd"
+      },
+      {
+        "path": "architecture-explorer/views/v4-ticket-08.v1.json",
+        "sha256": "97c28ea72e59a64e42119cf7094a55d71577096be63e07427bfc806ab1aad3a6"
+      },
+      {
+        "path": "architecture-explorer/views/v4-ticket-09-quality.v1.json",
+        "sha256": "cd7dcdf1c1ef0395426c6529daebcb5d87b160425b2933f24717ce4f2e39e393"
+      },
+      {
+        "path": "architecture-explorer/views/v6-data-flow.v1.json",
+        "sha256": "006eaca856d3b05fc81b10101c710b75123463c49773ca44f846ca6b6e60154a"
+      },
+      {
+        "path": "architecture-explorer/views/v6-t4-quality-triage.v1.json",
+        "sha256": "00786a1eca5e18d5e5c25de9770cd35ff87464bde27c3ccf3afced330ebd7ad4"
+      }
+    ]
+  },
+  "definitions": {
+    "D:\\translate\\worktrees\\architecture-explorer-v6-t4\\output\\v6-t4-delivery\\review-inputs\\nodes.json": "3b231e34e72884ff1592e77fd9d1a8527285b48970e47de1e2f976d6da02d622",
+    "D:\\translate\\worktrees\\architecture-explorer-v6-t4\\output\\v6-t4-delivery\\review-inputs\\relationships.json": "9f2fd47aa3dcfaec976d43fd09f24ae3dfd65345afd2cc95e199c056f2509733"
+  },
+  "objects": 5,
+  "preflight_error_counts": {},
+  "preflight_errors": []
+}

@@ -89,6 +89,15 @@
         },
         {
           "node_id": "constrained-repair-call-boundary"
+        },
+        {
+          "node_id": "quality-human-required-triage",
+          "primary_action": {
+            "kind": "open-view",
+            "target_view_id": "quality-review-to-human-disposition",
+            "transition_kind": "perspective",
+            "destination_label": "查看补材料、复处理与人工裁决"
+          }
         }
       ],
       "relationship_ids": [

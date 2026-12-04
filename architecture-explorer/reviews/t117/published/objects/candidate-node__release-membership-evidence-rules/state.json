@@ -1,0 +1,37 @@
+{
+  "schema": "architecture-explorer.node-review-state.v2",
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "release-membership-evidence-rules"
+  },
+  "decision_id": "github-comment:7374667331",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean",
+    "source_facts_sha256": "5ff3de9ceba8dc0890e81d16cca9b3056189cf7f3a0785289e054e761e4afc46"
+  },
+  "assessed_at": "2026-12-03T10:26:40+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+      "path": "src/booktrans/harness/release_membership.py",
+      "line_start": 283,
+      "line_end": 320
+    },
+    {
+      "evidence_id": "evidence:sha256:3bd9146d396cd0e12afa702b127aa61261455129ed74ef3f4ab5e9d250245735",
+      "path": "src/booktrans/harness/release_membership.py",
+      "line_start": 224,
+      "line_end": 280
+    },
+    {
+      "evidence_id": "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+      "path": "src/booktrans/harness/release_membership.py",
+      "line_start": 113,
+      "line_end": 221
+    }
+  ]
+}

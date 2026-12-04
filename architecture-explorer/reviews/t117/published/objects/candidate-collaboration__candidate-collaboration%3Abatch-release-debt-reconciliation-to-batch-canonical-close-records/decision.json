@@ -1,0 +1,96 @@
+{
+  "batch_publication_sha256": "037e97c39fcd717959aa1f9786e5a2ce91a19aca93418aa562f91255a0975b86",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "batch-release-debt-reconciliation",
+          "responsibility": "Worker 保存带候选绑定的 resolution_queue_deferred_debts/<display_id>.json。批次债务核对读取已封存的输入、阶段债务工件与当前候选。APPLY 核对或处理债务并写入清单及门禁；FINALIZE_ONLY 重新投影，要求当前债务为零，写入带当前状态摘要的 v2 清单和门禁。"
+        },
+        "target": {
+          "node_id": "batch-canonical-close-records",
+          "responsibility": "批次收口依据有效冻结选择核对封存工单顺序，再检查已观察工单都在派生发布集合且集合数量符合该模式的预期。带通用门禁的规范收口校验终结门禁和债务投影，写入不可变完成报告与版本化进度。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "batch-release-debt-reconciliation",
+          "target_node_id": "batch-canonical-close-records"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "终结门禁交给批次收口",
+        "plain_explanation": "收口从门禁和债务清单判断当前批次能否关账。完成报告记录它使用的工件绑定。",
+        "professional_description": "债务核对把终结门禁和零债务投影持久化。收口读取适用门禁，校验批次、PASS、完整性、候选权威性、债务清单的哈希及状态摘要。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "对应批次工件是否生成且有效。"
+        ],
+        "zero_dependency_reason": "生产者、消费者和交接条件由该关系直接绑定的 Evidence 支持。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374633375",
+  "inputs": {
+    "candidate_evidence_sha256": "ddedb2256eef22eba5174cdf2bc3a6af3b008efa1ee0d3e3bc65f71fa3dd4797",
+    "candidate_fact_sha256": "7c2431dfe8ab9c4f1a0c0a381e726601c4a0ffc7bccea3cc0413212f6a25c59a",
+    "claims_sha256": "0dd88be72bf6654c451bfcf5998580974d282f03cb1012e3701c51e71c8e0d34",
+    "definition_sha256": "cdfc4c65aaeb104e5532ce5b785c43103f7fc536a125ff46e97531197f19ef58",
+    "endpoint_bindings_sha256": "1dcb4ccc15d12e15c624745bc9de9668d28ecdb0bfae8b165b60b76c22132f2d"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "3f9236d8263ab4f23614f87f480b69178f340a5df68453f66173d90d7bc59bd8"
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "architecture-explorer.batch-import.v1",
+  "batch_id": "4407327702235e954f14cfde1dab979349cb9968a1513a230c2f5598b2fa2ea3",
+  "batch_sha256": "7deefd61c340189c4855e70fc8539eb835cef3eab0824c3b9d539a3da96cad11",
+  "confirmation_sha256": "84a7a70d0848efb419e98d08421d734c4ae32a91a5f2f6f7978022c8bde1fb8a",
+  "installation_sha256": "ab68a4711f2d1a90e9c45823ca71d46ff1698e2b90600bbf5115cd7d49411bd4",
+  "assessed_at": "2026-12-03T10:26:40+00:00",
+  "imported_objects": [
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records",
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records",
+    "candidate-node::batch-canonical-close-records",
+    "candidate-node::batch-release-debt-reconciliation",
+    "candidate-node::checkpoint-final-qa-evidence",
+    "candidate-node::release-membership-evidence-rules"
+  ],
+  "pending_objects": [],
+  "objects": {
+    "candidate-node::batch-canonical-close-records": {
+      "decision_sha256": "7fb42b5a55f1bc83cc895d9651eff46c330ca1a857ad134fa2715153195d75ac",
+      "source_receipt_sha256": "f2038fe853690c658de106a0ac4b8d3b7dedcdd2411d63d9a562d9aa95af8882",
+      "state_sha256": "bb4867a2bfd176375ee1c1ae2db0af750121aa1a4445d75ce0759979917cd6dd"
+    },
+    "candidate-node::batch-release-debt-reconciliation": {
+      "decision_sha256": "a15c07b0f2c002209bc55845348b389a3803d72cea05b08de58e1a974e2b0a0d",
+      "source_receipt_sha256": "f2fce69c5bf2537a27c9e882431f310c1a832b9416abd7bfe944af1b2ee9c244",
+      "state_sha256": "65b6a7b98ca49bb29ca6322678a12537055414ce84f1159ba3e0388afaf1b18d"
+    },
+    "candidate-node::checkpoint-final-qa-evidence": {
+      "decision_sha256": "2a962c40c48f821e39f506b17b5371b444d653759946306005a66f65264f2c17",
+      "source_receipt_sha256": "7a095dbf567dbd2b029cfe7029602f77801a43a6852ff9120590e3e7819ce98a",
+      "state_sha256": "ea5037d2474d7f5c5b47148849d520d10ce6b5903c39c1633151be6c8a2f09f5"
+    },
+    "candidate-node::release-membership-evidence-rules": {
+      "decision_sha256": "5c2b8b645608df5ef9790b47fa584ce8ad39c298d664da9420c87cd8d3be7e13",
+      "source_receipt_sha256": "d4b24ac5d06b3dce748683f9c5fe77acad8a3d7867f6fe20d300490e6860d926",
+      "state_sha256": "365df5d66271e90196cfc2a639cc007e969ed87c3687bb6b83359ca7206b995c"
+    },
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records": {
+      "decision_sha256": "5b14759fe1fd474c16f1f74569e9803a82549590fed65ee56543e6ac093f2137",
+      "source_receipt_sha256": "3f9236d8263ab4f23614f87f480b69178f340a5df68453f66173d90d7bc59bd8",
+      "state_sha256": "815f2c8665e0152f3ad0866859f2663e3f14977e25ab08e90e5e62318981dd1e"
+    },
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records": {
+      "decision_sha256": "0aebaffba55a5c420fedebfdac32f52575a688ad535ea1807ff987d9bf5e0550",
+      "source_receipt_sha256": "17375dac99e6ff1d7d22351e1ee3221295621e25a6f0e48c8d0329ae657d7031",
+      "state_sha256": "99c4c4537e34a8d6f148c99cedc5da93fc5ec4fe5b85d6a3fef9769bfa24e683"
+    }
+  },
+  "import_sha256": "604da5a0a712b69eaa5b8d37b897c555bcd2259fe7dd306ab68e26613620b4f2"
+}

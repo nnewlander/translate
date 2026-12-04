@@ -952,20 +952,7 @@ html:has(.show-global-view) { overflow: hidden; overscroll-behavior: none; }
   position: fixed;
   inset: 0;
 }
-#global-view:not([hidden]) {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-#global-view-coverage {
-  grid-row: 1;
-  margin: 0;
-  padding: 8px max(16px, calc((100% - 780px) / 2));
-  color: #2f4630;
-  background: #f3f6f0;
-  font-size: 0.9rem;
-}
 #global-view-canvas {
-  grid-row: 2;
   display: block;
   width: 100%;
   height: 100%;

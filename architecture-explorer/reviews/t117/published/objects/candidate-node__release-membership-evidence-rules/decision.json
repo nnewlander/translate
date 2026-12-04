@@ -1,0 +1,111 @@
+{
+  "batch_publication_sha256": "91fda822affdd1062b028472898c662fb99db5b70beadcc77b7940be6f36dabc",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "release-membership-evidence-rules"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "发布成员证据准入"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "成员派生根据当前范围、最终 QA 及适用终态决定工单准入。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "derive_release_membership 从 scope 的 ALREADY_APPROVED 起算，读取不可变最终 QA 报告。报告提供批准 UID 列表时取其约束，始终排除报告列出的延后债务 UID，随后合并有效的人审和门禁路径。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "对报告路径同时核对 passed、批准 UID（旧报告可以没有批准列表）、延后债务及范围内工单号。",
+          "对后补路径核对人工批准的终态绑定。通用门禁也可提供依据：逐项解决需绑定当前候选及解决记录；终结门禁引用零债务投影，并由成员派生读取该批冻结选择。"
+        ],
+        "examples": [
+          "当报告提供批准列表时，UID 缺席就跳过。即使同一 UID 同时出现在批准和延后债务列表，仍从这份报告的准入路径跳过。",
+          "通用门禁可能因另一单仍欠债务而阻塞整批。一条已满足绑定条件的解决记录仍可补入成员集合；整批收口另查终结门禁。"
+        ],
+        "rule": "用工单号找到记录，再用 UID 确认通过和批准指的是同一个翻译单元。报告里的延后债务仍需要后续处理。",
+        "title": "发布集合会接纳哪条记录？",
+        "unknowns": "最终集合还要计入范围内原已批准的工单及有效后补证据。实际批次发布另需收口材料。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+          "evidence:sha256:3bd9146d396cd0e12afa702b127aa61261455129ed74ef3f4ab5e9d250245735",
+          "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:3bd9146d396cd0e12afa702b127aa61261455129ed74ef3f4ab5e9d250245735",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "某次派生所用的范围、报告、人工批准和门禁版本。"
+        ],
+        "zero_dependency_reason": "Packet 直接绑定候选源码 Evidence，范围限于该对象。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374667331",
+  "inputs": {
+    "candidate_evidence_sha256": "0c866c9560d85714be4c41a1ae8480208eec26f89cae28242a4bdcda788ec4e6",
+    "candidate_fact_sha256": "bbc21196019b76d13c428d6df239fd297a1edfae33f297c6fe038e09c0fc86d0",
+    "claims_sha256": "a77805fad9436bb8cc15caf35558ab671a0e6e879861bf54953ef429662b4525",
+    "definition_sha256": "dbe9ceb3d0d9b9cfc3bbd964ac406de2bf88b4aaeba91e14d7d6c6fcf6dcb3a8",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "release-membership-evidence-rules"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "d4b24ac5d06b3dce748683f9c5fe77acad8a3d7867f6fe20d300490e6860d926"
+}

@@ -204,3 +204,34 @@ def test_offline_public_workflow_writes_checklist_then_requires_explicit_confirm
     record = json.loads((output / "confirmation.json").read_text(encoding="utf-8"))
     assert record["checklist_sha256"] == hashlib.sha256(checklist_path.read_bytes()).hexdigest()
     assert decided_objects(record, batch) == {}
+
+
+def test_prepare_checks_planned_import_snapshot_before_writing_owner_material(tmp_path):
+    source = _explorer()
+    target = deepcopy(source)
+    target["source_facts"]["source_snapshot"]["revision"] = "f" * 40
+    for name, document in {
+        "source.json": source,
+        "target.json": target,
+        "nodes.json": _node_definition(),
+        "relationships.json": _definition(),
+        "analysis.json": {key: item["analysis"] for key, item in _batch()["objects"].items()},
+    }.items():
+        (tmp_path / name).write_text(json.dumps(document), encoding="utf-8")
+    output = tmp_path / "pending"
+    args = [
+        "prepare", "--explorer-data", str(tmp_path / "source.json"),
+        "--node-definitions", str(tmp_path / "nodes.json"),
+        "--relationship-definitions", str(tmp_path / "relationships.json"),
+        "--ai-analysis", str(tmp_path / "analysis.json"),
+        "--output-directory", str(output), "--import-target-data",
+    ]
+    with pytest.raises(ExplorerInputError, match="SOURCE_SNAPSHOT"):
+        batch_main([*args, str(tmp_path / "target.json")])
+    assert not output.exists()
+    assert batch_main([*args, str(tmp_path / "source.json")]) == 0
+    assert json.loads((output / "batch-review.json").read_text("utf-8")) == _batch()
+    original = (output / "batch-review.json").read_bytes()
+    with pytest.raises(ExplorerInputError, match="overwrite"):
+        batch_main([*args, str(tmp_path / "source.json")])
+    assert (output / "batch-review.json").read_bytes() == original

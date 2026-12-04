@@ -319,27 +319,42 @@ def _publish_review_comments(
     for key, item in publication["objects"].items():
         kind, identity = key.split("::", 1)
         markers = {f"Object-Key: {key}", f"Object-Key: {kind} + {identity}"}
-        related = [
-            comment
-            for comment in comments
-            if isinstance(comment, dict)
-            and isinstance(comment.get("body"), str)
-            and markers.intersection(comment["body"].splitlines())
-            and comment["body"].startswith(_comment_header(item["decision"]["object_key"]["kind"]))
-        ]
-        if len(related) > 1:
-            raise ExplorerInputError(f"Multiple GitHub review comments exist for {key}")
-        if related:
-            comment = related[0]
-            if f"Publication-Key: {item['publication_key']}" not in comment["body"]:
-                raise ExplorerInputError(f"Existing GitHub review comment content differs: {key}")
+        revision = item["decision"]["reviewed_source_snapshot"]["revision"]
+        publication_marker = f"Publication-Key: {item['publication_key']}"
+        for comment in comments:
+            body = comment.get("body") if isinstance(comment, dict) else None
+            if not isinstance(body, str):
+                continue
+            lines = body.splitlines()
+            related = (
+                lines and lines[0] == _comment_header(kind)
+                and markers.intersection(lines)
+            )
+            if publication_marker not in lines and not related:
+                continue
             comment_id = comment.get("id")
             if type(comment_id) is not int or comment_id <= 0:
                 raise ExplorerInputError(f"GitHub review comment has no valid ID: {key}")
-            checked_source(comment, comment_id, comment["body"])
-            checked_source(github.fetch_comment(repository_name, comment_id), comment_id, comment["body"])
+            if publication_marker not in lines:
+                revisions = [line for line in lines if line.startswith("Reviewed-Revision:")]
+                if (
+                    len(revisions) == 1
+                    and re.fullmatch(r"Reviewed-Revision: [0-9a-f]{40}", revisions[0])
+                    and revisions[0] != f"Reviewed-Revision: {revision}"
+                    and f"Decision-ID: github-comment:{comment_id}" in lines
+                    and not any(line.startswith("Publication-State:") for line in lines)
+                ):
+                    # Only a completed, trusted comment on another source version is history.
+                    checked_source(comment, comment_id, body)
+                    checked_source(github.fetch_comment(repository_name, comment_id), comment_id, body)
+                    continue
+                raise ExplorerInputError(f"Existing GitHub review comment content differs: {key}")
+            if key in existing:
+                raise ExplorerInputError(f"Multiple GitHub review comments exist for {key}")
+            checked_source(comment, comment_id, body)
+            checked_source(github.fetch_comment(repository_name, comment_id), comment_id, body)
             expected = _published_body(key, item["publication_key"], item["decision"], comment_id=comment_id)
-            if comment["body"] not in (item["draft_body"], expected):
+            if body not in (item["draft_body"], expected):
                 raise ExplorerInputError(f"Existing GitHub review comment content differs: {key}")
             existing[key] = comment
 

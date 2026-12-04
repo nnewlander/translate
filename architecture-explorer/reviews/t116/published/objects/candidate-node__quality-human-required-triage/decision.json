@@ -1,0 +1,118 @@
+{
+  "batch_publication_sha256": "eb205eea86fe968243ddeac42faf364a43b2c79cc64e0abf19f207183274c96f",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "quality-human-required-triage"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "质量异常分诊"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "分诊统一决定复处理结果是否已解决、缺材料、未知或可送人工。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "材料有缺口：按当前单元的要求补齐审核上下文，再在允许的复处理路径重新核对。",
+          "复处理已通过：分诊返回 RESOLVED。复处理仍为 HUMAN_REQUIRED 时，必须有齐全的适用材料和明确的升级理由才能进入人工入口。",
+          "尚无复处理终态且没有缺口时，结果为 UNKNOWN。"
+        ],
+        "examples": [
+          "仓库 Chapter 1 的历史记录（docs/DECISIONS.md 第 197、225 行）：body.p.01102 的正文以 inevi- 截断。核对 OOXML 定位、分节关系与 PDF 阅读顺序后，发现续文在 footer39.xml 的 table.，因而重分类为可恢复的结构续接。",
+          "已有正文续段对应的审核组和上下文，复处理仍报 HUMAN_REQUIRED，但只有「重试已用完」而没有可追溯的实质语义缺陷理由，仍拒绝放行。",
+          "分诊测试中，同一份齐全的正文续段材料在复处理仍为 HUMAN_REQUIRED 且附有 RECOVERY_EXHAUSTED_MATERIAL_DEFECT 时进入 TRUE_SEMANTIC_HUMAN。"
+        ],
+        "rule": "看到「需要人工」先查材料、再看复查结果。复查仍卡在语义判断、材料齐全，而且有证据说明自动处理已无法解决，才可交人工裁决。",
+        "title": "同样写着 HUMAN_REQUIRED，为什么去向不同？",
+        "unknowns": "历史 Chapter 1 案例说明为何要补材料；它早于这里的生产分诊路径。后两个是按静态规则和仓库测试构造的对照。要确认某次生产实际走了哪一支，需要该单元的审核载荷、复处理记录、分诊及升级记录。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+          "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+          "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+          "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体批次是否复处理、是否送审；历史续段案例早于当前生产分诊。"
+        ],
+        "zero_dependency_reason": "直接绑定静态定义和当前讲解；与其他候选共享证据不构成批准依赖。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374613650",
+  "inputs": {
+    "candidate_evidence_sha256": "66efe693b95c77d2752e59111a91b3cac8d428869bd041b24712af9a6ae367a9",
+    "candidate_fact_sha256": "24d7a694fd4f3b5497b89003119c7e3d80430a94bb984a59d9328f14b0b48c78",
+    "claims_sha256": "5659c5e582fc9a5aae63a4f92531b6068fbdc938fb3de327008ae3ce0665e714",
+    "definition_sha256": "4ca1eb3496426129f281e584334d304a29068265fcfc6f8771d6502515f48b2c",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "quality-human-required-triage"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "eb97a714848fd0adcdb121d9ddd7f7a470cedbe39c04faf2bb6c6c062f5f6dd7"
+}

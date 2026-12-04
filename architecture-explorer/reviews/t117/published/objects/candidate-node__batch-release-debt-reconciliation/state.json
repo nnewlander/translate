@@ -1,0 +1,61 @@
+{
+  "schema": "architecture-explorer.node-review-state.v2",
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "batch-release-debt-reconciliation"
+  },
+  "decision_id": "github-comment:7374652287",
+  "state": "current",
+  "continuity": "exact-match",
+  "evaluated_source_snapshot": {
+    "revision": "67831fb0c55349978d14fc1f935080c847a92818",
+    "worktree_state": "clean",
+    "source_facts_sha256": "5ff3de9ceba8dc0890e81d16cca9b3056189cf7f3a0785289e054e761e4afc46"
+  },
+  "assessed_at": "2026-12-03T10:26:40+00:00",
+  "reasons": [],
+  "current_evidence_locations": [
+    {
+      "evidence_id": "evidence:sha256:df6eb8420781402022f6aa2fd507eed17c0ebe1847e444ebbee63db2017cac7c",
+      "path": "src/booktrans/production_worker/production_checkpoint.py",
+      "line_start": 1514,
+      "line_end": 1589
+    },
+    {
+      "evidence_id": "evidence:sha256:092b7d85502c635a93142f63c34996fca4afe123064e8ffc5fd07ebff1176b49",
+      "path": "scripts/production/reconcile_release_boundary.py",
+      "line_start": 102,
+      "line_end": 121
+    },
+    {
+      "evidence_id": "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+      "path": "scripts/production/reconcile_release_boundary.py",
+      "line_start": 397,
+      "line_end": 612
+    },
+    {
+      "evidence_id": "evidence:sha256:d277e022a3faf1e62ea9fca58ba6bc58f0106aa671621425a7aa6ab8795060d0",
+      "path": "src/booktrans/harness/release_membership.py",
+      "line_start": 113,
+      "line_end": 221
+    },
+    {
+      "evidence_id": "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+      "path": "scripts/advance_full_book_batch013.py",
+      "line_start": 90,
+      "line_end": 125
+    },
+    {
+      "evidence_id": "evidence:sha256:b7053fb691a1010a0586fd14f4b8c4112f15344eb74c62e0a73844523dee3b8c",
+      "path": "scripts/production/reconcile_release_boundary.py",
+      "line_start": 64,
+      "line_end": 77
+    },
+    {
+      "evidence_id": "evidence:sha256:858144e9eb76bc3664fec9510a7582cad32816d5100498221e17d66e1cbfdb43",
+      "path": "scripts/production/reconcile_release_boundary.py",
+      "line_start": 80,
+      "line_end": 94
+    }
+  ]
+}

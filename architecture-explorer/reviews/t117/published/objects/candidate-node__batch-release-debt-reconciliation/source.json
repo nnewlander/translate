@@ -1,0 +1,50 @@
+{
+  "comment": {
+    "author_association": "OWNER",
+    "body": "ARCHITECTURE_EXPLORER_NODE_REVIEW_V2\nDecision-ID: github-comment:7374652287\nResult: APPROVED\nObject-Key: candidate-node + batch-release-debt-reconciliation\nClaims-SHA256: 1002dd1a6c7407d1fe23b8fc0605b31d24f9e2a1bd2ae993a921f71d3b050089\nCandidate-Fact-SHA256: c03c758dd7e21fcc14afa2f262ee14df6dc932dc6a69d72a608f01c814a07e1b\nReviewed-Revision: 67831fb0c55349978d14fc1f935080c847a92818\nPublication-Key: 69fb3557dc7abffd388dde6dd8e267a3ceb2db3c8942fa9ba2736b2310c1a1e7",
+    "created_at": "2026-12-03T10:02:42Z",
+    "html_url": "https://github.com/nnewlander/translate/issues/117#issuecomment-7374652287",
+    "id": 7374652287,
+    "issue_url": "https://api.github.com/repos/nnewlander/translate/issues/117",
+    "node_id": "IC_kwDOVPRmzs8AAAABt5BDfw",
+    "updated_at": "2026-12-03T10:02:51Z",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "issue": {
+    "html_url": "https://github.com/nnewlander/translate/issues/117",
+    "id": 6740008560,
+    "node_id": "I_kwDOVPRmzs8AAAABkbxecA",
+    "number": 117,
+    "repository_url": "https://api.github.com/repos/nnewlander/translate",
+    "state": "open"
+  },
+  "permission": {
+    "permission": "admin",
+    "role_name": "admin",
+    "user": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    }
+  },
+  "repository": {
+    "full_name": "nnewlander/translate",
+    "html_url": "https://github.com/nnewlander/translate",
+    "id": 1425303246,
+    "node_id": "R_kgDOVPRmzg",
+    "owner": {
+      "id": 256049772,
+      "login": "nnewlander",
+      "node_id": "U_kgDOD0MCbA",
+      "type": "User"
+    },
+    "private": false
+  },
+  "schema": "architecture-explorer.github-review-source.v1"
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "architecture-explorer.batch-import.v1",
+  "batch_id": "ab3ffb1b524af8e9294b2a2d2a6d8b7a404b462dc7f6fc291d0e1a723265eb65",
+  "batch_sha256": "7731fb538b043e09a002cd11e01780278cef2755845fb91d551d9b341c4f0b3b",
+  "confirmation_sha256": "f9feb8be04f39314a52232ec7578a21cc741ed187c4f5e9883103ae0c74717f1",
+  "installation_sha256": "7e6e4a2608081df8df944f12edc017215a4571c04e8eae7f37fc18e1b0f09786",
+  "assessed_at": "2026-12-03T10:25:56+00:00",
+  "imported_objects": [
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary",
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage",
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps",
+    "candidate-node::quality-human-required-triage",
+    "candidate-node::quality-review-context-gaps"
+  ],
+  "pending_objects": [],
+  "objects": {
+    "candidate-node::quality-human-required-triage": {
+      "decision_sha256": "0961b48433de2160b2fdf8d61d166eb3e64e2d6d51242096bc63d8d49abedf10",
+      "source_receipt_sha256": "eb97a714848fd0adcdb121d9ddd7f7a470cedbe39c04faf2bb6c6c062f5f6dd7",
+      "state_sha256": "0f0c3197199671f71bdf536ecaf7f9140799a92d1228ec8ddb0112eb2152c040"
+    },
+    "candidate-node::quality-review-context-gaps": {
+      "decision_sha256": "35ea08dcdd829fcf9291fb9a80cec665f5cabe7ba894405c07e5a25d9c6bf53c",
+      "source_receipt_sha256": "e332ccd971d00ffd14c3b42e98ef2ff84d91d97f6f67b04503b66a937b1e82d0",
+      "state_sha256": "b4d191b5db5113a404a1b3cc805c97efd081ab3bd3998ac5bb149d132dd4365f"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary": {
+      "decision_sha256": "04c3489767b4e52460443aa01c5fec3283936cc4c7a95003300b0514b995c808",
+      "source_receipt_sha256": "d729992b07328bf407f45828cf84d5e6582188290ddd9147c262c8a7cebf7999",
+      "state_sha256": "9b8fd5b0c913099e3ae61f3304999da76f06ddced34ccea2e6ef8ed247782b74"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage": {
+      "decision_sha256": "c42f31aa625b38b17e05a172a69ac6be9601ad58f7a425d7af2cd410199455f8",
+      "source_receipt_sha256": "34b765fc597d8e051200f8be9c87e6fd4620ccc7a1f410b46c85755ff14c26fd",
+      "state_sha256": "9457567d0875968f67936407efad58989421ac15f30d3d71dc7c4c88615290e4"
+    },
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps": {
+      "decision_sha256": "e65401a77363c0835b1028aa2b73f92356556d43f5f53789f3b19943076cf349",
+      "source_receipt_sha256": "8b4669a66ace94c0b7c3e5074c63d6c6ae527d988e2a341fd703123578ab45e4",
+      "state_sha256": "550c0c109a85ab917ea331fd3d1016e2ca99dae2c16b3047ce2e89a55f479402"
+    }
+  },
+  "import_sha256": "9eb013b56de2b7dbecc0bd769c74d3b91a97fbfbe511fa08128b94360fdaba42"
+}

@@ -1,0 +1,92 @@
+{
+  "batch_publication_sha256": "58a7c05daaf4f137e35ec13eddd5abf63ff76a34ba5a82777e6023cd7c074477",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-decomposition",
+        "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "quality-human-required-triage",
+          "responsibility": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。"
+        },
+        "target": {
+          "node_id": "quality-review-context-gaps",
+          "responsibility": "pipeline_gaps 比较 required_context 与落盘 reviewer_payloads。没有载荷时直接报告缺载荷；之后检查 V2 版本，以及适用的续段组、组合同、脚注道、保留数字的结构身份及前一个语义单元绑定。_persist_reviewer_payload 按工单持久化，已有记录时不覆写。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "quality-human-required-triage",
+          "target_node_id": "quality-review-context-gaps"
+        },
+        "family": "decomposition"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "核对审核材料",
+        "plain_explanation": "分诊内部有一步专门查材料缺在哪里。",
+        "professional_description": "classify_human_required 在非通过终态调用 pipeline_gaps，得到该单元的适用缺口清单。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "某次运行走到缺口检查，或所有实际缺口均被发现。"
+        ],
+        "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374607300",
+  "inputs": {
+    "candidate_evidence_sha256": "a7e0253c5a1f5b350668bf3a184ea55461665fef9dea3fbe797cf7322ecf0843",
+    "candidate_fact_sha256": "6b46712cb4f80b22e4696e0d3b50961175ab004c76e91cc231dcd330503549f8",
+    "claims_sha256": "b1d30d6e52ea9c2995842cb859e4dd0b0a9e17ed37bfc78a9422b731f0201970",
+    "definition_sha256": "0203a769cf998ccb10934c280693d6b431deddf0a1ca8595be322b24e1482ddb",
+    "endpoint_bindings_sha256": "50078668334121f86e639ea74bf06d5591a2b7eec70078cbb24220bef9b5f446"
+  },
+  "object_key": {
+    "kind": "candidate-decomposition",
+    "object_id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "8b4669a66ace94c0b7c3e5074c63d6c6ae527d988e2a341fd703123578ab45e4"
+}

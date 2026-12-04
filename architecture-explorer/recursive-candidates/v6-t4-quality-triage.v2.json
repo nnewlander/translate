@@ -1,0 +1,217 @@
+{
+  "schema": "architecture-explorer.candidate-fragment.v2",
+  "scope_node_id": "quality-qa-record",
+  "nodes": [
+    {
+      "id": "quality-human-required-triage",
+      "node_type": "responsibility",
+      "name": "质量异常分诊",
+      "professional_description": "classify_human_required 先识别 MODEL_ACCEPTED 或 HUMAN_APPROVED，再对照 pipeline_gaps。仅在复处理终态为 HUMAN_REQUIRED、缺口为空且传入明确升级理由时返回 TRUE_SEMANTIC_HUMAN。生产路径另由 _human_escalation_reason 核对是否有实质语义缺陷及恢复是否用尽。单有 auto_repair_exhausted 标志不会放行。",
+      "plain_explanation": "看到「需要人工」先确认这次走了哪条路径。分诊器按调用方交来的结果、材料要求和升级理由判去向。人工裁决入口另有自己的参数和核验。",
+      "reading": {
+        "title": "同样写着 HUMAN_REQUIRED，为什么去向不同？",
+        "conditions": [
+          "材料有缺口：按当前单元的要求补齐审核上下文，再在允许的复处理路径重新核对。",
+          "就分诊器而言，传入已通过的终态会得到 RESOLVED。传入 HUMAN_REQUIRED、按本次要求检查无缺口且有明确升级理由时，才返回 TRUE_SEMANTIC_HUMAN。",
+          "既有 RAW 的复处理分支传入复处理终态和重建的上下文要求，这个调用没有传升级理由。硬阻断分支在没有既有分诊记录时，传入当前结果的语义终态、保存的载荷和空的上下文要求，仍检查载荷及其 V2 版本。",
+          "生产另有一处人工裁决调用直接传入 TRUE_SEMANTIC_HUMAN。入口核验当前单元的有效源文及审核组，批准的改动还要通过 QA。",
+          "尚无复处理终态且没有缺口时，结果为 UNKNOWN。"
+        ],
+        "examples": [
+          "仓库 Chapter 1 的历史记录（docs/DECISIONS.md 第 197、225 行）：body.p.01102 的正文以 inevi- 截断。核对 OOXML 定位、分节关系与 PDF 阅读顺序后，发现续文在 footer39.xml 的 table.，因而重分类为可恢复的结构续接。",
+          "把齐全的续段材料和 HUMAN_REQUIRED 终态交给分诊器，单有「重试已用完」的标志仍得不到 TRUE_SEMANTIC_HUMAN。",
+          "分诊测试中，同一份齐全的正文续段材料在复处理仍为 HUMAN_REQUIRED 且附有 RECOVERY_EXHAUSTED_MATERIAL_DEFECT 时进入 TRUE_SEMANTIC_HUMAN。"
+        ],
+        "unknowns": "历史续段案例早于当前分诊路径。后两个例子来自静态规则和仓库测试。某次生产走了哪条路径、是否实际送审或裁决，要分别核对该单元的审核载荷、终态、分诊记录、升级包及实际裁决和 QA 结果。",
+        "analogy": "像分诊台按收到的工单和报告分类。另一入口可以收到已标明类别的工单，仍须核对工单是否对应同一件事。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+        "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+        "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ]
+    },
+    {
+      "id": "quality-review-context-gaps",
+      "node_type": "responsibility",
+      "name": "审核上下文缺口",
+      "professional_description": "pipeline_gaps 比较 required_context 与落盘 reviewer_payloads。没有载荷时直接报告缺载荷；之后检查 V2 版本，以及适用的续段组、组合同、脚注道、保留数字的结构身份及前一个语义单元绑定。_persist_reviewer_payload 按工单持久化，已有记录时不覆写。",
+      "plain_explanation": "先查系统保存的审核材料，然后按这个单元实际需要逐项核对。缺的是可定位的材料，例如正文续段所属的审核组，或它真正接续的上一段。",
+      "reading": {
+        "title": "先补哪份材料？",
+        "conditions": [
+          "载荷不存在时，先查该工单的 reviewer_payloads。正文续段要核对审核组和语义上相接的前文。",
+          "脚注和应原样保留的数字有各自的适用检查。已有载荷应保留，复处理应沿项目允许的路径保留新结果。"
+        ],
+        "examples": [
+          "上一条物理记录是脚注，当前正文实际接续更早的正文。把脚注当上一语义单元会得到 PHYSICAL_PREVIOUS_NOT_SEMANTIC。",
+          "普通正文没有脚注道要求时，分诊不会仅因缺脚注道而报缺口。"
+        ],
+        "terms": [
+          "语义前文：阅读顺序上接续的一段，可能与物理上的上一条不同。"
+        ]
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1"
+      ]
+    },
+    {
+      "id": "quality-reprocess-context",
+      "node_type": "responsibility",
+      "name": "重建复处理审核材料",
+      "professional_description": "既有 RAW 复处理路径重新取得当前单元的审核组，转换为 reviewer context；必要时首次保存 review_groups 和 reviewer_payloads。随后同一语义上下文进入有界 reviewer 重试（production_checkpoint.py 第 7441–7463 行）。",
+      "plain_explanation": "先按当前单元重新组装审核所需材料，再把这一份材料带进复查。跨段续接要带上正确的语义前文，脚注和保留数字按各自要求带上身份与归属信息。",
+      "reading": {
+        "title": "复查用的审核材料是谁组装的？",
+        "conditions": [
+          "先查同一工单的当前审核组和语义上下文，核对必要的邻文、脚注或结构身份。",
+          "核对保存的 reviewer_payloads 和实际复查的输入。保存的是首次载荷，遇到已有记录需检查它是否匹配当前上下文。"
+        ],
+        "unknowns": "这条路径描述如何构造与交接。某次调用实际存了什么、是否复用了旧载荷，需要查看该单元工件。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:77170d270cda66ecc2210e2d1c16c06b529eff050d3531e2d1c225637b1d52c0",
+        "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c"
+      ]
+    },
+    {
+      "id": "quality-reprocessing-record",
+      "node_type": "responsibility",
+      "name": "复处理结果与原单元绑定",
+      "professional_description": "run_production_checkpoint 的既有 RAW 复处理分支（production_checkpoint.py 第 7441–7511 行）重建审核组、保存审核载荷、运行审核，再按单元首次保存 production_reprocess。_reprocess_binding_matches_current_group 校验可复用记录对应当前组及候选。分诊读取复处理后的语义终态。",
+      "plain_explanation": "材料补齐后，用原单元和当前审核组重查并保存新结果。继续沿用旧结果前，应先确认它对应这次的候选和材料。",
+      "reading": {
+        "title": "补好材料后，怎样知道复查结果还适用？",
+        "conditions": [
+          "例如既有 RAW 的 fastpath 遇到无法绑定当前组的旧复处理结果，在满足前置条件时以 SYSTEMIC_CONTEXT_OR_GROUP_GAP 进入重新审核分支。是否写入新记录须核对当次 QA、审核组、绑定及既有记录。工程定位见 production_checkpoint.py 第 4440–4465、6929–6955 行。",
+          "沿用已通过的复处理结果前，核对当前组与候选绑定；分诊再消费本次语义终态。"
+        ],
+        "examples": [
+          "补齐正文续段归属后，复处理得到 MODEL_ACCEPTED，分诊收束为 RESOLVED。",
+          "候选或审核组变了，旧的通过记录不能当作当前复处理通过的依据。"
+        ],
+        "unknowns": "要确认实际执行和输入身份，需要原始响应、组或载荷及同一工单的 production_reprocess。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+        "evidence:sha256:90f47d71a273e09cceeafe30548d51936ebf01297a3df35bb370db91ebcc96ab",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f"
+      ]
+    },
+    {
+      "id": "quality-human-escalation-reason",
+      "node_type": "responsibility",
+      "name": "人工升级理由",
+      "professional_description": "_human_escalation_reason 要求有 RAW 和当前候选，排除 provider、reviewer 和 repair 执行失败及合同缺口，要求审核里有 BLOCKING_SEMANTIC 且恢复已用尽，再认定 RECOVERY_EXHAUSTED_MATERIAL_DEFECT。",
+      "plain_explanation": "交给人之前要能指出当前译文的实质语义缺陷，以及为什么现有自动恢复确实解决不了。模型接口报错或缺合同材料属于另一类问题。",
+      "reading": {
+        "title": "哪类理由能支持人工升级？",
+        "examples": [
+          "有当前候选、复核发现实质语义缺陷，并且受限恢复已用尽。这些条件支持明确的升级理由。",
+          "审核接口执行失败或未取得审核结果，无法靠重试次数证明存在实质语义缺陷。"
+        ],
+        "unknowns": "核对同一单元和候选的审核问题、恢复结果和升级包。升级包的存在仍需和分诊记录及实际裁决记录分别核对。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f"
+      ]
+    },
+    {
+      "id": "quality-human-adjudication-entry",
+      "node_type": "responsibility",
+      "name": "人工裁决入口",
+      "professional_description": "apply_human_adjudication_to_production_checkpoint 的 guard 拒绝传入 TRUE_SEMANTIC_HUMAN 以外的分类，再核验 Checkpoint 路径、有效源文及审核组。批准所带修改仍需通过 QA。production_checkpoint.py 第 5597–5617 行的调用直接传入该分类常量；该处未读取持久化分诊记录。",
+      "plain_explanation": "入口要求调用方声明这是真正的语义异常，还会核对裁决是否针对当前单元和有效源文。核实某次提交确实经过分诊，需要另外查看当次分诊记录。",
+      "reading": {
+        "title": "人工入口收到提交后怎样核对改动？",
+        "examples": [
+          "调用方把 SYSTEMIC_PIPELINE_GAP 传给人工入口时，入口立即拒绝。",
+          "即使传入 TRUE_SEMANTIC_HUMAN，裁决针对旧的源文或审核组时，入口仍会拒绝。"
+        ],
+        "unknowns": "分诊记录、入口的参数、实际批准和 QA 是不同依据。固定源码中有调用直接给出允许值，仍需核查当次材料。"
+      },
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:c422a068c0dd6143069713f3336b63726dab6a0f08110cda84d11a6d58705a0e",
+        "evidence:sha256:46d20016f9f04f6d67c4192408293014070875cb1d85d91ae308a5edaffb05ba",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps",
+      "semantic_family": "candidate-decomposition",
+      "source_node_id": "quality-human-required-triage",
+      "target_node_id": "quality-review-context-gaps",
+      "name": "核对审核材料",
+      "professional_description": "classify_human_required 在非通过终态调用 pipeline_gaps，得到该单元的适用缺口清单。",
+      "plain_explanation": "分诊内部有一步专门查材料缺在哪里。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:quality-reprocess-context-to-quality-reprocessing-record",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "quality-reprocess-context",
+      "target_node_id": "quality-reprocessing-record",
+      "name": "补齐上下文后复查",
+      "professional_description": "生产 Worker 在复处理分支重建审核组和语义上下文，保存审核载荷并将当次上下文交给 _process_with_bounded_reviewer_contract_retry，由该结果形成复处理记录（production_checkpoint.py 第 7441–7494 行）。",
+      "plain_explanation": "把当前单元对应的齐全材料带入允许的复查。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1",
+        "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "quality-reprocessing-record",
+      "target_node_id": "quality-human-required-triage",
+      "name": "把复处理终态交给分诊",
+      "professional_description": "production_checkpoint.py 第 7489–7511 行从复处理结果取语义终态，与重建的上下文要求和持久化审核载荷一并交给 classify_human_required。该调用未传升级理由，且保留已有分诊记录。",
+      "plain_explanation": "复查结果和当时实际保存的材料一起用来判去向。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ]
+    },
+    {
+      "id": "candidate-collaboration:quality-human-escalation-reason-to-quality-human-required-triage",
+      "semantic_family": "candidate-collaboration",
+      "source_node_id": "quality-human-escalation-reason",
+      "target_node_id": "quality-human-required-triage",
+      "name": "提交有证据的升级理由",
+      "professional_description": "production_checkpoint.py 第 8001–8068 行评估硬阻断的升级理由，保存评估及适用的升级包。没有既有分诊记录时，该处传入 escalation_reason、已保存载荷和空的 required_context；分诊仍核对载荷及 V2 版本。此调用未对照复处理分支的完整语义上下文。",
+      "plain_explanation": "要说明实际缺陷和为何自动恢复走不下去，才能支持升级。",
+      "review_status": "candidate",
+      "evidence_ids": [
+        "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ]
+    }
+  ]
+}

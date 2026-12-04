@@ -358,13 +358,22 @@ def _main(
         relationship_review_trust_policy or node_review_trust_policy
     )
     batch_records: dict[str, PublishedReview] = {}
+    reviewed_revisions: set[tuple[str, str]] = set()
     batch_directories = getattr(args, "review_batch_directory", [])
     batch_anchors = ()
     for directory in batch_directories:
         records, policy = read_published_review_batch(directory.absolute())
-        if batch_records.keys() & records.keys():
-            raise ExplorerInputError("Duplicate object across published Review batches")
-        batch_records.update(records)
+        for key, record in records.items():
+            revision = record.decision["reviewed_source_snapshot"]["revision"]
+            identity = (key, revision)
+            previous = batch_records.get(key)
+            if identity in reviewed_revisions or (previous is not None and args.command != "build"):
+                raise ExplorerInputError("Duplicate object and revision across published Review batches")
+            reviewed_revisions.add(identity)
+            # A build displays the most recent trusted decision. Its existing
+            # State and Continuity checks still determine what applies now.
+            if previous is None or record.source["comment"]["id"] > previous.source["comment"]["id"]:
+                batch_records[key] = record
         batch_anchors += policy.anchors
     node_batch = {
         record.directory: record for key, record in batch_records.items()

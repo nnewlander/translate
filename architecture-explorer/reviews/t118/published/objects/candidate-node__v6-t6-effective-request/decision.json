@@ -1,0 +1,116 @@
+{
+  "batch_publication_sha256": "a3fad94186b1a637dc98055cb4da48cfa7a8fc31a7c20a036b77e93d6ddb5791",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "candidate-fact.object-key",
+      "value": {
+        "kind": "candidate-node",
+        "node_id": "v6-t6-effective-request"
+      }
+    },
+    {
+      "kind": "NAME",
+      "source": "candidate-fact.name",
+      "value": "解析当前生效请求"
+    },
+    {
+      "kind": "CLASSIFICATION",
+      "source": "node-review-definition.classification",
+      "value": {
+        "node_type": "responsibility",
+        "rationale": "执行取当前有效的请求。首次由 Worker 用当前翻译视图组装并保存，之后按本批次的冻结范围和请求记录核对可用版本。核验失败就阻断执行。"
+      }
+    },
+    {
+      "kind": "RESPONSIBILITY",
+      "source": "candidate-fact.responsibility",
+      "value": "run_production_checkpoint 在首次创建时调用 fresh_checkpoint_requests_from_current_view 并写入 translation_request.jsonl。解析器读原件时校验冻结顺序；存在封存前派生修订时，还要校验修订记录所绑定的源文档、批次、Checkpoint、选择器、清单及追加式谱系。current_batch_checkpoint_inputs 比对请求和视图的结构，选用匹配的冻结或重建视图。"
+    },
+    {
+      "kind": "PLAIN_EXPLANATION",
+      "source": "candidate-fact.plain-explanation",
+      "value": {
+        "conditions": [
+          "首次创建需从不可变的文档／IR 和冻结工单得到当前视图，按同一个冻结顺序生成请求。",
+          "读取已有原件时，解析器校验它的工单顺序；若存在封存前修订，解析器还核对修订的上下文绑定与版本谱系。执行另外核对视图和生效请求的结构。"
+        ],
+        "examples": [
+          "首次处理工单 B 时，Worker 可重新构建 B 的翻译视图并保存请求。之后重读同一批次时，执行以核验后的请求为准。",
+          "保存的请求顺序与冻结清单不符，Worker 阻断这次执行。"
+        ],
+        "rule": "执行取当前有效的请求。首次由 Worker 用当前翻译视图组装并保存，之后按本批次的冻结范围和请求记录核对可用版本。核验失败就阻断执行。",
+        "title": "执行究竟拿哪一版请求？",
+        "unknowns": "要确认某次运行创建、复用或采用了哪份请求，须查该次 Checkpoint 的请求工件及谱系。"
+      }
+    },
+    {
+      "kind": "SOURCE_ASSIGNMENT",
+      "source": "candidate-fact.source-assignment",
+      "value": {
+        "evidence_ids": [
+          "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+          "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+          "evidence:sha256:bc0abed89a746a4ae7f3513c417e4aff8e95520228f95f1768be9a022861b023"
+        ],
+        "note": "静态源码事实只支持这项候选解释，不证明完整源码归属、运行可达或审核批准。",
+        "relationship_ids": [],
+        "status": "unverified"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "node-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:bc0abed89a746a4ae7f3513c417e4aff8e95520228f95f1768be9a022861b023",
+          "role": "python_definition"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "node-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "要确认某次运行创建、复用或采用了哪份请求，须查该次 Checkpoint 的请求工件及谱系。"
+        ],
+        "zero_dependency_reason": "使用此节点直接绑定的静态 Evidence。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374751923",
+  "inputs": {
+    "candidate_evidence_sha256": "d9c28d5a1791746e332c26211def25546dbc75784bf53e6906a1b820cd1c1b58",
+    "candidate_fact_sha256": "4d2391425d164cb06bf47a2f9f0dbb02ab122519876e40aaf646612780c89c52",
+    "claims_sha256": "b06e699ed2c56fe7e64d22d129428907684ddac5ac8ef410ea35e715d9ecf0ce",
+    "definition_sha256": "1715402d2fcfd48e88a3052c81cd0651424fb5cd358a2fe89d4d640cfd1b0f47",
+    "dependency_evidence_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "object_key": {
+    "kind": "candidate-node",
+    "node_id": "v6-t6-effective-request"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.node-review-decision.v2",
+  "source_receipt_sha256": "ffb47308506acfa3a5480dd2f5248e4f269c3c112a2e51223cbf0570f3f5ad88"
+}

@@ -1,0 +1,96 @@
+{
+  "batch_publication_sha256": "d0fbcac29ab571e17649423139ddf82a54cbc7e9c7350a7055d44d01608bf7d5",
+  "claims": [
+    {
+      "kind": "IDENTITY",
+      "source": "relationship-review-definition.object-key",
+      "value": {
+        "kind": "candidate-collaboration",
+        "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+      }
+    },
+    {
+      "kind": "ENDPOINT_RESPONSIBILITIES",
+      "source": "relationship-review-definition.endpoint-bindings",
+      "value": {
+        "source": {
+          "node_id": "quality-qa-record",
+          "responsibility": "生产 harness_qa_record 从响应段构造带标签的候选，调用 FormatAnchorQA，并输出 unit_uid、display_id、passed 与 diagnostics。qa_codes 从诊断提取代码。"
+        },
+        "target": {
+          "node_id": "semantic-review-contract-boundary",
+          "responsibility": "候选职责：根据本地调度理由把任务绑定的候选结果送入审核合同边界，并验证审核返回类型、请求绑定和审核结果合同；具体 reviewer receiver dispatch 仍未知，静态事实不证明运行可达。"
+        }
+      }
+    },
+    {
+      "kind": "SEMANTICS_AND_DIRECTION",
+      "source": "relationship-review-definition.semantics",
+      "value": {
+        "direction": {
+          "source_node_id": "quality-qa-record",
+          "target_node_id": "semantic-review-contract-boundary"
+        },
+        "family": "collaboration"
+      }
+    },
+    {
+      "kind": "RELATIONSHIP_DESCRIPTION",
+      "source": "candidate-relationship",
+      "value": {
+        "name": "提供 QA 摘要",
+        "plain_explanation": "语义审核可参考检查单来判断译文含义。检查单记录固定规则的结果。",
+        "professional_description": "process_unit 到达语义审核调用时传入确定性 QA 摘要。审核由 reviewer 合同处理。满足 DIRECT_CORE_PASS 的 v2 快速路径可以跳过此次审核调用。"
+      }
+    },
+    {
+      "kind": "CANDIDATE_EVIDENCE",
+      "source": "relationship-review-definition.candidate-evidence-ids",
+      "value": [
+        {
+          "evidence_id": "evidence:sha256:1330bb40914dc1def7813d5192e5543a35f76d203a505ea8193c09b403976925",
+          "role": "python_definition"
+        },
+        {
+          "evidence_id": "evidence:sha256:21bdd7d118512a9003b58a70c49bed4c10f42a27df0ef5a88614b4f5e363b8e5",
+          "role": "python_call"
+        },
+        {
+          "evidence_id": "evidence:sha256:fb6927f10564c9c02c296502861b6e10148849dc6470f19a3653a05a4a7b6dfd",
+          "role": "python_call"
+        }
+      ]
+    },
+    {
+      "kind": "DEPENDENCIES_AND_LIMITS",
+      "source": "relationship-review-definition.dependencies-and-limits",
+      "value": {
+        "dependencies": [],
+        "retained_unknowns": [
+          "具体运行的 reviewer 接单者、实际调用及后续分诊情况。"
+        ],
+        "zero_dependency_reason": "直接核对调用和精确端点绑定；不借用两端或其他关系的审核结论。"
+      }
+    }
+  ],
+  "decision_id": "github-comment:7374594996",
+  "inputs": {
+    "candidate_evidence_sha256": "2a1bf03da04e667e493fd2ef298aded3610007fa311fdb4ada8cb7c7efb1e254",
+    "candidate_fact_sha256": "d40d31f3f18735c62088cf09649e33402e1a81810d58555b5dd347a3778bafa6",
+    "claims_sha256": "0ab3204a977e6fd7cae069d2040eec23e24a2cd1702588b4a73eacf5f8251c33",
+    "definition_sha256": "ea9a66b3472fdc50dbbeac269250ff9ec3873a83b7983de30abcd33f982acea0",
+    "endpoint_bindings_sha256": "dd537cee180baaf1b9e4fea58a06edd6e169f9df727c6439d208717242972d08"
+  },
+  "object_key": {
+    "kind": "candidate-collaboration",
+    "object_id": "candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary"
+  },
+  "result": "APPROVED",
+  "review_notes": "Imported from a pinned GitHub Owner/admin review source.",
+  "reviewed_source_snapshot": {
+    "revision": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+    "worktree_state": "clean"
+  },
+  "schema": "architecture-explorer.relationship-review-decision.v1",
+  "source_receipt_sha256": "d729992b07328bf407f45828cf84d5e6582188290ddd9147c262c8a7cebf7999"
+}
