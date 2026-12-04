@@ -12,7 +12,9 @@ from booktrans.architecture_explorer import review_trust, trusted_batch_review
 from booktrans.architecture_explorer.batch_import import import_review_batch, read_published_review_batch
 from booktrans.architecture_explorer.generator import ExplorerInputError
 from booktrans.architecture_explorer.node_review_definitions import project_node_reviews, validate_node_review_definitions
-from booktrans.architecture_explorer.node_review_v2_continuity import evaluate_node_review_v2_state
+from booktrans.architecture_explorer.node_review_v2_continuity import (
+    evaluate_node_review_v2_state, update_node_review_v2_state,
+)
 from booktrans.architecture_explorer.local_release import main, publish_local_reviews, rollback_local_release
 from booktrans.architecture_explorer.owner_review import (
     owner_review_confirmation_path,
@@ -22,6 +24,7 @@ from booktrans.architecture_explorer.owner_review import (
 from booktrans.architecture_explorer.relationship_review import (
     evaluate_relationship_review_state,
     project_relationship_reviews,
+    update_relationship_review_state,
     validate_relationship_review_definitions,
 )
 from booktrans.architecture_explorer.review_source import review_source_sha256
@@ -95,6 +98,25 @@ def read_entries(inputs):
         ]
         assert projected[0] == projected[1]
     return pointer, data[0]
+
+
+def bind_v6_states(inputs, data, states, directory):
+    page = directory / "standalone/explorer-data.json"
+    page.parent.mkdir(parents=True)
+    page.write_text(json.dumps(data), encoding="utf-8")
+    derived = {}
+    for record, state in states:
+        relative = record.directory.relative_to(record.directory.parents[1])
+        path = directory / "state" / record.directory.parents[2].name / relative / "state.json"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(state.read_bytes())
+        derived[path.relative_to(directory / "state").as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+    source = prepare_owner_review_request(**inputs)["source"]
+    (directory / "provenance.json").write_text(json.dumps({
+        "revision": source["revision"], "tree": source["tree"], "derived_inputs": derived,
+        "standalone": {page.name: hashlib.sha256(page.read_bytes()).hexdigest()},
+    }), encoding="utf-8")
+    return {**inputs, "build_data": page}
 
 
 def test_published_approvals_are_read_through_both_fixed_entries(release_inputs):
@@ -206,6 +228,20 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
     assert visible["local_release"]["confirmation_id"] == (newer if interrupt == "after-switch" else older)["confirmation_id"]
     if interrupt == "after-object-staged":
         assert len(list((inputs["publish_target"] / "imports").glob("*/import-manifest.json"))) == 1
+    if interrupt == "before-switch":
+        for manifest_path in (inputs["publish_target"] / "versions").glob("*/release.json"):
+            raw = manifest_path.read_bytes()
+            staged = json.loads(raw)
+            if staged["confirmation_id"] == newer["confirmation_id"]:
+                break
+        else:
+            pytest.fail("Interrupted candidate is missing")
+        del staged["states"][NODE]
+        manifest_path.write_text(json.dumps(staged), encoding="utf-8")
+        with pytest.raises(ExplorerInputError, match="Staged release differs"):
+            publish(inputs, second)
+        assert read_entries(inputs)[1]["local_release"]["confirmation_id"] == older["confirmation_id"]
+        manifest_path.write_bytes(raw)
     result = publish(inputs, second)
     pointer, data = read_entries(inputs)
     assert pointer["active"] == result["version"]
@@ -299,6 +335,7 @@ def archive_review(inputs, explorer, batch, decisions, archive, monkeypatch):
     definitions = inputs["relationship_definitions"]
     (archive / "definitions").mkdir(parents=True)
     (archive / "definitions/relationship-definitions.json").write_text(json.dumps(definitions), encoding="utf-8")
+    (archive / "definitions/node-definitions.json").write_text(json.dumps(inputs["node_definitions"]), encoding="utf-8")
     published = archive / "published"
     result = import_review_batch(
         explorer, batch, historical, inputs["node_definitions"], definitions, plan, receipts,
@@ -381,7 +418,7 @@ def test_local_node_rejection_reevaluates_independently_verified_relationship(
 
 
 def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
-    release_inputs, historical_relationship, monkeypatch,
+    release_inputs, historical_relationship, tmp_path, monkeypatch,
 ):
     inputs = release_inputs
     explorer, batch, relationship, relationship_policy = historical_relationship
@@ -406,6 +443,13 @@ def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
     assert historical["state"] == "unknown"
     for name in ("build_data", "import_data", "review_data"):
         inputs[name].write_text(json.dumps(prior), encoding="utf-8")
+    effective_state = tmp_path / "relationship-state.json"
+    effective_state.write_bytes(original["state.json"])
+    update_relationship_review_state(
+        prior_explorer, definition[0], relationship.decision, relationship.source, effective_state,
+        assessed_at="2026-11-26T12:00:00Z", trust_policy=relationship_policy,
+    )
+    inputs = bind_v6_states(inputs, prior, [(relationship, effective_state)], tmp_path / "v6")
 
     first, _ = submit(inputs, {NODE: APPROVED})
     publish(inputs, first)
@@ -435,6 +479,80 @@ def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
     assert review["source"]["decision_id"] != relationship.decision["decision_id"]
     assert review["approved_scope"][0]["evidence_ids"] == historical["approved_scope"][0]["evidence_ids"]
     assert {path.name: path.read_bytes() for path in relationship.directory.iterdir()} == original
+
+
+@pytest.mark.parametrize("state", ["needs-review", "unknown"])
+def test_historical_assessments_survive_restored_sources_until_a_new_decision(
+    release_inputs, historical_relationship, tmp_path, monkeypatch, state,
+):
+    inputs = release_inputs
+    explorer, batch, _, _ = historical_relationship
+    archived, policy = archive_review(inputs, explorer, batch, {
+        NODE: {**APPROVED, "reason": "Evidence supports the responsibility"},
+        RELATIONSHIP: {**APPROVED, "reason": "Evidence supports the handoff"},
+    }, inputs["repository"] / "architecture-explorer/reviews/legacy-both", monkeypatch)
+    rows = (
+        (NODE, archived[NODE], validate_node_review_definitions(inputs["node_definitions"]),
+         update_node_review_v2_state, evaluate_node_review_v2_state, project_node_reviews, "_node_review_scan_error"),
+        (RELATIONSHIP, archived[RELATIONSHIP], validate_relationship_review_definitions(inputs["relationship_definitions"]),
+         update_relationship_review_state, evaluate_relationship_review_state, project_relationship_reviews, "_relationship_review_scan_error"),
+    )
+    restored = effective = explorer
+    expected_reason = "source-scan:missing" if state == "needs-review" else "source-scan:parse-failure"
+    assessed = []
+    for key, record, definitions, update, evaluate, project, error_field in rows:
+        archive_state = record.directory / "state.json"
+        state_path = tmp_path / (error_field + ".json")
+        state_path.write_bytes(archive_state.read_bytes())
+        update({**explorer, error_field: expected_reason.split(":")[1]},
+               definitions[0], record.decision, record.source, state_path,
+               assessed_at="2026-11-26T12:00:00Z", trust_policy=policy)
+        assessed.append((record, state_path))
+        material = {"decision": record.decision, "source": record.source}
+        restored = project(restored, definitions, {key: {**material, "state": evaluate(record.decision, archive_state)}},
+                           trust_policy=policy)
+        effective = project(effective, definitions, {key: {**material, "state": evaluate(record.decision, state_path)}},
+                            trust_policy=policy)
+
+    def review(page, key):
+        index, object_id = ("node_index", "worker-entry") if key == NODE else ("relationship_index", "relationship-under-review")
+        return page["view_projection"][index][object_id]["review"]
+
+    deferred = {key: {"result": "DEFERRED"} for key in (NODE, RELATIONSHIP)}
+    historical = {}
+    for data in (effective, restored):
+        for field in ("build_data", "import_data", "review_data"):
+            if data is restored:
+                path = tmp_path / f"restored-{field}.json"
+                inputs = {**inputs, field: path}
+            inputs[field].write_text(json.dumps(data), encoding="utf-8")
+        if data is effective:
+            inputs = bind_v6_states(inputs, effective, assessed, tmp_path / "v6")
+        request, _ = submit(inputs, deferred)
+        if data is effective and state == "unknown":
+            derived = next((tmp_path / "v6/state").rglob("state.json"))
+            original_state = derived.read_bytes()
+            derived.write_bytes(original_state + b"\n")
+            with pytest.raises(ExplorerInputError, match="Bound Explorer data changed"):
+                publish(inputs, request)
+            assert not (inputs["publish_target"] / "active.js").exists()
+            derived.write_bytes(original_state)
+        publish(inputs, request)
+        _, page = read_entries(inputs)
+        for key in deferred:
+            item = review(page, key)
+            assert (item["result"], item["state"]) == ("APPROVED", state), key
+            assert expected_reason in item["reasons"]
+            if data is effective:
+                historical[key] = item["approved_scope"]
+            else:
+                assert item["approved_scope"] == historical[key]
+
+    renewed, _ = submit(inputs, {key: APPROVED for key in deferred}, edit_input=True)
+    result = publish(inputs, renewed)
+    for key, record, *_ in rows:
+        assert result["objects"][key]["state"] == "current"
+        assert result["states"][key]["decision_id"] != record.decision["decision_id"]
 
 
 def test_concurrent_consumer_cannot_publish_a_partial_or_duplicate_batch(release_inputs):

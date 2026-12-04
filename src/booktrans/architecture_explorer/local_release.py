@@ -27,7 +27,6 @@ from .owner_review import (
     submit_owner_review_confirmation,
 )
 from .relationship_review import (
-    assess_relationship_review_continuity,
     evaluate_relationship_review_state,
     project_relationship_reviews,
     stable_review_object_key,
@@ -356,17 +355,69 @@ def _definitions(
     }
 
 
+def _v6_state_artifacts(request: dict[str, Any]) -> tuple[Path, dict[str, str]] | None:
+    binding = request["build_data"]
+    page = Path(binding["path"])
+    if page.name != "explorer-data.json":
+        return None
+    if page.parent.name == "standalone":
+        root, entry, relative = page.parents[1], "standalone", page.name
+    elif (page.parent.name, page.parents[1].name) == ("translate", "bundle"):
+        root, entry, relative = page.parents[2], "bundle", "translate/explorer-data.json"
+    else:
+        return None
+    path = _local_path(root, "provenance.json")
+    if not path.is_file():
+        return None
+    provenance = _json(path)
+    if (
+        any(provenance.get(field) != request["source"][field] for field in ("revision", "tree"))
+        or provenance.get(entry, {}).get(relative) != binding["sha256"]
+        or not isinstance(provenance.get("derived_inputs"), dict)
+    ):
+        raise ExplorerInputError("Historical State provenance differs from the bound build")
+    return root, provenance["derived_inputs"]
+
+
+def _historical_state(
+    item: PublishedReview, artifacts: tuple[Path, dict[str, str]] | None, source: dict[str, str],
+) -> dict[str, Any]:
+    archived = _json(item.directory / "state.json")
+    if artifacts is None:
+        return archived
+    root, hashes = artifacts
+    archive = item.directory.parents[2].name
+    relative = (Path(archive) / item.directory.relative_to(item.directory.parents[1]) / "state.json").as_posix()
+    if relative not in hashes:
+        return archived
+    path = _local_path(root, f"state/{relative}")
+    state = _load_bound_data({"path": str(path), "sha256": hashes[relative]})
+    snapshot = {key: value for key, value in source.items() if key != "tree"}
+    if (
+        state["evaluated_source_snapshot"] != snapshot
+        or any(state[field] != archived[field] for field in ("decision_id", "object_key"))
+        or (state["state"] == "current" and archived["state"] != "current")
+        or (archived["state"] == "unknown" and state["state"] != "unknown")
+    ):
+        raise ExplorerInputError("Historical State differs from the verified Decision or its bound assessment")
+    return state
+
+
 def _include_historical_reviews(
-    data: dict[str, Any],
     selected: dict[str, tuple[PublishedReview, ReviewTrustPolicy]],
     definitions: dict[str, Any],
     materials: dict[str, dict[str, Any]],
     policy: ReviewTrustPolicy,
     prior_states: dict[str, Any],
-    previous_states: dict[str, Any],
+    request: dict[str, Any],
 ) -> ReviewTrustPolicy:
     anchors = list(policy.anchors)
     by_archive = {}
+    fallback_keys = {
+        key for key, (item, _) in selected.items()
+        if key not in materials and not _matches_decision(prior_states.get(key), item.decision)
+    }
+    artifacts = _v6_state_artifacts(request) if fallback_keys else None
     for key, (item, historical_policy) in selected.items():
         if key in materials:
             continue
@@ -382,28 +433,8 @@ def _include_historical_reviews(
             raise ExplorerInputError(f"Historical Definition differs from the reviewed Packet: {key}")
         definitions[key] = definition
         materials[key] = {"decision": item.decision, "source": item.source}
-        previous = previous_states.get(key, {})
-        if previous.get("decision_id") == item.decision["decision_id"]:
-            prior_states[key] = previous
-        else:
-            archived = _json(item.directory / "state.json")
-            # The bound V6 build may have assessed this same Decision after
-            # the archive was sealed. Recover that assessment before the
-            # local Node projection replaces the V6 inputs.
-            effective = data["review_projection"]["objects"][key] if not is_node else None
-            if effective is not None and (effective["state"], effective["reasons"]) != (archived["state"], archived["reasons"]):
-                assessment = assess_relationship_review_continuity(
-                    data, definition, item.decision, item.source, trust_policy=historical_policy,
-                    prior_state={**effective, "decision_id": effective["source"]["decision_id"]},
-                )
-                archived = {
-                    **archived,
-                    "state": assessment["status"],
-                    **{field: assessment[field] for field in (
-                        "continuity", "reasons", "evaluated_source_snapshot", "current_evidence_locations",
-                    )},
-                }
-            prior_states[key] = archived
+        if key in fallback_keys:
+            prior_states[key] = _historical_state(item, artifacts, request["source"])
         anchors.extend(historical_policy.anchors)
     return ReviewTrustPolicy(tuple(dict.fromkeys(anchors)), policy.local_decisions)
 
@@ -425,9 +456,8 @@ def _decision_origins(manifest: dict[str, Any]) -> dict[str, str]:
 
 
 def _previous_reviews(
-    root: Path, version: str, data: dict[str, Any], replaced: set[str],
-) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], ReviewTrustPolicy]:
-    manifest = _release_manifest(root, version)
+    root: Path, manifest: dict[str, Any], data: dict[str, Any], replaced: set[str],
+) -> tuple[dict[str, Any], dict[str, Any], ReviewTrustPolicy]:
     indices = apply_view_projection(data)["view_projection"]
     selected: dict[str, list[str]] = {}
     for key, origin in _decision_origins(manifest).items():
@@ -435,7 +465,7 @@ def _previous_reviews(
         index = "node_index" if kind == "candidate-node" else "relationship_index"
         if key not in replaced and object_id in indices[index]:
             selected.setdefault(origin, []).append(key)
-    definitions, materials, states = {}, {}, {}
+    definitions, materials = {}, {}
     digests = set()
     for origin, keys in selected.items():
         directory = _archive_path(root, "imports", origin)
@@ -451,10 +481,12 @@ def _previous_reviews(
                 raise ExplorerInputError(f"Archived Definition differs from the reviewed Packet: {key}")
             definitions[key] = definition
             materials[key] = material
-            if key in manifest.get("states", {}):
-                states[key] = manifest["states"][key]
         digests.update(policy.local_decisions)
-    return definitions, materials, states, ReviewTrustPolicy(local_decisions=frozenset(digests))
+    return definitions, materials, ReviewTrustPolicy(local_decisions=frozenset(digests))
+
+
+def _matches_decision(state: dict[str, Any] | None, decision: dict[str, Any]) -> bool:
+    return state is not None and all(state.get(field) == decision[field] for field in ("object_key", "decision_id"))
 
 
 def _project(
@@ -466,8 +498,6 @@ def _project(
     state_directory: Path,
     assessed_at: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    excluded = {*_REVIEW_PROJECTIONS, "view_projection", "view_projection_content_sha256"}
-    data = {key: value for key, value in data.items() if key not in excluded}
     states = {}
     for project, update, evaluate, is_node in (
         (project_node_reviews, update_node_review_v2_state,
@@ -483,8 +513,9 @@ def _project(
             material = materials[key]
             decision, source = material["decision"], material["source"]
             path = state_directory / f"{review_source_sha256(decision)[:24]}.json"
-            if key in prior_states:
-                write_review_artifact(path, prior_states[key])
+            prior = prior_states.get(key)
+            if _matches_decision(prior, decision):
+                write_review_artifact(path, prior)
             states[key] = update(
                 data, group[key], decision, source, path, assessed_at=assessed_at, trust_policy=policy,
             )
@@ -576,40 +607,34 @@ def publish_local_reviews(
             version = _release_version(confirmation_id, basis)
             destination = _version_directory(root, version)
             destination.parent.mkdir(exist_ok=True)
-            if not destination.exists():
-                data = _load_bound_data(expected["build_data"])
-                if expected["build_data"] != expected["import_data"]:
-                    history = _check_historical_reviews(repository, data)
-                prior_states = {}
-                previous_states = {}
-                if current is not None:
-                    prior_definitions, prior_materials, prior_states, prior_policy = _previous_reviews(
-                        root, current["latest"], data, set(materials),
-                    )
-                    definitions = {**definitions, **prior_definitions}
-                    materials = {**prior_materials, **materials}
-                    policy = ReviewTrustPolicy(local_decisions=policy.local_decisions | prior_policy.local_decisions)
-                    previous_states = _release_manifest(root, current["latest"]).get("states", {})
-                # The continuity pass may consult the historical endpoint
-                # Decisions. A projection from another local release cannot
-                # supply them.
-                for field in _REVIEW_PROJECTIONS:
-                    if field in data:
-                        projection = data[field]
-                        data[field] = {
-                            **projection, "objects": {
-                                key: review for key, review in projection["objects"].items()
-                                if key in history and review.get("source", {}).get("status") == "trusted-owner-admin"
-                            },
-                        }
-                policy = _include_historical_reviews(
-                    data, history, definitions, materials, policy, prior_states, previous_states,
+            data = _load_bound_data(expected["build_data"])
+            if expected["build_data"] != expected["import_data"]:
+                history = _check_historical_reviews(repository, data)
+            excluded = {*_REVIEW_PROJECTIONS, "view_projection", "view_projection_content_sha256"}
+            data = {key: value for key, value in data.items() if key not in excluded}
+            prior_states = {}
+            if current is not None:
+                previous = _release_manifest(root, current["latest"])
+                prior_definitions, prior_materials, prior_policy = _previous_reviews(
+                    root, previous, data, set(materials),
                 )
-                with tempfile.TemporaryDirectory(prefix=".build-", dir=destination.parent) as tmp:
+                definitions = {**definitions, **prior_definitions}
+                materials = {**prior_materials, **materials}
+                policy = ReviewTrustPolicy(local_decisions=policy.local_decisions | prior_policy.local_decisions)
+                prior_states = dict(previous.get("states", {}))
+            policy = _include_historical_reviews(
+                history, definitions, materials, policy, prior_states, expected,
+            )
+            origins = {
+                key: material["source"]["confirmation_id"] for key, material in materials.items()
+                if material["source"].get("kind") == "local-human-confirmation"
+            }
+            with tempfile.TemporaryDirectory(prefix=".build-", dir=destination.parent) as tmp:
+                data, states = _project(
+                    data, definitions, materials, policy, prior_states, Path(tmp), record["submitted_at"],
+                )
+                if not destination.exists():
                     staging = Path(tmp) / "site"
-                    data, states = _project(
-                        data, definitions, materials, policy, prior_states, Path(tmp), record["submitted_at"],
-                    )
                     data["project"] = {"id": "translate", "name": "Translate"}
                     data["local_release"] = {
                         "project_id": "translate", "confirmation_id": confirmation_id, "source": expected["source"],
@@ -618,10 +643,6 @@ def publish_local_reviews(
                     if fault_injector is not None:
                         fault_injector("before-bundle", None)
                     build_projected_bundle(slot.parents[4], staging / "bundle", _ASSETS, data)
-                    origins = {
-                        key: material["source"]["confirmation_id"] for key, material in materials.items()
-                        if material["source"].get("kind") == "local-human-confirmation"
-                    }
                     objects = _pairs(staging, expected, record, origins)
                     write_review_artifact(staging / "release.json", {
                         "confirmation_id": confirmation_id,
@@ -638,7 +659,9 @@ def publish_local_reviews(
                     })
                     staging.rename(destination)
             manifest = _verify_version(root, version)
-            _pairs(destination, expected, record, _decision_origins(manifest))
+            if manifest.get("states", {}) != states or _decision_origins(manifest) != origins:
+                raise ExplorerInputError("Staged release differs from the verified Decisions or assessed State")
+            _pairs(destination, expected, record, origins)
 
             stage = "switch"
             _install_entries(root)
