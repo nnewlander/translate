@@ -170,7 +170,8 @@
       assert(!heading, "Pending Relationship gained retained unknowns");
       return;
     }
-    assert(fact("可信来源")?.textContent === [source.author, source.author_association, source.permission].join(" · "), "Relationship verified author or permission is wrong");
+    const identity = ["历史审核 · 已独立验真", source.author, source.author_association, source.permission];
+    assert(fact("可信来源")?.textContent === identity.join(" · "), "Relationship history source, verified author or permission is wrong");
     assert(fact("Decision ID")?.textContent === source.decision_id, "Relationship Decision ID is wrong");
     assert(fact("来源收据")?.textContent === source.sha256, "Relationship Receipt is wrong");
     assert(fact("GitHub 评论")?.querySelector("a")?.href === source.comment_url, "Relationship comment link is wrong");
