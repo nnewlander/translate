@@ -11,6 +11,7 @@ import re
 import subprocess
 from typing import Any
 
+from .batch_import import _material_directory_name
 from .batch_review import (
     ordered_review_objects,
     prepare_batch_review,
@@ -19,7 +20,8 @@ from .batch_review import (
     validate_batch_review,
 )
 from .generator import ExplorerInputError, validate_cli_output_path
-from .review_artifacts import write_review_artifact
+from .relationship_review import stable_review_object_key
+from .review_artifacts import local_review_path, read_bound_bytes, write_review_artifact
 from .source_scanner import validate_python_source_facts_digest
 
 
@@ -127,6 +129,32 @@ def read_v6_provenance(binding: dict[str, str], source: dict[str, str]) -> dict[
     return provenance
 
 
+def v6_state_bindings(
+    build: dict[str, str], provenance: dict[str, Any],
+) -> dict[str, dict[str, str]]:
+    root = Path(build["path"]).parents[1]
+    bindings = {}
+    for key, selection in provenance["review_state"].items():
+        batch = selection["batch"]
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", batch):
+            raise ExplorerInputError("Invalid V6 historical archive name")
+        kind, _, object_id = key.partition("::")
+        stable_review_object_key({"kind": kind, "object_id": object_id})
+        relative = f"{batch}/objects/{_material_directory_name(key)}/state.json"
+        digest = provenance["derived_inputs"].get(relative)
+        if not digest:
+            raise ExplorerInputError(f"Required V6 derived State is missing from provenance: {key}")
+        bindings[key] = {"path": str(local_review_path(root, f"state/{relative}")), "sha256": digest}
+    return bindings
+
+
+def read_v6_state(key: str, binding: dict[str, str]) -> bytes:
+    try:
+        return read_bound_bytes(binding)
+    except OSError as error:
+        raise ExplorerInputError(f"Required V6 derived State is unavailable: {key}") from error
+
+
 def prepare_owner_review_request(
     *,
     repository: Path,
@@ -171,7 +199,9 @@ def prepare_owner_review_request(
             build_binding["provenance_sha256"] = hashlib.sha256(provenance.read_bytes()).hexdigest()
         except OSError as error:
             raise ExplorerInputError("Required V6 build provenance is unavailable") from error
-        read_v6_provenance(build_binding, source)
+        provenance_data = read_v6_provenance(build_binding, source)
+        for key, binding in v6_state_bindings(build_binding, provenance_data).items():
+            read_v6_state(key, binding)
     if _clean_checkout(repository) != {k: source[k] for k in ("revision", "tree", "worktree_state")}:
         raise ExplorerInputError("SOURCE_SNAPSHOT: the checkout changed during review preflight")
     request = {
@@ -382,7 +412,10 @@ def main(argv: list[str] | None = None) -> int:
         if request_path == target:
             raise ExplorerInputError("Review request overlaps the project confirmation slot")
         if args.command == "preview":
-            check_owner_review_request(repository, request)
+            provenance = check_owner_review_request(repository, request)
+            if provenance is not None:
+                for key, binding in v6_state_bindings(request["build_data"], provenance).items():
+                    read_v6_state(key, binding)
             if target.exists():
                 read_owner_review_confirmation(target, request)
             batch = request["batch"]

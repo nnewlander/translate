@@ -1,14 +1,31 @@
-"""Local durable writes for trusted batch review artifacts."""
+"""Local file operations for trusted batch review artifacts."""
 
 from __future__ import annotations
 
 from contextlib import contextmanager
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import tempfile
 
-from .generator import ExplorerInputError
+from .generator import ExplorerInputError, _is_reparse_point
+
+
+def local_review_path(root: Path, relative: str) -> Path:
+    path = root
+    for part in Path(relative).parts:
+        path /= part
+        if path.is_symlink() or _is_reparse_point(path):
+            raise ExplorerInputError(f"Release path is redirected: {path}")
+    return path
+
+
+def read_bound_bytes(binding: dict[str, str]) -> bytes:
+    data = Path(binding["path"]).read_bytes()
+    if sha256(data).hexdigest() != binding["sha256"]:
+        raise ExplorerInputError(f"Bound Explorer data changed: {binding['path']}")
+    return data
 
 
 def write_review_artifact(path: Path, value: dict) -> None:

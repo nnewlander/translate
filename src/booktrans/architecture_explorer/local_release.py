@@ -14,7 +14,8 @@ import tempfile
 from typing import Any
 
 from .batch_import import FaultInjector, PublishedReview, read_published_review_batch
-from .generator import ExplorerInputError, _is_reparse_point, write_site
+from .batch_review import prepare_batch_review
+from .generator import ExplorerInputError, write_site
 from .local_import import import_local_reviews, read_local_reviews
 from .node_review_definitions import project_node_reviews, validate_node_review_definitions
 from .node_review_v2_continuity import evaluate_node_review_v2_state, update_node_review_v2_state
@@ -22,9 +23,10 @@ from .owner_review import (
     check_owner_review_request,
     owner_review_confirmation_path,
     owner_review_release_directory,
-    prepare_owner_review_request,
     read_owner_review_confirmation,
+    read_v6_state,
     submit_owner_review_confirmation,
+    v6_state_bindings,
 )
 from .relationship_review import (
     evaluate_relationship_review_state,
@@ -33,7 +35,8 @@ from .relationship_review import (
     update_relationship_review_state,
     validate_relationship_review_definitions,
 )
-from .review_artifacts import local_publication_lock, write_review_artifact
+from .review_artifacts import local_publication_lock, read_bound_bytes, write_review_artifact
+from .review_artifacts import local_review_path as _local_path
 from .review_source import review_source_sha256
 from .review_trust import ReviewTrustPolicy
 from .v5 import build_projected_bundle
@@ -55,15 +58,8 @@ def _json(path: Path) -> dict[str, Any]:
     return value
 
 
-def _bound_bytes(binding: dict[str, str]) -> bytes:
-    data = Path(binding["path"]).read_bytes()
-    if sha256(data).hexdigest() != binding["sha256"]:
-        raise ExplorerInputError(f"Bound Explorer data changed: {binding['path']}")
-    return data
-
-
 def _load_bound_data(binding: dict[str, str]) -> dict[str, Any]:
-    return json.loads(_bound_bytes(binding))
+    return json.loads(read_bound_bytes(binding))
 
 
 def _atomic_text(path: Path, text: str) -> None:
@@ -92,15 +88,6 @@ def _entry_html(relative: str) -> str:
         f'location.replace("../versions/" + window.explorerRelease.active.slice(0, 24) + "/{relative}");'
         '}</script></html>\n'
     )
-
-
-def _local_path(root: Path, relative: str) -> Path:
-    path = root
-    for part in Path(relative).parts:
-        path /= part
-        if path.is_symlink() or _is_reparse_point(path):
-            raise ExplorerInputError(f"Release path is redirected: {path}")
-    return path
 
 
 def _install_entries(root: Path) -> None:
@@ -315,33 +302,20 @@ def _definitions(
 
 def _historical_reviews(
     repository: Path, request: dict[str, Any], provenance: dict[str, Any],
-) -> tuple[dict[str, tuple[PublishedReview, ReviewTrustPolicy, dict[str, Any]]], list[dict[str, str]]]:
-    root = Path(request["build_data"]["path"]).parents[1]
+) -> tuple[dict[str, tuple[PublishedReview, ReviewTrustPolicy, dict[str, Any]]], dict[str, dict[str, str]]]:
     snapshot = {key: value for key, value in request["source"].items() if key != "tree"}
     verified = {}
     batches = {}
-    bindings = []
+    bindings = v6_state_bindings(request["build_data"], provenance)
     for key, selection in provenance["review_state"].items():
         batch = selection["batch"]
-        if not re.fullmatch(r"[a-zA-Z0-9_-]+", batch):
-            raise ExplorerInputError("Invalid V6 historical archive name")
         if batch not in batches:
             batches[batch] = read_published_review_batch(repository / "architecture-explorer/reviews" / batch / "published")
         records, policy = batches[batch]
         item = records.get(key)
         if item is None:
             raise ExplorerInputError(f"Historical Decision is missing from its V6 archive: {key}")
-        path = item.directory.relative_to(item.directory.parents[1]) / "state.json"
-        relative = (Path(batch) / path).as_posix()
-        digest = provenance["derived_inputs"].get(relative)
-        if not digest:
-            raise ExplorerInputError(f"Required V6 derived State is missing from provenance: {key}")
-        state_path = _local_path(root, f"state/{relative}")
-        binding = {"path": str(state_path), "sha256": digest}
-        try:
-            state = _load_bound_data(binding)
-        except OSError as error:
-            raise ExplorerInputError(f"Required V6 derived State is unavailable: {key}") from error
+        state = json.loads(read_v6_state(key, bindings[key]))
         if (
             not _matches_decision(state, item.decision)
             or state["evaluated_source_snapshot"] != snapshot
@@ -349,7 +323,6 @@ def _historical_reviews(
         ):
             raise ExplorerInputError(f"V6 derived State differs from its bound assessment: {key}")
         verified[key] = item, policy, state
-        bindings.append(binding)
     return verified, bindings
 
 
@@ -466,27 +439,6 @@ def _project(
             selected[key] = {**material, "state": evaluate(decision, path)}
         data = project(data, list(group.values()), selected, trust_policy=policy)
     return data, states
-
-
-def _rebuild_request(
-    repository: Path,
-    request: dict[str, Any],
-    node_definitions: dict[str, Any] | None,
-    relationship_definitions: dict[str, Any] | None,
-) -> dict[str, Any]:
-    if request["project_id"] != "translate":
-        raise ExplorerInputError("The Translate release consumer requires the translate project")
-    return prepare_owner_review_request(
-        repository=repository,
-        project_id="translate",
-        review_data=Path(request["review_data"]["path"]),
-        import_data=Path(request["import_data"]["path"]),
-        build_data=Path(request["build_data"]["path"]),
-        publish_target=Path(request["publish_target"]),
-        node_definitions=node_definitions,
-        relationship_definitions=relationship_definitions,
-        analysis={key: item["analysis"] for key, item in request["batch"]["objects"].items()},
-    )
 
 
 def publish_local_reviews(
@@ -617,8 +569,8 @@ def publish_local_reviews(
             if fault_injector is not None:
                 fault_injector("before-switch", None)
             check_owner_review_request(repository, expected)
-            for binding in state_bindings:
-                _bound_bytes(binding)
+            for key, binding in state_bindings.items():
+                read_v6_state(key, binding)
             if read_owner_review_confirmation(slot, expected) != record:
                 raise ExplorerInputError("Local confirmation changed before switching")
             _verify_version(root, version)
@@ -689,7 +641,11 @@ def main(argv: list[str] | None = None) -> int:
                     raise ExplorerInputError("Request no longer matches the displayed Translate batch")
                 if "provenance_sha256" not in request["build_data"]:
                     raise ExplorerInputError("A complete V6 build is required for publication")
-                if _rebuild_request(args.repository, request, nodes, relationships) != request:
+                batch = prepare_batch_review(
+                    _load_bound_data(request["review_data"]), nodes, relationships,
+                    {key: item["analysis"] for key, item in request["batch"]["objects"].items()},
+                )
+                if batch != request["batch"]:
                     raise ExplorerInputError("Actual definitions differ from the displayed request")
                 decisions = _json(args.decisions)
                 for decision in decisions.values():

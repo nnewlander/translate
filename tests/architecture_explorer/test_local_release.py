@@ -377,6 +377,78 @@ def historical_relationship(release_inputs, tmp_path, monkeypatch):
     return explorer, batch, records[RELATIONSHIP], policy
 
 
+@pytest.mark.parametrize("problem", ["missing", "changed"])
+def test_review_checklist_requires_the_selected_v6_state(
+    release_inputs, historical_relationship, tmp_path, capsys, problem,
+):
+    from booktrans.architecture_explorer.owner_review import main as owner_review
+
+    explorer, _, relationship, _ = historical_relationship
+    directory = tmp_path / "v6"
+    inputs = bind_v6_states(release_inputs, explorer, [
+        (relationship, relationship.directory / "state.json"),
+    ], directory)
+    derived = next((directory / "state").rglob("state.json"))
+    original = derived.read_bytes()
+    repository = inputs["repository"]
+    request_path = repository / "output/checklist.json"
+    prepare = ["prepare", "--project-id", "translate", "--output", "output/checklist.json"]
+    for key in ("repository", "review_data", "import_data", "build_data", "publish_target"):
+        prepare.extend(["--" + key.replace("_", "-"), str(inputs[key])])
+    for key in ("analysis", "node_definitions", "relationship_definitions"):
+        path = tmp_path / f"{key}.json"
+        path.write_text(json.dumps(inputs[key]), encoding="utf-8")
+        prepare.extend(["--" + key.replace("_", "-"), str(path)])
+    preview = ["preview", "--repository", str(repository), "--request", str(request_path)]
+    diagnostic = "Required V6 derived State is unavailable" if problem == "missing" else "Bound Explorer data changed"
+
+    def damage():
+        if problem == "missing":
+            derived.unlink()
+        else:
+            derived.write_bytes(original + b"\n")
+
+    capsys.readouterr()
+    damage()
+    with pytest.raises(ExplorerInputError, match=diagnostic):
+        owner_review(prepare)
+    assert not request_path.exists()
+    assert not capsys.readouterr().out
+
+    derived.write_bytes(original)
+    assert owner_review(prepare) == 0
+    capsys.readouterr()
+    damage()
+    with pytest.raises(ExplorerInputError, match=diagnostic):
+        owner_review(preview)
+    assert not capsys.readouterr().out
+
+    derived.write_bytes(original)
+    assert owner_review(preview) == 0
+    rendered = json.loads(capsys.readouterr().out)
+    assert len(rendered["objects"]) == 2
+    assert rendered["materials"]
+
+    if problem == "missing":
+        derived.unlink()
+        decisions = tmp_path / "decisions.json"
+        decisions.write_text(json.dumps({NODE: APPROVED}), encoding="utf-8")
+        assert main([
+            "submit", "--publish", "--repository", str(repository), "--request", str(request_path),
+            "--request-sha256", rendered["request_sha256"], "--decisions", str(decisions),
+            "--node-definitions", str(tmp_path / "node_definitions.json"),
+            "--relationship-definitions", str(tmp_path / "relationship_definitions.json"),
+        ]) == 1
+        assert diagnostic in capsys.readouterr().err
+        request = json.loads(request_path.read_bytes())
+        slot = owner_review_confirmation_path(repository, request)
+        confirmation = slot.read_bytes()
+        assert not (inputs["publish_target"] / "active.js").exists()
+        derived.write_bytes(original)
+        assert publish(inputs, request)["confirmation_id"] == json.loads(confirmation)["confirmation_id"]
+        assert slot.read_bytes() == confirmation
+
+
 @pytest.mark.parametrize(
     ("bound_rejection", "state", "reason"),
     [
