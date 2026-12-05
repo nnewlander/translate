@@ -30,6 +30,7 @@ class ReviewApprovalAnchor:
     comment_created_at: str
     comment_updated_at: str
     source_receipt_sha256: str
+    decision_sha256: str | None = None
 
 
 @dataclass(frozen=True)

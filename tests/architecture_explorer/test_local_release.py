@@ -377,6 +377,30 @@ def historical_relationship(release_inputs, tmp_path, monkeypatch):
     return explorer, batch, records[RELATIONSHIP], policy
 
 
+def test_installed_batch_carries_only_the_bound_relationship_decision(
+    release_inputs, historical_relationship, tmp_path,
+):
+    explorer, _, record, policy = historical_relationship
+    definition, = validate_relationship_review_definitions(release_inputs["relationship_definitions"])
+    explorer["source_facts"]["source_snapshot"]["revision"] = "3" * 40
+    state_path = tmp_path / "cross-snapshot-state.json"
+    updated = update_relationship_review_state(
+        explorer, definition, record.decision, record.source, state_path,
+        assessed_at="2026-11-26T12:00:00Z", trust_policy=policy,
+    )
+    assert updated["state"] == "current"
+
+    inputs = record.decision["inputs"]
+    changed = {**record.decision, "inputs": {**inputs, "candidate_evidence_sha256": "0" * 64}}
+    state = evaluate_relationship_review_state(record.decision, state_path)
+    with pytest.raises(ExplorerInputError, match="Decision differs from the installed batch"):
+        project_relationship_reviews(
+            explorer, [definition],
+            {RELATIONSHIP: {"decision": changed, "source": record.source, "state": state}},
+            trust_policy=policy,
+        )
+
+
 @pytest.mark.parametrize("problem", ["missing", "changed"])
 def test_review_checklist_requires_the_selected_v6_state(
     release_inputs, historical_relationship, tmp_path, capsys, problem,

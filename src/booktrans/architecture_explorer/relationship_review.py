@@ -600,7 +600,7 @@ def verify_relationship_review_integrity(
     if local:
         verify_local_decision(decision, review_source, trust_policy)
         return deepcopy(decision), deepcopy(review_source)
-    _matching_anchor(review_source, trust_policy)
+    anchor = _matching_anchor(review_source, trust_policy)
     comment = review_source.get("comment", {})
     if decision.get("decision_id") != f"github-comment:{comment.get('id')}":
         raise ExplorerInputError(f"Relationship Review source comment mismatch: {key}")
@@ -608,6 +608,10 @@ def verify_relationship_review_integrity(
         raise ExplorerInputError(f"Relationship Review source receipt mismatch: {key}")
     if comment.get("body") != render_relationship_review_decision_body(decision):
         raise ExplorerInputError(f"Relationship Review source body mismatch: {key}")
+    if (
+        anchor.decision_sha256 is not None or "batch_publication_sha256" in decision
+    ) and anchor.decision_sha256 != review_source_sha256(decision):
+        raise ExplorerInputError(f"Relationship Review Decision differs from the installed batch: {key}")
     return deepcopy(decision), deepcopy(review_source)
 
 
@@ -764,6 +768,13 @@ def assess_relationship_review_continuity(
                 or re.fullmatch(r"[0-9a-f]{40}", revision) is None
             ):
                 raise ExplorerInputError("Relationship Review requires a clean source snapshot")
+            # Legacy single-object comments do not bind the full Evidence digest.
+            if (
+                revision != decision["reviewed_source_snapshot"]["revision"]
+                and review_source.get("kind") != LOCAL_CONFIRMATION_SOURCE
+                and "batch_publication_sha256" not in decision
+            ):
+                raise ExplorerInputError("Relationship Review requires the original snapshot")
             material = _relationship_review_material(explorer, definition)
             if (
                 decision["inputs"] != material["inputs"]
