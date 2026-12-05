@@ -2,7 +2,8 @@
 contract_family: architecture-explorer-acceptance
 contract_version: 5
 contract_ref: architecture-explorer/v5
-status: proposed
+status: current
+effective_baseline: 95b819194755a8985069eec3c99d4b8bf2628d0e
 runtime_authority: false
 authority_issue: https://github.com/nnewlander/translate/issues/123
 implementation_issue: https://github.com/nnewlander/translate/issues/126
@@ -13,14 +14,14 @@ activation: candidate-head-acceptance-then-contract-status-only-switch
 content_delta_manifest_schema: architecture-explorer.content-delta-manifest.v1
 ---
 
-# Architecture Explorer v5 proposed acceptance contract
+# Architecture Explorer v5 current acceptance contract
 
 ## Contract status
 
-- current_contract: architecture-explorer/v4
+- current_contract: architecture-explorer/v5
 - target_contract: architecture-explorer/v5
-- target_status: proposed
-- effective_baseline: absent
+- target_status: current
+- effective_baseline: 95b819194755a8985069eec3c99d4b8bf2628d0e
 
 ## Inheritance and Delta
 
