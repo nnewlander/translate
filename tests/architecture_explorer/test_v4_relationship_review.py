@@ -552,8 +552,10 @@ def test_missing_decision_is_an_explicit_pending_relationship_projection() -> No
     }
 
 
+@pytest.mark.parametrize("cross_snapshot", [False, True], ids=["reviewed-snapshot", "new-revision"])
 def test_trusted_approved_relationship_projects_current_without_endpoint_approval(
     tmp_path: Path,
+    cross_snapshot: bool,
 ) -> None:
     explorer = _explorer()
     definitions = validate_relationship_review_definitions(_definition())
@@ -561,6 +563,10 @@ def test_trusted_approved_relationship_projects_current_without_endpoint_approva
     packet = build_relationship_review_packets(explorer, definitions)[key]
     decision, source, policy = _trusted_material(packet)
     state_path = tmp_path / "relationship-review-state.json"
+    if cross_snapshot:
+        explorer["source_facts"]["source_snapshot"]["revision"] = "3" * 40
+        with pytest.raises(ExplorerInputError, match="source snapshot mismatch"):
+            build_relationship_review_packets(explorer, definitions)
 
     update_relationship_review_state(
         explorer,
@@ -572,6 +578,12 @@ def test_trusted_approved_relationship_projects_current_without_endpoint_approva
         trust_policy=policy,
     )
     state = evaluate_relationship_review_state(decision, state_path)
+    assert state["status"] == "current"
+    assert state["continuity"] == "exact-match"
+    assert (
+        state["evaluated_source_snapshot"]["revision"]
+        == explorer["source_facts"]["source_snapshot"]["revision"]
+    )
     projected = project_relationship_reviews(
         explorer,
         definitions,
@@ -819,12 +831,13 @@ def test_semantics_direction_identity_and_evidence_changes_require_review(
         "snippet"
     ] = "def handoff():\n    return replacement()"
 
-    changed["source-snapshot"] = deepcopy(explorer)
-    changed["source-snapshot"]["source_facts"]["source_snapshot"][
-        "revision"
-    ] = "3" * 40
+    changed["same-id-other-project"] = {
+        **deepcopy(explorer),
+        "project": {"id": "itsdangerous"},
+    }
 
     for label, changed_explorer in changed.items():
+        changed_explorer["source_facts"]["source_snapshot"]["revision"] = "3" * 40
         state = update_relationship_review_state(
             changed_explorer,
             definitions[0],
@@ -837,7 +850,7 @@ def test_semantics_direction_identity_and_evidence_changes_require_review(
         assert (state["state"], state["continuity"]) == (
             "needs-review",
             "material-change",
-        )
+        ), label
 
 
 def test_missing_ambiguous_or_forged_sources_fail_closed() -> None:
