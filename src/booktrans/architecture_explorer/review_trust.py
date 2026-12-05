@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Any
 
 from .generator import ExplorerInputError
-from .review_source import _verify_owner_admin_review_source_against_anchor
+from .review_source import (
+    _verify_owner_admin_review_source_against_anchor,
+    review_source_sha256,
+)
+
+
+LOCAL_CONFIRMATION_SOURCE = "local-human-confirmation"
+LOCAL_IMPORT_NOTE = "Imported from a local human confirmation."
 
 
 @dataclass(frozen=True)
@@ -30,6 +37,36 @@ class ReviewTrustPolicy:
     """Host-owned policy; review input data can never populate this value."""
 
     anchors: tuple[ReviewApprovalAnchor, ...] = ()
+    local_decisions: frozenset[tuple[str, str]] = frozenset()
+
+
+def verify_local_decision(
+    decision: dict[str, Any], source: dict[str, Any], policy: ReviewTrustPolicy,
+) -> None:
+    source_digest = review_source_sha256(source)
+    if (
+        decision["source_receipt_sha256"] != source_digest
+        or (review_source_sha256(decision), source_digest) not in policy.local_decisions
+    ):
+        raise ExplorerInputError("Decision differs from the verified local confirmation")
+
+
+def project_review_source(source: dict[str, Any]) -> dict[str, Any]:
+    if source.get("kind") == LOCAL_CONFIRMATION_SOURCE:
+        return {
+            "status": LOCAL_CONFIRMATION_SOURCE,
+            "sha256": review_source_sha256(source),
+            **{key: value for key, value in source.items() if key != "kind"},
+        }
+    return {
+        "status": "trusted-owner-admin",
+        "sha256": review_source_sha256(source),
+        "repository": source.get("repository", {}).get("full_name"),
+        "comment_url": source.get("comment", {}).get("html_url"),
+        "author": source.get("comment", {}).get("user", {}).get("login"),
+        "author_association": source.get("comment", {}).get("author_association"),
+        "permission": source.get("permission", {}).get("permission"),
+    }
 
 
 # Installed only by a separately authorized Owner change.  CLI input, review

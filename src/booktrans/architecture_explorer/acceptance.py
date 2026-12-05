@@ -12,6 +12,7 @@ from typing import Any
 from .content_delta import (
     FIXED_BASE_REVISION,
     V4_FIXED_BASE_REVISION,
+    V5_FIXED_BASE_REVISION,
     ManifestValidationResult,
     read_git,
     validate_content_delta_manifest,
@@ -50,8 +51,20 @@ PROPOSED_V4_METADATA = {
     "activation": "candidate-head-acceptance-then-contract-status-only-switch",
     "content_delta_manifest_schema": "architecture-explorer.content-delta-manifest.v1",
 }
+PROPOSED_V5_METADATA = {
+    **PROPOSED_V4_METADATA,
+    "contract_version": "5",
+    "contract_ref": "architecture-explorer/v5",
+    "authority_issue": "https://github.com/nnewlander/translate/issues/123",
+    "implementation_issue": "https://github.com/nnewlander/translate/issues/126",
+    "fixed_starting_baseline": V5_FIXED_BASE_REVISION,
+    "proposed_spec_sha256": "a00091e80ca5ffb28c48533e30df121380300fb3cf9a4af30976aed5e0a6b0b3",
+    "inherits": "architecture-explorer/v4",
+}
+
 PROPOSED_CONTRACT_METADATA = {
-    entry["contract_ref"]: entry for entry in (APPROVED_PROPOSED_V3_METADATA, PROPOSED_V4_METADATA)
+    entry["contract_ref"]: entry
+    for entry in (APPROVED_PROPOSED_V3_METADATA, PROPOSED_V4_METADATA, PROPOSED_V5_METADATA)
 }
 
 

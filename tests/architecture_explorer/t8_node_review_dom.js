@@ -110,7 +110,8 @@
       if (expectedState === "current · exact-match") {
         const source = reviewData.source;
         assert(source?.status === "trusted-owner-admin", "Node fixture lacks a verified source");
-        assert(fact("可信来源")?.textContent === [source.author, source.author_association, source.permission].join(" · "), "Node verified author or permission is wrong");
+        const identity = ["历史审核 · 已独立验真", source.author, source.author_association, source.permission];
+        assert(fact("可信来源")?.textContent === identity.join(" · "), "Node history source, verified author or permission is wrong");
         assert(fact("Decision ID")?.textContent === reviewData.decision.decision_id, "Node Decision ID is wrong");
         assert(fact("来源收据")?.textContent === source.sha256, "Node Receipt is wrong");
         assert(fact("GitHub 评论")?.querySelector("a")?.href === source.comment_url, "Node comment link is wrong");

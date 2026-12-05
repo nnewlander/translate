@@ -95,7 +95,7 @@ def test_real_chrome_shows_independent_review_limits(
     .find(term => term.textContent === label)?.nextElementSibling;
   const checkSource = id => {
     const source = expected[id];
-    expect(fact("可信来源")?.textContent === [source.author, source.association, source.permission].join(" · "), `${id}: wrong verified author or permission`);
+    expect(fact("可信来源")?.textContent === ["历史审核 · 已独立验真", source.author, source.association, source.permission].join(" · "), `${id}: wrong verified author or permission`);
     expect(fact("Decision ID")?.textContent === source.decision_id, `${id}: wrong Decision ID`);
     expect(fact("来源收据")?.textContent === source.receipt, `${id}: wrong Receipt`);
     expect(fact("GitHub 评论")?.querySelector("a")?.href === source.comment_url, `${id}: wrong GitHub comment link`);

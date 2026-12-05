@@ -1,0 +1,9 @@
+{
+  "schema": "architecture-explorer.content-delta-manifest.v1",
+  "delta_id": "p0-v5",
+  "target_contract": "architecture-explorer/v5",
+  "base_revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+  "base_content_sha256": "226fec34e86406c4594cbc926a844fc53915eb987f334944aa445c9b80aa64a1",
+  "head_content_sha256": "226fec34e86406c4594cbc926a844fc53915eb987f334944aa445c9b80aa64a1",
+  "changes": []
+}

@@ -9,7 +9,7 @@ import re
 import shutil
 import sys
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, Callable
 
 from .candidate_fragments import RECURSIVE_CANDIDATE_FRAGMENT_SCHEMA, apply_candidate_fragments
 from .garden_layout import load_garden_layout
@@ -160,11 +160,11 @@ def build_candidate_site(
     write_site(data, output, web_assets)
 
 
-def build_bundle(
+def _build_bundle(
     repository: Path, manifest_path: Path, candidate_project: Path, output: Path, web_assets: Path,
-    *, translate_build_args: list[str], trusted_project: dict[str, Any],
+    *, write_translate: Callable[[Path, dict[str, Any]], None], trusted_project: dict[str, Any],
 ) -> None:
-    """Generate each project through its authoritative build entry point."""
+    """Assemble the default selector with separate, project-scoped sites."""
     entries = _document(manifest_path)["projects"]
     by_id = {entry["id"]: entry for entry in entries}
     if len(entries) != 2 or set(by_id) != {"translate", "itsdangerous"}:
@@ -201,22 +201,49 @@ def build_bundle(
             candidate_project, staged / "itsdangerous", web_assets,
             trusted_project=trusted_project, selector=True,
         )
-        if build_reviewed_site(
-            [
-                "build", *translate_build_args, "--repository", str(repository),
-                "--web-assets", str(web_assets),
-                "--output-directory", str((staged / "translate").relative_to(repository)),
-            ],
-            site_metadata={
-                "project": {field: translate[field] for field in ("id", "name")},
-                "project_page": project_page,
-            },
-        ) != 0:
-            raise ExplorerInputError("Original translate reviewed relationship build failed")
+        write_translate(staged / "translate", {
+            "project": {field: translate[field] for field in ("id", "name")},
+            "project_page": project_page,
+        })
         (staged / "index.html").write_text(template.replace("{{projects}}", cards), encoding="utf-8")
         shutil.copyfile(staged / "translate" / PROJECT_INK_STYLESHEET, staged / PROJECT_INK_STYLESHEET)
         staged.rename(output)
     print(f"site={output / 'index.html'}")
+
+
+def build_bundle(
+    repository: Path, manifest_path: Path, candidate_project: Path, output: Path, web_assets: Path,
+    *, translate_build_args: list[str], trusted_project: dict[str, Any],
+) -> None:
+    def write_translate(directory: Path, metadata: dict[str, Any]) -> None:
+        if build_reviewed_site(
+            [
+                "build", *translate_build_args, "--repository", str(repository.resolve()),
+                "--web-assets", str(web_assets),
+                "--output-directory", str(directory.relative_to(repository.resolve())),
+            ],
+            site_metadata=metadata,
+        ) != 0:
+            raise ExplorerInputError("Original translate reviewed relationship build failed")
+
+    _build_bundle(
+        repository, manifest_path, candidate_project, output, web_assets,
+        write_translate=write_translate, trusted_project=trusted_project,
+    )
+
+
+def build_projected_bundle(repository: Path, output: Path, web_assets: Path, translate: dict[str, Any]) -> None:
+    projects = web_assets.parent / "projects"
+    candidate = projects / "itsdangerous"
+
+    def write_translate(directory: Path, metadata: dict[str, Any]) -> None:
+        write_site({**translate, **metadata}, directory, web_assets)
+
+    _build_bundle(
+        repository, projects / "selector.json", candidate, output.relative_to(repository), web_assets,
+        write_translate=write_translate,
+        trusted_project=_document(ITS_DANGEROUS / "project.json"),
+    )
 
 
 def main() -> int:

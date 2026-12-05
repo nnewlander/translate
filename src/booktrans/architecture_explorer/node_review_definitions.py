@@ -26,6 +26,12 @@ from .node_review_packet import (
 )
 from .node_review_projection import attach_node_review_projection
 from .review_source import review_source_sha256
+from .review_trust import (
+    LOCAL_CONFIRMATION_SOURCE,
+    LOCAL_IMPORT_NOTE,
+    project_review_source,
+    verify_local_decision,
+)
 
 
 NODE_REVIEW_DEFINITIONS_SCHEMA = "architecture-explorer.node-review-definitions.v1"
@@ -525,7 +531,9 @@ def verify_node_review_v2_integrity(
         raise ExplorerInputError(f"Node Review Decision v2 object mismatch: {key}")
     if decision.get("result") not in ALLOWED_RESULTS:
         raise ExplorerInputError(f"Unsupported Node Review Decision v2 result: {key}")
-    if decision.get("review_notes") != "Imported from a pinned GitHub Owner/admin review source.":
+    local = review_source.get("kind") == LOCAL_CONFIRMATION_SOURCE
+    expected_note = LOCAL_IMPORT_NOTE if local else "Imported from a pinned GitHub Owner/admin review source."
+    if decision.get("review_notes") != expected_note:
         raise ExplorerInputError(f"Node Review Decision v2 import note mismatch: {key}")
     inputs = decision.get("inputs")
     if (
@@ -555,6 +563,9 @@ def verify_node_review_v2_integrity(
     if _canonical_sha256(claims) != inputs["claims_sha256"]:
         raise ExplorerInputError(f"Node Review Decision v2 Claims hash mismatch: {key}")
     rejected_node_review_claim_hashes(decision)
+    if local:
+        verify_local_decision(decision, review_source, trust_policy)
+        return deepcopy(decision), deepcopy(review_source)
     _matching_anchor(review_source, trust_policy)
     comment = review_source.get("comment", {})
     if decision.get("decision_id") != f"github-comment:{comment.get('id')}":
@@ -768,21 +779,10 @@ def project_node_reviews(
             )
         else:
             projection = "Unknown"
-        repository = verified_source.get("repository", {})
-        comment = verified_source.get("comment", {})
-        permission = verified_source.get("permission", {})
         reviews_by_key[key] = {
             "object_key": deepcopy(definition["object_key"]),
             "decision": verified_decision,
-            "source": {
-                "status": "trusted-owner-admin",
-                "sha256": review_source_sha256(verified_source),
-                "repository": repository.get("full_name"),
-                "comment_url": comment.get("html_url"),
-                "author": comment.get("user", {}).get("login"),
-                "author_association": comment.get("author_association"),
-                "permission": permission.get("permission"),
-            },
+            "source": project_review_source(verified_source),
             "state": {
                 field: deepcopy(state[field])
                 for field in (

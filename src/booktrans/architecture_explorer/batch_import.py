@@ -39,10 +39,11 @@ from .relationship_review import (
     verify_relationship_review_integrity,
 )
 from .review_source import review_source_sha256
-from .review_trust import ReviewTrustPolicy, match_trusted_review_source
+from .review_trust import ReviewTrustPolicy, match_trusted_review_source, verify_local_decision
 
 
 IMPORT_MANIFEST_SCHEMA = "architecture-explorer.batch-import.v1"
+LOCAL_IMPORT_MANIFEST_SCHEMA = "architecture-explorer.local-batch-import.v1"
 FaultInjector = Callable[[str, str | None], None]
 
 
@@ -62,7 +63,11 @@ def _preflight(
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, Any]]:
     errors: list[dict[str, Any]] = []
     try:
-        decisions = decided_objects(confirmation, batch)
+        decisions = (
+            {key: value for key, value in confirmation["decisions"].items()
+             if value["result"] != "DEFERRED"}
+            if "confirmation_id" in anchor_batch else decided_objects(confirmation, batch)
+        )
     except (ExplorerInputError, KeyError, TypeError) as exc:
         return [_error("FIRST_CONFIRMATION", str(exc))], {}, {}
 
@@ -203,7 +208,9 @@ def _write_json(path: Path, value: Any) -> None:
     )
 
 
-def _material_directory_name(key: str) -> str:
+def _material_directory_name(key: str, *, local: bool = False) -> str:
+    if local:
+        return review_source_sha256({"key": key})[:24]
     kind, object_id = key.split("::", 1)
     return f"{kind}__{quote(object_id, safe='').replace('.', '%2E')}"
 
@@ -230,14 +237,18 @@ def _read_manifest(directory: Path) -> dict[str, Any]:
     if directory.is_symlink() or manifest_path.is_symlink() or _inside_staging(directory):
         raise ExplorerInputError("Expected a published review batch directory")
     manifest = _read_json_object(manifest_path)
+    authority_field = {
+        IMPORT_MANIFEST_SCHEMA: "installation_sha256",
+        LOCAL_IMPORT_MANIFEST_SCHEMA: "confirmation_id",
+    }.get(manifest.get("schema"))
     fields = {
         "schema", "batch_id", "batch_sha256", "confirmation_sha256",
-        "installation_sha256", "assessed_at", "imported_objects",
+        authority_field, "assessed_at", "imported_objects",
         "pending_objects", "objects", "import_sha256",
     }
     if (
-        set(manifest) != fields
-        or manifest["schema"] != IMPORT_MANIFEST_SCHEMA
+        authority_field is None
+        or set(manifest) != fields
         or manifest["import_sha256"] != review_source_sha256({
             key: value for key, value in manifest.items() if key != "import_sha256"
         })
@@ -259,9 +270,12 @@ def _read_batch_files(
     initial_state: bool = False,
 ) -> dict[str, PublishedReview]:
     keys = set(installed["objects"])
+    local = "confirmation_id" in installed
+    authority = "confirmation_id" if local else "installation_sha256"
     if (
-        any(manifest[field] != installed[field] for field in (
-            "batch_id", "batch_sha256", "confirmation_sha256", "installation_sha256"
+        manifest["schema"] != (LOCAL_IMPORT_MANIFEST_SCHEMA if local else IMPORT_MANIFEST_SCHEMA)
+        or any(manifest[field] != installed[field] for field in (
+            "batch_id", "batch_sha256", "confirmation_sha256", authority
         ))
         or manifest["imported_objects"] != sorted(keys)
         or not isinstance(manifest["objects"], dict)
@@ -272,13 +286,13 @@ def _read_batch_files(
     records = {}
     try:
         if objects_directory.is_symlink() or {path.name for path in objects_directory.iterdir()} != {
-            _material_directory_name(key) for key in installed["objects"]
+            _material_directory_name(key, local=local) for key in installed["objects"]
         }:
             raise ExplorerInputError("Incomplete published review batch")
     except OSError as exc:
         raise ExplorerInputError("Unreadable published review objects directory") from exc
     for key, anchor in installed["objects"].items():
-        material_dir = objects_directory / _material_directory_name(key)
+        material_dir = objects_directory / _material_directory_name(key, local=local)
         decision_path, source_path, state_path = (
             material_dir / name for name in ("decision.json", "source.json", "state.json")
         )
@@ -302,7 +316,7 @@ def _read_batch_files(
             or set(hashes) != {"decision_sha256", "source_receipt_sha256", "state_sha256"}
             or decision.get("object_key") != anchor["object_key"]
             or decision.get("decision_id") != anchor["decision_id"]
-            or "batch_publication_sha256" not in decision
+            or (not local and "batch_publication_sha256" not in decision)
             or hashes["decision_sha256"] != anchor["decision_sha256"]
             or hashes["decision_sha256"] != review_source_sha256(decision)
             or hashes["source_receipt_sha256"] != anchor["source_receipt_sha256"]
@@ -311,7 +325,10 @@ def _read_batch_files(
         ):
             raise ExplorerInputError(f"Published review batch material differs: {key}")
         if policy is not None:
-            match_trusted_review_source(source, policy, label=key)
+            if local:
+                verify_local_decision(decision, source, policy)
+            else:
+                match_trusted_review_source(source, policy, label=key)
         evaluate = (
             evaluate_node_review_v2_state if key.startswith("candidate-node::")
             else evaluate_relationship_review_state
@@ -335,6 +352,8 @@ def read_published_review_batch(
     from .trusted_batch_review import host_anchor_installation_path, installed_anchor_trust_policy
 
     manifest = _read_manifest(directory)
+    if manifest["schema"] != IMPORT_MANIFEST_SCHEMA:
+        raise ExplorerInputError("Local batch requires its verified confirmation")
     installed = _read_json_object(host_anchor_installation_path(manifest["installation_sha256"]))
     if installed.get("installation_sha256") != manifest["installation_sha256"]:
         raise ExplorerInputError("Host installation does not match the manifest digest")
@@ -391,6 +410,7 @@ def _import_review_batch(
 ) -> dict[str, Any]:
     """Validate a complete batch, then publish all review state atomically."""
 
+    local = "confirmation_id" in anchor_batch
     errors, verified_materials, plan = _preflight(
         explorer,
         batch,
@@ -437,6 +457,9 @@ def _import_review_batch(
     try:
         parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(prefix=f".{batch_directory.name}.staging-", dir=parent))
+        if local:
+            (staging / "objects").mkdir()
+            _write_json(staging / "confirmation.json", confirmation)
         node_materials = {}
         relationship_explorer = explorer
         object_records = {}
@@ -445,7 +468,7 @@ def _import_review_batch(
             key=lambda value: (not value.startswith("candidate-node::"), value),
         ):
             material = verified_materials[key]
-            directory = staging / "objects" / _material_directory_name(key)
+            directory = staging / "objects" / _material_directory_name(key, local=local)
             directory.mkdir(parents=True)
             _write_json(directory / "decision.json", material["decision"])
             _write_json(directory / "source.json", material["source"])
@@ -498,12 +521,13 @@ def _import_review_batch(
             }
             if fault_injector is not None:
                 fault_injector("after-object-staged", key)
+        authority = "confirmation_id" if local else "installation_sha256"
         manifest = {
-            "schema": IMPORT_MANIFEST_SCHEMA,
+            "schema": LOCAL_IMPORT_MANIFEST_SCHEMA if local else IMPORT_MANIFEST_SCHEMA,
             "batch_id": anchor_batch["batch_id"],
             "batch_sha256": batch["batch_sha256"],
-            "confirmation_sha256": confirmation["confirmation_sha256"],
-            "installation_sha256": anchor_batch["installation_sha256"],
+            "confirmation_sha256": anchor_batch["confirmation_sha256"],
+            authority: anchor_batch[authority],
             "assessed_at": assessed_at,
             "imported_objects": sorted(verified_materials),
             "pending_objects": plan["pending_objects"],

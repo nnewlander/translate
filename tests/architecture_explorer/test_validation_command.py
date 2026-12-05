@@ -114,9 +114,12 @@ def _candidate_head_from_committed_contract(repository: Path) -> str:
     head = _git(repository, "rev-parse", "HEAD")
     current = select_acceptance_contract(repository, revision=head)
     v3_revision = head
-    if current.current_contract == "architecture-explorer/v4":
-        v3_revision = current.target_metadata["effective_baseline"]
-        _git(repository, "merge-base", "--is-ancestor", v3_revision, head)
+    for version in ("v5", "v4"):
+        if current.current_contract == f"architecture-explorer/{version}":
+            previous = current.target_metadata["effective_baseline"]
+            _git(repository, "merge-base", "--is-ancestor", previous, v3_revision)
+            v3_revision = previous
+            current = select_acceptance_contract(repository, revision=v3_revision)
     selection = select_acceptance_contract(
         repository,
         target_contract="architecture-explorer/v3",

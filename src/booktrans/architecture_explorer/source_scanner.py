@@ -2209,12 +2209,8 @@ def scan_python_source_facts(repository: Path) -> dict[str, Any]:
     return result
 
 
-def attach_python_source_facts(
-    explorer: dict[str, Any],
-    source_facts: dict[str, Any],
-) -> dict[str, Any]:
-    """Bind independently hashed source facts to an Explorer payload."""
-
+def validate_python_source_facts_digest(source_facts: dict[str, Any]) -> str:
+    """Return the declared Source Facts digest after checking its contents."""
     if source_facts.get("schema") != SOURCE_FACTS_SCHEMA:
         raise ExplorerInputError("Unsupported Python source facts schema")
     claimed_digest = source_facts.get("deterministic_facts_sha256")
@@ -2227,6 +2223,15 @@ def attach_python_source_facts(
         _canonical_bytes(digest_input)
     ):
         raise ExplorerInputError("Python source facts hash does not match its contents")
+    return claimed_digest
+
+
+def attach_python_source_facts(
+    explorer: dict[str, Any],
+    source_facts: dict[str, Any],
+) -> dict[str, Any]:
+    """Bind independently hashed source facts to an Explorer payload."""
+    claimed_digest = validate_python_source_facts_digest(source_facts)
     _validate_definition_index(source_facts)
     _validate_call_facts(source_facts)
     explorer_digest = explorer.get("deterministic_content_sha256")
@@ -2255,4 +2260,5 @@ __all__ = [
     "SOURCE_ROOTS",
     "attach_python_source_facts",
     "scan_python_source_facts",
+    "validate_python_source_facts_digest",
 ]

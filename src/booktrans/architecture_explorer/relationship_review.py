@@ -23,6 +23,12 @@ from .node_review_packet import (
 from .node_review_definitions import rejected_node_review_claim_hashes
 from .review_source import review_source_sha256
 from .review_trust import (
+    LOCAL_CONFIRMATION_SOURCE,
+    LOCAL_IMPORT_NOTE,
+    project_review_source,
+    verify_local_decision,
+)
+from .review_trust import (
     ReviewApprovalAnchor,
     ReviewTrustPolicy,
     match_trusted_review_source,
@@ -560,7 +566,9 @@ def verify_relationship_review_integrity(
         raise ExplorerInputError(f"Relationship Review Decision object mismatch: {key}")
     if decision.get("result") not in ALLOWED_RESULTS:
         raise ExplorerInputError(f"Unsupported Relationship Review result: {key}")
-    if decision.get("review_notes") != RELATIONSHIP_REVIEW_IMPORT_NOTE:
+    local = review_source.get("kind") == LOCAL_CONFIRMATION_SOURCE
+    expected_note = LOCAL_IMPORT_NOTE if local else RELATIONSHIP_REVIEW_IMPORT_NOTE
+    if decision.get("review_notes") != expected_note:
         raise ExplorerInputError(f"Relationship Review import note mismatch: {key}")
     inputs = decision.get("inputs")
     if (
@@ -585,6 +593,9 @@ def verify_relationship_review_integrity(
         or _canonical_sha256(claims) != inputs["claims_sha256"]
     ):
         raise ExplorerInputError(f"Relationship Review Claims are invalid: {key}")
+    if local:
+        verify_local_decision(decision, review_source, trust_policy)
+        return deepcopy(decision), deepcopy(review_source)
     _matching_anchor(review_source, trust_policy)
     comment = review_source.get("comment", {})
     if decision.get("decision_id") != f"github-comment:{comment.get('id')}":
@@ -758,10 +769,18 @@ def assess_relationship_review_continuity(
             and prior_status in {"needs-review", "unknown"}
             and (status == "current" or prior_status == "unknown")
         ):
+            prior_reasons = prior_state["reasons"]
+            # V6 projections record the effective disposition and reasons,
+            # but omit continuity detail. Keep it if this assessment can
+            # reproduce that disposition; otherwise the detail is missing.
+            if "continuity" in prior_state:
+                continuity = prior_state["continuity"]
+                locations = list(prior_state.get("current_evidence_locations", []))
+            elif (status, reasons) != (prior_status, prior_reasons):
+                continuity = "missing"
+                locations = []
             status = prior_status
-            continuity = prior_state["continuity"]
-            reasons = list(prior_state["reasons"])
-            locations = list(prior_state.get("current_evidence_locations", []))
+            reasons = list(prior_reasons)
     return {
         "object_key": deepcopy(decision["object_key"]),
         "status": status,
@@ -989,13 +1008,7 @@ def project_relationship_reviews(
             "reasons": deepcopy(assessment["reasons"]),
             "retained_unknowns": deepcopy(unknowns),
             "source": {
-                "status": "trusted-owner-admin",
-                "sha256": review_source_sha256(source),
-                "repository": source.get("repository", {}).get("full_name"),
-                "comment_url": source.get("comment", {}).get("html_url"),
-                "author": source.get("comment", {}).get("user", {}).get("login"),
-                "author_association": source.get("comment", {}).get("author_association"),
-                "permission": source.get("permission", {}).get("permission"),
+                **project_review_source(source),
                 "decision_id": decision["decision_id"],
             },
         }
