@@ -105,6 +105,28 @@ def _snapshot(document: dict[str, Any], project_id: str, source: dict[str, str],
     raise ExplorerInputError(f"SOURCE_SNAPSHOT: {label} does not identify the exact clean checkout")
 
 
+def read_v6_provenance(binding: dict[str, str], source: dict[str, str]) -> dict[str, Any]:
+    page = Path(binding["path"])
+    if page.name != "explorer-data.json" or page.parent.name != "standalone":
+        raise ExplorerInputError("A complete V6 build is required for publication")
+    path = page.parents[1] / "provenance.json"
+    try:
+        raw = path.read_bytes()
+    except OSError as error:
+        raise ExplorerInputError("Required V6 build provenance is unavailable") from error
+    if hashlib.sha256(raw).hexdigest() != binding["provenance_sha256"]:
+        raise ExplorerInputError("Bound V6 build provenance changed")
+    provenance = _json_object(raw)
+    if (
+        any(provenance.get(field) != source[field] for field in ("revision", "tree"))
+        or provenance.get("standalone", {}).get(page.name) != binding["sha256"]
+        or not isinstance(provenance.get("review_state"), dict)
+        or not isinstance(provenance.get("derived_inputs"), dict)
+    ):
+        raise ExplorerInputError("V6 build provenance differs from the bound build")
+    return provenance
+
+
 def prepare_owner_review_request(
     *,
     repository: Path,
@@ -142,6 +164,14 @@ def prepare_owner_review_request(
                 raise ExplorerInputError(f"PACKET_CHANGED: {label} could not reproduce the review Packet") from error
             if target_batch != batch:
                 raise ExplorerInputError(f"PACKET_CHANGED: {label} produced a different review Packet")
+    page = Path(build_binding["path"])
+    if project_id == "translate" and (page.parent.name, page.name) == ("standalone", "explorer-data.json"):
+        provenance = page.parents[1] / "provenance.json"
+        try:
+            build_binding["provenance_sha256"] = hashlib.sha256(provenance.read_bytes()).hexdigest()
+        except OSError as error:
+            raise ExplorerInputError("Required V6 build provenance is unavailable") from error
+        read_v6_provenance(build_binding, source)
     if _clean_checkout(repository) != {k: source[k] for k in ("revision", "tree", "worktree_state")}:
         raise ExplorerInputError("SOURCE_SNAPSHOT: the checkout changed during review preflight")
     request = {
@@ -224,7 +254,7 @@ def owner_review_confirmation_path(repository: Path, request: dict[str, Any]) ->
     return path
 
 
-def check_owner_review_request(repository: Path, request: dict[str, Any]) -> None:
+def check_owner_review_request(repository: Path, request: dict[str, Any]) -> dict[str, Any] | None:
     """Check the prepared request and its current inputs before display or submission."""
     _check_request(request)
     repository = repository.resolve()
@@ -236,10 +266,12 @@ def check_owner_review_request(repository: Path, request: dict[str, Any]) -> Non
     for field in ("review_data", "import_data", "build_data"):
         binding = request[field]
         document, current = _read_data(Path(binding["path"]), field.upper())
-        if (current != binding or Path(current["path"]).is_relative_to(target)
+        if (current != {key: binding[key] for key in ("path", "sha256")} or Path(current["path"]).is_relative_to(target)
                 or _snapshot(document, request["project_id"], source, field.upper())
                 != approved_source["source_facts_sha256"]):
             raise ExplorerInputError(f"{field.upper()}: input changed or overlaps publication")
+    build = request["build_data"]
+    return read_v6_provenance(build, approved_source) if "provenance_sha256" in build else None
 
 
 def _validate_local_decisions(request: dict[str, Any], decisions: dict[str, Any]) -> None:

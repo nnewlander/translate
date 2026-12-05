@@ -55,11 +55,15 @@ def _json(path: Path) -> dict[str, Any]:
     return value
 
 
-def _load_bound_data(binding: dict[str, str]) -> dict[str, Any]:
+def _bound_bytes(binding: dict[str, str]) -> bytes:
     data = Path(binding["path"]).read_bytes()
     if sha256(data).hexdigest() != binding["sha256"]:
         raise ExplorerInputError(f"Bound Explorer data changed: {binding['path']}")
-    return json.loads(data)
+    return data
+
+
+def _load_bound_data(binding: dict[str, str]) -> dict[str, Any]:
+    return json.loads(_bound_bytes(binding))
 
 
 def _atomic_text(path: Path, text: str) -> None:
@@ -295,52 +299,6 @@ def _read_active(root: Path, version: str) -> dict[str, Any]:
     return _verify_version(root, version)
 
 
-def _check_historical_reviews(
-    repository: Path, data: dict[str, Any],
-) -> dict[str, tuple[PublishedReview, ReviewTrustPolicy]]:
-    """Resolve historical selections to independently verified archive records."""
-    selections = {
-        key: review
-        for field in _REVIEW_PROJECTIONS
-        for key, review in data.get(field, {}).get("objects", {}).items()
-        if review.get("source", {}).get("status") == "trusted-owner-admin"
-    }
-    if not selections:
-        return {}
-    historical = {}
-    for published in sorted((repository / "architecture-explorer/reviews").glob("*/published")):
-        records, policy = read_published_review_batch(published)
-        historical.update({
-            (key, review_source_sha256(item.source)): (item, policy)
-            for key, item in records.items()
-        })
-    verified = {}
-    for key, selected in selections.items():
-        source = selected["source"]
-        match = historical.get((key, source["sha256"]))
-        if match is None:
-            raise ExplorerInputError(f"Historical review lacks independently verified material: {key}")
-        verified[key] = match
-        item, _ = match
-        decision = item.decision
-        if key.startswith("candidate-node::"):
-            if selected["decision"] != decision:
-                raise ExplorerInputError(f"Historical Node Decision changed: {key}")
-            continue
-        evidence = next(claim["value"] for claim in decision["claims"] if claim["kind"] == "CANDIDATE_EVIDENCE")
-        scope = [{
-            "object_key": decision["object_key"],
-            "reviewed_source_snapshot": decision["reviewed_source_snapshot"],
-            "claims_sha256": decision["inputs"]["claims_sha256"],
-            "evidence_ids": [item["evidence_id"] for item in evidence],
-            "decision_id": decision["decision_id"],
-        }] if decision["result"] == "APPROVED" else []
-        if (selected["result"] != decision["result"] or selected["approved_scope"] != scope
-                or source["decision_id"] != decision["decision_id"]):
-            raise ExplorerInputError(f"Historical Relationship Decision or approved scope changed: {key}")
-    return verified
-
-
 def _definitions(
     nodes: dict[str, Any] | None, relationships: dict[str, Any] | None,
 ) -> dict[str, dict[str, Any]]:
@@ -355,70 +313,56 @@ def _definitions(
     }
 
 
-def _v6_state_artifacts(request: dict[str, Any]) -> tuple[Path, dict[str, str]] | None:
-    binding = request["build_data"]
-    page = Path(binding["path"])
-    if page.name != "explorer-data.json":
-        return None
-    if page.parent.name == "standalone":
-        root, entry, relative = page.parents[1], "standalone", page.name
-    elif (page.parent.name, page.parents[1].name) == ("translate", "bundle"):
-        root, entry, relative = page.parents[2], "bundle", "translate/explorer-data.json"
-    else:
-        return None
-    path = _local_path(root, "provenance.json")
-    if not path.is_file():
-        return None
-    provenance = _json(path)
-    if (
-        any(provenance.get(field) != request["source"][field] for field in ("revision", "tree"))
-        or provenance.get(entry, {}).get(relative) != binding["sha256"]
-        or not isinstance(provenance.get("derived_inputs"), dict)
-    ):
-        raise ExplorerInputError("Historical State provenance differs from the bound build")
-    return root, provenance["derived_inputs"]
-
-
-def _historical_state(
-    item: PublishedReview, artifacts: tuple[Path, dict[str, str]] | None, source: dict[str, str],
-) -> dict[str, Any]:
-    archived = _json(item.directory / "state.json")
-    if artifacts is None:
-        return archived
-    root, hashes = artifacts
-    archive = item.directory.parents[2].name
-    relative = (Path(archive) / item.directory.relative_to(item.directory.parents[1]) / "state.json").as_posix()
-    if relative not in hashes:
-        return archived
-    path = _local_path(root, f"state/{relative}")
-    state = _load_bound_data({"path": str(path), "sha256": hashes[relative]})
-    snapshot = {key: value for key, value in source.items() if key != "tree"}
-    if (
-        state["evaluated_source_snapshot"] != snapshot
-        or any(state[field] != archived[field] for field in ("decision_id", "object_key"))
-        or (state["state"] == "current" and archived["state"] != "current")
-        or (archived["state"] == "unknown" and state["state"] != "unknown")
-    ):
-        raise ExplorerInputError("Historical State differs from the verified Decision or its bound assessment")
-    return state
+def _historical_reviews(
+    repository: Path, request: dict[str, Any], provenance: dict[str, Any],
+) -> tuple[dict[str, tuple[PublishedReview, ReviewTrustPolicy, dict[str, Any]]], list[dict[str, str]]]:
+    root = Path(request["build_data"]["path"]).parents[1]
+    snapshot = {key: value for key, value in request["source"].items() if key != "tree"}
+    verified = {}
+    batches = {}
+    bindings = []
+    for key, selection in provenance["review_state"].items():
+        batch = selection["batch"]
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+", batch):
+            raise ExplorerInputError("Invalid V6 historical archive name")
+        if batch not in batches:
+            batches[batch] = read_published_review_batch(repository / "architecture-explorer/reviews" / batch / "published")
+        records, policy = batches[batch]
+        item = records.get(key)
+        if item is None:
+            raise ExplorerInputError(f"Historical Decision is missing from its V6 archive: {key}")
+        path = item.directory.relative_to(item.directory.parents[1]) / "state.json"
+        relative = (Path(batch) / path).as_posix()
+        digest = provenance["derived_inputs"].get(relative)
+        if not digest:
+            raise ExplorerInputError(f"Required V6 derived State is missing from provenance: {key}")
+        state_path = _local_path(root, f"state/{relative}")
+        binding = {"path": str(state_path), "sha256": digest}
+        try:
+            state = _load_bound_data(binding)
+        except OSError as error:
+            raise ExplorerInputError(f"Required V6 derived State is unavailable: {key}") from error
+        if (
+            not _matches_decision(state, item.decision)
+            or state["evaluated_source_snapshot"] != snapshot
+            or any(state[field] != selection[field] for field in ("state", "continuity"))
+        ):
+            raise ExplorerInputError(f"V6 derived State differs from its bound assessment: {key}")
+        verified[key] = item, policy, state
+        bindings.append(binding)
+    return verified, bindings
 
 
 def _include_historical_reviews(
-    selected: dict[str, tuple[PublishedReview, ReviewTrustPolicy]],
+    selected: dict[str, tuple[PublishedReview, ReviewTrustPolicy, dict[str, Any]]],
     definitions: dict[str, Any],
     materials: dict[str, dict[str, Any]],
     policy: ReviewTrustPolicy,
     prior_states: dict[str, Any],
-    request: dict[str, Any],
 ) -> ReviewTrustPolicy:
     anchors = list(policy.anchors)
     by_archive = {}
-    fallback_keys = {
-        key for key, (item, _) in selected.items()
-        if key not in materials and not _matches_decision(prior_states.get(key), item.decision)
-    }
-    artifacts = _v6_state_artifacts(request) if fallback_keys else None
-    for key, (item, historical_policy) in selected.items():
+    for key, (item, historical_policy, state) in selected.items():
         if key in materials:
             continue
         archive = item.directory.parents[2]
@@ -433,8 +377,8 @@ def _include_historical_reviews(
             raise ExplorerInputError(f"Historical Definition differs from the reviewed Packet: {key}")
         definitions[key] = definition
         materials[key] = {"decision": item.decision, "source": item.source}
-        if key in fallback_keys:
-            prior_states[key] = _historical_state(item, artifacts, request["source"])
+        if not _matches_decision(prior_states.get(key), item.decision):
+            prior_states[key] = state
         anchors.extend(historical_policy.anchors)
     return ReviewTrustPolicy(tuple(dict.fromkeys(anchors)), policy.local_decisions)
 
@@ -557,10 +501,10 @@ def publish_local_reviews(
     stage = "confirmation"
     root = None
     try:
-        if request["project_id"] == "translate":
-            root = owner_review_release_directory(repository, "translate")
-        expected = _rebuild_request(repository, request, node_definitions, relationship_definitions)
-        check_owner_review_request(repository, request)
+        if request["project_id"] != "translate":
+            raise ExplorerInputError("The Translate release consumer requires the translate project")
+        root = owner_review_release_directory(repository, "translate")
+        expected = request
         slot = owner_review_confirmation_path(repository, expected)
         record = read_owner_review_confirmation(slot, expected)
         confirmation_id = record["confirmation_id"]
@@ -569,7 +513,7 @@ def publish_local_reviews(
         stage = "publication-lock"
         with local_publication_lock(_local_path(root, ".publish.lock")):
             stage = "confirmation"
-            check_owner_review_request(repository, expected)
+            provenance = check_owner_review_request(repository, expected)
             if read_owner_review_confirmation(slot, expected) != record:
                 raise ExplorerInputError("Local confirmation changed before import")
             current = _current(root)
@@ -580,10 +524,23 @@ def publish_local_reviews(
                     raise ExplorerInputError("Late confirmation cannot replace the effective release")
                 _read_active(root, current["active"])
 
+            if same_version:
+                stage = "readback"
+                version = active["version"]
+                manifest = _read_active(root, version)
+                read_local_reviews(_archive_path(root, "imports", confirmation_id), record)
+                readback = _pairs(_version_directory(root, version), expected, record, _decision_origins(manifest))
+                return {"status": "already-published", **manifest, "objects": readback}
+
+            stage = "build-input"
+            if provenance is None:
+                raise ExplorerInputError("A complete V6 build is required for publication")
+            history, state_bindings = _historical_reviews(repository, expected, provenance)
+
             stage = "import"
             imports = _archive_path(root, "imports", confirmation_id)
             import_data = _load_bound_data(expected["import_data"])
-            history = _check_historical_reviews(repository, import_data)
+            import_data = {key: value for key, value in import_data.items() if key not in _REVIEW_PROJECTIONS}
             imported, materials, policy = import_local_reviews(
                 path=slot, expected_request=expected, explorer=import_data,
                 node_definitions=node_definitions, relationship_definitions=relationship_definitions,
@@ -593,12 +550,6 @@ def publish_local_reviews(
             archive = _archive_path(root, "definitions", confirmation_id)
             archive.parent.mkdir(exist_ok=True)
             write_review_artifact(archive, definitions)
-            if same_version:
-                stage = "readback"
-                version = active["version"]
-                manifest = _read_active(root, version)
-                readback = _pairs(_version_directory(root, version), expected, record, _decision_origins(manifest))
-                return {"status": "already-published", **manifest, "objects": readback}
 
             stage = "build"
             # The active version anchors the switch. The latest version also
@@ -608,8 +559,6 @@ def publish_local_reviews(
             destination = _version_directory(root, version)
             destination.parent.mkdir(exist_ok=True)
             data = _load_bound_data(expected["build_data"])
-            if expected["build_data"] != expected["import_data"]:
-                history = _check_historical_reviews(repository, data)
             excluded = {*_REVIEW_PROJECTIONS, "view_projection", "view_projection_content_sha256"}
             data = {key: value for key, value in data.items() if key not in excluded}
             prior_states = {}
@@ -623,7 +572,7 @@ def publish_local_reviews(
                 policy = ReviewTrustPolicy(local_decisions=policy.local_decisions | prior_policy.local_decisions)
                 prior_states = dict(previous.get("states", {}))
             policy = _include_historical_reviews(
-                history, definitions, materials, policy, prior_states, expected,
+                history, definitions, materials, policy, prior_states,
             )
             origins = {
                 key: material["source"]["confirmation_id"] for key, material in materials.items()
@@ -668,6 +617,8 @@ def publish_local_reviews(
             if fault_injector is not None:
                 fault_injector("before-switch", None)
             check_owner_review_request(repository, expected)
+            for binding in state_bindings:
+                _bound_bytes(binding)
             if read_owner_review_confirmation(slot, expected) != record:
                 raise ExplorerInputError("Local confirmation changed before switching")
             _verify_version(root, version)
@@ -736,6 +687,8 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "submit":
                 if request["project_id"] != "translate" or args.request_sha256 != request["request_sha256"]:
                     raise ExplorerInputError("Request no longer matches the displayed Translate batch")
+                if "provenance_sha256" not in request["build_data"]:
+                    raise ExplorerInputError("A complete V6 build is required for publication")
                 if _rebuild_request(args.repository, request, nodes, relationships) != request:
                     raise ExplorerInputError("Actual definitions differ from the displayed request")
                 decisions = _json(args.decisions)

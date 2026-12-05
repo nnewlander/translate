@@ -18,6 +18,8 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 
 先用既有 `prepare` 生成请求。展示 `preview` 的材料，并保留同次输出的 `request_sha256` 和 `objects` 编号对应关系。`preview --details` 可展开同一批次的完整审核材料。已提交批次直接读回原记录。
 
+正式发布的 `--build-data` 使用 [V6 组合构建](v6-combined-build.md) 生成的 `standalone/explorer-data.json`。保留同一构建目录的 `provenance.json` 和索引所选的派生 State。程序自动绑定并核对这些材料，从已验真档案读取历史 Decision。复制的页面可以离线浏览。若正式发布材料缺失或错配，恢复原构建材料后用原确认继续发布。
+
 仅在 Owner 明确决定并授权发布之后，按上面保存的编号对应关系写入逐对象决定 JSON，键使用稳定对象 ID，值例如 `{"result":"APPROVED"}`。可用结果为 `APPROVED`、`REJECTED`、`DEFERRED`，只录明确决定。批准默认完整 Packet 范围。将原展示摘要传给 `submit`，不要从待提交文件重新取摘要替代。使用同一请求与同一决定重试。遇到不同内容时停下处理差异。
 
 `local_release submit` 使用原有 T1 接口落盘 `local-human-confirmation`，随后在同一次命令中重建 Packet、核对确认、导入、更新 State、构建和读回。定义参数使用准备请求时的文件。只有一个对象类型时，省略另一个定义参数。未提及对象保持 Pending。显式暂缓记入确认历史，沿用已有适用决定。历史审核继续通过原信任材料验真。

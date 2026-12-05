@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from shutil import copytree
+import subprocess
 import threading
 
 import pytest
@@ -24,6 +25,7 @@ from booktrans.architecture_explorer.owner_review import (
 from booktrans.architecture_explorer.relationship_review import (
     evaluate_relationship_review_state,
     project_relationship_reviews,
+    stable_review_object_key,
     update_relationship_review_state,
     validate_relationship_review_definitions,
 )
@@ -40,7 +42,7 @@ APPROVED = {"result": "APPROVED", "scope": "FULL_PACKET"}
 
 
 @pytest.fixture
-def release_inputs(review_inputs):
+def release_inputs(review_inputs, tmp_path):
     inputs, _, _ = review_inputs
     data = json.loads(inputs["build_data"].read_bytes())
     data["architecture"] = {"modules": [{"id": "production-control"}], "relationships": []}
@@ -56,7 +58,7 @@ def release_inputs(review_inputs):
     facts["deterministic_facts_sha256"] = hashlib.sha256(canonical_bytes(facts)).hexdigest()
     for name in ("build_data", "import_data", "review_data"):
         inputs[name].write_text(json.dumps(data), encoding="utf-8")
-    return inputs
+    return bind_v6_states(inputs, data, [], tmp_path / "initial-build")
 
 
 def submit(inputs, decisions, *, edit_input=False):
@@ -105,15 +107,22 @@ def bind_v6_states(inputs, data, states, directory):
     page.parent.mkdir(parents=True)
     page.write_text(json.dumps(data), encoding="utf-8")
     derived = {}
+    selections = {}
     for record, state in states:
         relative = record.directory.relative_to(record.directory.parents[1])
         path = directory / "state" / record.directory.parents[2].name / relative / "state.json"
         path.parent.mkdir(parents=True)
         path.write_bytes(state.read_bytes())
         derived[path.relative_to(directory / "state").as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
-    source = prepare_owner_review_request(**inputs)["source"]
+        value = json.loads(state.read_bytes())
+        key = stable_review_object_key(record.decision["object_key"])
+        selections[key] = {"batch": record.directory.parents[2].name,
+                           "state": value["state"], "continuity": value["continuity"]}
+    revision, tree = subprocess.check_output(
+        ["git", "rev-parse", "HEAD", "HEAD^{tree}"], cwd=inputs["repository"], text=True,
+    ).splitlines()
     (directory / "provenance.json").write_text(json.dumps({
-        "revision": source["revision"], "tree": source["tree"], "derived_inputs": derived,
+        "revision": revision, "tree": tree, "derived_inputs": derived, "review_state": selections,
         "standalone": {page.name: hashlib.sha256(page.read_bytes()).hexdigest()},
     }), encoding="utf-8")
     return {**inputs, "build_data": page}
@@ -175,6 +184,11 @@ def test_translate_release_does_not_inherit_another_instances_local_decision(
         "review_data": data,
     }
     request, _ = submit(target, {approved: APPROVED})
+    with pytest.raises(ExplorerInputError, match="V6 build"):
+        publish(target, request)
+    assert not (target["publish_target"] / "active.js").exists()
+    target = bind_v6_states(target, source_page, [], tmp_path / "complete")
+    request, _ = submit(target, {approved: APPROVED})
     result = publish(target, request)
     _, target_page = read_entries(target)
 
@@ -202,7 +216,7 @@ def test_unsubmitted_changed_and_cross_project_material_never_switches(release_i
     slot.write_text(json.dumps(tampered), encoding="utf-8")
     with pytest.raises(ExplorerInputError, match="record content changed"):
         publish(inputs, request)
-    assert not any(inputs["publish_target"].iterdir())
+    assert not any(item.name != ".publish.lock" for item in inputs["publish_target"].iterdir())
 
     foreign = json.loads(original)
     foreign["project"] = {"id": "itsdangerous"}
@@ -371,7 +385,7 @@ def historical_relationship(release_inputs, tmp_path, monkeypatch):
     ],
 )
 def test_local_node_rejection_reevaluates_independently_verified_relationship(
-    release_inputs, historical_relationship, bound_rejection, state, reason,
+    release_inputs, historical_relationship, tmp_path, bound_rejection, state, reason,
 ):
     inputs = release_inputs
     definitions = inputs["relationship_definitions"]
@@ -388,8 +402,9 @@ def test_local_node_rejection_reevaluates_independently_verified_relationship(
     )
     prior = projected["review_projection"]["objects"][RELATIONSHIP]
     assert (prior["result"], prior["state"]) == ("APPROVED", "current")
-    for name in ("build_data", "import_data", "review_data"):
+    for name in ("import_data", "review_data"):
         inputs[name].write_text(json.dumps(projected), encoding="utf-8")
+    inputs = bind_v6_states(inputs, projected, [(item, state_path)], tmp_path / "v6")
 
     rejected = {"result": "REJECTED"}
     if bound_rejection:
@@ -441,7 +456,7 @@ def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
     prior = project_relationship_reviews(prior_explorer, definition, historical_material, trust_policy=relationship_policy)
     historical = prior["review_projection"]["objects"][RELATIONSHIP]
     assert historical["state"] == "unknown"
-    for name in ("build_data", "import_data", "review_data"):
+    for name in ("import_data", "review_data"):
         inputs[name].write_text(json.dumps(prior), encoding="utf-8")
     effective_state = tmp_path / "relationship-state.json"
     effective_state.write_bytes(original["state.json"])
@@ -449,7 +464,9 @@ def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
         prior_explorer, definition[0], relationship.decision, relationship.source, effective_state,
         assessed_at="2026-11-26T12:00:00Z", trust_policy=relationship_policy,
     )
-    inputs = bind_v6_states(inputs, prior, [(relationship, effective_state)], tmp_path / "v6")
+    inputs = bind_v6_states(inputs, prior, [
+        (relationship, effective_state), (node, node.directory / "state.json"),
+    ], tmp_path / "v6")
 
     first, _ = submit(inputs, {NODE: APPROVED})
     publish(inputs, first)
@@ -462,10 +479,11 @@ def test_local_releases_inherit_effective_historical_state_until_a_new_decision(
     later = project_relationship_reviews(explorer, definition, historical_material, trust_policy=relationship_policy)
     assert later["review_projection"]["objects"][RELATIONSHIP]["state"] == "current"
     later_inputs = dict(inputs)
-    for name in ("build_data", "import_data", "review_data"):
+    for name in ("import_data", "review_data"):
         path = inputs[name].with_name(f"later-{inputs[name].name}")
         path.write_text(json.dumps(later), encoding="utf-8")
         later_inputs[name] = path
+    later_inputs = bind_v6_states(later_inputs, later, [(relationship, relationship.directory / "state.json")], tmp_path / "later-v6")
     followup, _ = submit(later_inputs, {RELATIONSHIP: {"result": "DEFERRED"}})
     publish(later_inputs, followup)
     assert read_entries(inputs)[1]["review_projection"]["objects"][RELATIONSHIP] == historical
@@ -520,22 +538,47 @@ def test_historical_assessments_survive_restored_sources_until_a_new_decision(
 
     deferred = {key: {"result": "DEFERRED"} for key in (NODE, RELATIONSHIP)}
     historical = {}
+    if state == "unknown":
+        request, _ = submit(inputs, deferred)
+        publish(inputs, request)
     for data in (effective, restored):
-        for field in ("build_data", "import_data", "review_data"):
+        for field in ("import_data", "review_data"):
             if data is restored:
                 path = tmp_path / f"restored-{field}.json"
                 inputs = {**inputs, field: path}
             inputs[field].write_text(json.dumps(data), encoding="utf-8")
         if data is effective:
             inputs = bind_v6_states(inputs, effective, assessed, tmp_path / "v6")
+        else:
+            inputs = bind_v6_states(inputs, restored, [
+                (row[1], row[1].directory / "state.json") for row in rows
+            ], tmp_path / "restored-v6")
         request, _ = submit(inputs, deferred)
         if data is effective and state == "unknown":
+            provenance = tmp_path / "v6/provenance.json"
+            pointer = inputs["publish_target"] / "active.js"
+            previous_pointer = pointer.read_bytes()
+            saved = provenance.read_bytes()
+            provenance.unlink()
+            with pytest.raises(ExplorerInputError, match="provenance"):
+                publish(inputs, request)
+            assert pointer.read_bytes() == previous_pointer
+            provenance.write_bytes(saved)
             derived = next((tmp_path / "v6/state").rglob("state.json"))
             original_state = derived.read_bytes()
             derived.write_bytes(original_state + b"\n")
             with pytest.raises(ExplorerInputError, match="Bound Explorer data changed"):
                 publish(inputs, request)
-            assert not (inputs["publish_target"] / "active.js").exists()
+            assert pointer.read_bytes() == previous_pointer
+            derived.write_bytes(original_state)
+
+            def remove_state(phase, _):
+                if phase == "before-switch":
+                    derived.unlink()
+
+            with pytest.raises(ExplorerInputError, match="switch failed"):
+                publish(inputs, request, fault_injector=remove_state)
+            assert pointer.read_bytes() == previous_pointer
             derived.write_bytes(original_state)
         publish(inputs, request)
         _, page = read_entries(inputs)
