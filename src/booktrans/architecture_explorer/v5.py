@@ -161,7 +161,7 @@ def build_candidate_site(
 
 
 def _build_bundle(
-    repository: Path, manifest_path: Path, candidate_project: Path, output: Path, web_assets: Path,
+    manifest_path: Path, candidate_project: Path, output: Path, web_assets: Path,
     *, write_translate: Callable[[Path, dict[str, Any]], None], trusted_project: dict[str, Any],
 ) -> None:
     """Assemble the default selector with separate, project-scoped sites."""
@@ -172,10 +172,6 @@ def _build_bundle(
     for field in ("id", "name"):
         if trusted_project.get(field) != by_id["itsdangerous"][field]:
             raise ExplorerInputError(f"itsdangerous selector project {field} mismatch")
-    repository = repository.resolve()
-    output = validate_cli_output_path(
-        repository, output, directory=True, inputs=(manifest_path, candidate_project, web_assets),
-    )
     if output.exists() or output.is_symlink():
         raise ExplorerInputError(f"Bundle requires a fresh output directory: {output}")
 
@@ -215,6 +211,10 @@ def build_bundle(
     repository: Path, manifest_path: Path, candidate_project: Path, output: Path, web_assets: Path,
     *, translate_build_args: list[str], trusted_project: dict[str, Any],
 ) -> None:
+    output = validate_cli_output_path(
+        repository, output, directory=True, inputs=(manifest_path, candidate_project, web_assets),
+    )
+
     def write_translate(directory: Path, metadata: dict[str, Any]) -> None:
         if build_reviewed_site(
             [
@@ -227,12 +227,12 @@ def build_bundle(
             raise ExplorerInputError("Original translate reviewed relationship build failed")
 
     _build_bundle(
-        repository, manifest_path, candidate_project, output, web_assets,
+        manifest_path, candidate_project, output, web_assets,
         write_translate=write_translate, trusted_project=trusted_project,
     )
 
 
-def build_projected_bundle(repository: Path, output: Path, web_assets: Path, translate: dict[str, Any]) -> None:
+def build_projected_bundle(output: Path, web_assets: Path, translate: dict[str, Any]) -> None:
     projects = web_assets.parent / "projects"
     candidate = projects / "itsdangerous"
 
@@ -240,9 +240,9 @@ def build_projected_bundle(repository: Path, output: Path, web_assets: Path, tra
         write_site({**translate, **metadata}, directory, web_assets)
 
     _build_bundle(
-        repository, projects / "selector.json", candidate, output.relative_to(repository), web_assets,
+        projects / "selector.json", candidate, output, web_assets,
         write_translate=write_translate,
-        trusted_project=_document(ITS_DANGEROUS / "project.json"),
+        trusted_project=_document(candidate / "project.json"),
     )
 
 

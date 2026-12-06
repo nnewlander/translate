@@ -156,14 +156,13 @@ def read_v6_state(key: str, binding: dict[str, str]) -> bytes:
 
 
 def bind_release_build(
-    repository: Path, path: Path, digest: str, provenance_digest: str,
+    repository: Path, path: Path,
 ) -> tuple[dict[str, str], dict[str, str], dict[str, Any]]:
     source = _clean_checkout(repository.resolve())
     data, binding = _read_data(path, "BUILD_INPUT")
-    if binding["sha256"] != digest:
-        raise ExplorerInputError("BUILD_INPUT: input changed from the selected build")
     source["source_facts_sha256"] = _snapshot(data, "translate", source, "BUILD_INPUT")
-    binding["provenance_sha256"] = provenance_digest
+    provenance = Path(binding["path"]).parents[1] / "provenance.json"
+    binding["provenance_sha256"] = hashlib.sha256(provenance.read_bytes()).hexdigest()
     return source, binding, read_v6_provenance(binding, source)
 
 

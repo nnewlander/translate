@@ -28,7 +28,7 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 
 ## 本机发布与恢复
 
-可从另一个已准备好的 Worktree 运行发布代码。`$repository` 指向受审快照的干净 checkout。
+`$repository` 指向受审快照的干净 Worktree。常规审核发布从该 Worktree 读取渲染资产、项目选择页和第二个项目的材料。公共发布目录保存版本及入口。
 
 ```powershell
 & $python -m booktrans.architecture_explorer.local_release publish --repository $repository --request $request --node-definitions $nodeDefinitions --relationship-definitions $relationshipDefinitions
@@ -36,13 +36,19 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 
 `publish` 直接消费既有确认记录。发生技术故障时重跑原命令，保留原确认和 Decision ID。报告记录有效版本、导入目录、两份页面的产物哈希，以及从实际页面读回的决定、范围与 Evidence。有需要时可用 `owner_review read` 审计确认内容。
 
-#130 使用同一个 `publish` 命令，用确定的干净候选重建已有发布。执行正式切换需先取得 Owner 对候选的发布授权。沿用当前发布归档中 `confirmation.json` 的原 `request`，将其提取为请求文件，另传入候选的 `standalone/explorer-data.json` 及冻结时记录的页面与 `provenance.json` 的 SHA-256。
+#130 先从选定的干净 Worktree 和 V6 构建准备一份完整候选。准备阶段读取当前发布和原审核归档，生成独立站、bundle 及发布清单。用输出目录下的相对路径保存并验收该候选。
 
 ```powershell
-& $python -m booktrans.architecture_explorer.local_release publish --repository $repository --request $originalRequest --refresh-build $buildData --refresh-build-sha256 $buildDigest --refresh-provenance-sha256 $provenanceDigest
+& $python -m booktrans.architecture_explorer.local_release prepare-refresh --repository $repository --build-data $buildData --output $candidate
 ```
 
-重建核对原确认和已导入档案，重新评估当前适用性。对于 [P0 逐项审计](../../architecture-explorer/reviews/p0-relationship-continuity.json) 中已证明的旧快照误判，程序只在原发布、State、Decision、来源都与审计记录逐项匹配，且目标材料通过 Relationship Continuity 时纠正。发布清单记录来源版本、审计摘要和实际纠正对象。原发布、审核记录及批准范围可从历史归档读回。回退使用下文的同一命令。
+提交验收时一并给出清单中的正式目标和 `version`。取得 Owner 对这个目标及版本的发布授权后，将验收时记录的版本交给同一个 `publish` 入口。程序校验清单、前序发布和全部站点文件，直接安装这份完整候选。
+
+```powershell
+& $python -m booktrans.architecture_explorer.local_release publish --repository $repository --candidate $candidate --candidate-version $authorizedVersion
+```
+
+准备阶段核对原确认和已导入档案，重新评估当前适用性。对于 [P0 逐项审计](../../architecture-explorer/reviews/p0-relationship-continuity.json) 中已证明的旧快照误判，程序只在原发布、State、Decision、来源都与审计记录逐项匹配，且目标材料通过 Relationship Continuity 时纠正。发布清单记录来源版本、审计摘要和实际纠正对象。原确认继续作为原审核的凭据。回退使用下文的同一命令。
 
 独立站入口为 `output/architecture-explorer/local-release/translate/standalone/index.html`。默认 bundle 入口为同一发布目录下的 `bundle/index.html`。两者读取同一个原子替换的 `active.js`。候选产物校验通过后才切换。打开的页面保留其完整版本。重新打开固定入口即可读取当前版本。
 

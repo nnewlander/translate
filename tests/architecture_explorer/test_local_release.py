@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+from pathlib import Path
 from shutil import copytree
 import subprocess
 import threading
@@ -16,7 +17,9 @@ from booktrans.architecture_explorer.node_review_definitions import project_node
 from booktrans.architecture_explorer.node_review_v2_continuity import (
     evaluate_node_review_v2_state, update_node_review_v2_state,
 )
-from booktrans.architecture_explorer.local_release import main, publish_local_reviews, rollback_local_release
+from booktrans.architecture_explorer.local_release import (
+    main, publish_local_reviews, publish_release_candidate, rollback_local_release,
+)
 from booktrans.architecture_explorer.owner_review import (
     owner_review_confirmation_path,
     prepare_owner_review_request,
@@ -136,6 +139,10 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     pointer, data = read_entries(inputs)
     assert result["status"] == "published"
     assert pointer["active"] == result["version"]
+    root = inputs["publish_target"] / "versions" / pointer["active"][:24]
+    candidate_styles = (inputs["repository"] / "architecture-explorer/web/styles.css").read_bytes()
+    for entry in ("standalone", "bundle/translate"):
+        assert (root / entry / "styles.css").read_bytes() == candidate_styles
     assert data["local_release"]["confirmation_id"] == record["confirmation_id"]
     for key in (NODE, RELATIONSHIP):
         item = result["objects"][key]
@@ -153,7 +160,7 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     manifest = json.loads(original_manifest)
     manifest["source"]["revision"] = "0" * 40
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    with pytest.raises(ExplorerInputError, match="Published source differs from the confirmed release source"):
+    with pytest.raises(ExplorerInputError, match="different version"):
         publish(inputs, request)
     manifest_path.write_bytes(original_manifest)
 
@@ -183,35 +190,70 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     target = bind_v6_states(inputs, data, [], tmp_path / "release-rebuild")["build_data"]
     build_digest = hashlib.sha256(target.read_bytes()).hexdigest()
     provenance = target.parents[1] / "provenance.json"
-    original_provenance = provenance.read_bytes()
-    refresh_build = (target, build_digest, hashlib.sha256(original_provenance).hexdigest())
-    changed = json.loads(original_provenance)
-    changed["assessed_at"] = "2026-11-27T12:00:00Z"
-    provenance.write_text(json.dumps(changed), encoding="utf-8")
-    with pytest.raises(ExplorerInputError, match="provenance changed"):
-        publish(inputs, request, refresh_build=refresh_build)
+    provenance_digest = hashlib.sha256(provenance.read_bytes()).hexdigest()
+    request_file = tmp_path / "original-request.json"
+    request_file.write_text(json.dumps(request), encoding="utf-8")
+    assert main(["publish", "--repository", str(checkout), "--request", str(request_file)]) == 1
+    with pytest.raises(SystemExit) as rejected:
+        main([
+            "publish", "--repository", str(checkout), "--request", str(request_file),
+            "--refresh-build", str(target), "--refresh-build-sha256", build_digest,
+            "--refresh-provenance-sha256", provenance_digest,
+        ])
+    assert rejected.value.code == 2
     assert read_entries(inputs)[0]["active"] == original["version"]
-    provenance.write_bytes(original_provenance)
+    candidate = Path("output/selected-release")
+    prepared = publish(inputs, None, prepare_refresh=(target, candidate))
+    assert prepared["status"] == "prepared"
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    promote = ["publish", "--repository", str(checkout), "--candidate", str(candidate)]
+    assert main(promote) == 1
+    assert main(promote + ["--candidate-version", original["version"]]) == 1
+    other = Path("output/other-release")
+    (checkout / other).mkdir()
+    with pytest.raises(ExplorerInputError, match="does not match the selected publication target"):
+        publish_release_candidate(checkout, candidate, prepared["version"], isolated_release=other)
+    styles = checkout / candidate / "standalone/styles.css"
+    approved_styles = styles.read_bytes()
+    styles.write_bytes(approved_styles + b"\n/* Changed after preparation */\n")
+    authorize = promote + ["--candidate-version", prepared["version"]]
+    assert main(authorize) == 1
+    candidate_manifest = checkout / candidate / "release.json"
+    approved_manifest = candidate_manifest.read_bytes()
+    changed = json.loads(approved_manifest)
+    changed["files"]["standalone/styles.css"] = hashlib.sha256(styles.read_bytes()).hexdigest()
+    candidate_manifest.write_text(json.dumps(changed), encoding="utf-8")
+    assert main(authorize) == 1
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    candidate_manifest.write_bytes(approved_manifest)
+    styles.write_bytes(approved_styles)
+    # Activation must use the approved files even when a caller no longer has the render inputs.
+    target.unlink()
+    provenance.unlink()
+    (checkout / "architecture-explorer/web/styles.css").write_bytes(b"/* Checkout changed */\n")
 
-    rebuilt = publish(inputs, request, refresh_build=refresh_build)
+    assert main(authorize) == 0
     pointer, page = read_entries(inputs)
-    assert rebuilt["version"] == pointer["active"] != original["version"]
+    assert prepared["version"] == pointer["active"] != original["version"]
+    published_path = root / "versions" / pointer["active"][:24]
+    assert (published_path / "standalone/styles.css").read_bytes() == approved_styles
+    assert (published_path / "bundle/translate/styles.css").read_bytes() == approved_styles
     assert page["local_release"]["source"]["revision"] == revision
     assert page["review_projection"] == original_page["review_projection"]
     assert {p: p.read_bytes() for p in (root / "imports").rglob("*.json")} == imported
-    assert publish(inputs, request, refresh_build=refresh_build)["status"] == "already-published"
-    manifest_path = root / "versions" / rebuilt["version"][:24] / "release.json"
+    assert publish_release_candidate(checkout, candidate, prepared["version"])["status"] == "already-published"
+    manifest_path = published_path / "release.json"
     original_manifest = manifest_path.read_bytes()
     manifest = json.loads(original_manifest)
     manifest["source"]["revision"] = "0" * 40
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
-    with pytest.raises(ExplorerInputError, match="Release manifest has a different refresh source or build"):
-        publish(inputs, request, refresh_build=refresh_build)
+    with pytest.raises(ExplorerInputError, match="different version"):
+        publish_release_candidate(checkout, candidate, prepared["version"])
     manifest_path.write_bytes(original_manifest)
     assert rollback_local_release(root)["version"] == original["version"]
     assert read_entries(inputs)[1] == original_page
-    with pytest.raises(ExplorerInputError, match="active, latest confirmed release"):
-        publish(inputs, request, refresh_build=refresh_build)
+    with pytest.raises(ExplorerInputError, match="basis is no longer active"):
+        publish_release_candidate(checkout, candidate, prepared["version"])
 
 
 @pytest.mark.parametrize(
