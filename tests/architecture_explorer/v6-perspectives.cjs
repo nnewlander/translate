@@ -388,29 +388,31 @@ async function verifyPerspectives({ cdp, evaluate, waitFor, waitForPaint, pressK
     await navigate(card("translation-routing-and-acquisition"));
     assert.equal(await crumb(), "语义路由与候选获取");
     await click("#back-button");
-    if (width === 1440) {
-      const assembly = "candidate-collaboration:v6-t6-assembly-to-effective-request";
-      await waitFor(`document.querySelector(${JSON.stringify(localRelationship(assembly))})`, "Previous view relationship is drawn");
-      await inPage((id) => {
-        window.addEventListener("click", () => {
-          // The card's handler has rendered the new View, before the queued graph redraw.
-          const selector = `[data-collaboration-id="${id}"]`;
-          window.previousViewRelationshipAtHandoff = Boolean(document.querySelector(
-            `#relationship-label-layer ${selector}, #relationship-edge-layer ${selector}`,
-          ));
-        }, { once: true });
-      }, assembly);
-    }
+    const assembly = "candidate-collaboration:v6-t6-assembly-to-effective-request";
+    const rawToQa = "candidate-collaboration:v6-t6-request-bound-raw-to-qa";
+    await waitFor(`document.querySelector(${JSON.stringify(localRelationship(assembly))})`, "Previous view relationship is drawn");
+    await inPage((gesture, previousId, nextId) => {
+      window.addEventListener(gesture, () => {
+        // Observe the new View before the browser can run a deferred geometry refresh.
+        const previous = `[data-collaboration-id="${previousId}"]`;
+        const next = `[data-collaboration-id="${nextId}"]`;
+        window.rawViewGraphAtHandoff = {
+          previous: Boolean(document.querySelector(`#relationship-label-layer ${previous}, #relationship-edge-layer ${previous}`)),
+          line: Boolean(document.querySelector(`#relationship-edge-layer ${next} .graph-edge`)),
+          hit: Boolean(document.querySelector(`#relationship-edge-layer ${next} .graph-edge-hit`)),
+          label: Boolean(document.querySelector(`#relationship-label-layer ${next}`)),
+        };
+      }, { once: true });
+    }, width === 1440 ? "click" : "keydown", assembly, rawToQa);
     await navigate(card("v6-t6-request-bound-raw"));
     assert.equal(await crumb(), "哪些 RAW 可以交给当前 QA？");
-    if (width === 1440) {
-      assert.equal(await evaluate("window.previousViewRelationshipAtHandoff"), false,
-        "The previous View's relationship must be removed before the new card can receive clicks");
-    }
+    assert.deepEqual(await evaluate("window.rawViewGraphAtHandoff"),
+      { previous: false, line: true, hit: true, label: true },
+      "The RAW View must replace the previous relationship with its own line, hit target and label");
     await navigate(card("v6-t6-request-bound-raw"));
     assert.match(await evaluate("document.querySelector('#detail-content').textContent"), /何时复用 RAW，何时重新获取/);
     await closeEvidence();
-    await clickLocalLabel("candidate-collaboration:v6-t6-request-bound-raw-to-qa");
+    await clickLocalLabel(rawToQa);
     assert.match(await evaluate("document.querySelector('#detail-content h2').textContent"), /生效请求匹配的 RAW.*→.*QA/);
     await closeEvidence();
     await capture(`translate-request-raw-${width}.png`);
