@@ -399,58 +399,60 @@ def _claims(
     return [by_kind[kind] for kind in definition["claim_kinds"]]
 
 
+def _relationship_review_material(
+    explorer: dict[str, Any], definition: dict[str, Any],
+) -> dict[str, Any]:
+    """Resolve assessed material using the original, snapshot-bound Definition."""
+    key = stable_review_object_key(definition["object_key"])
+    candidate = _candidate_fact(_target_relationship(explorer, definition["object_key"]))
+    expected_semantics = definition["semantics"]
+    if (
+        candidate["semantic_family"] != expected_semantics["family"]
+        or candidate["source_node_id"] != expected_semantics["direction"]["source_node_id"]
+        or candidate["target_node_id"] != expected_semantics["direction"]["target_node_id"]
+    ):
+        raise ExplorerInputError(f"Relationship Review semantic binding mismatch: {key}")
+    if candidate["evidence_ids"] != definition["candidate_evidence_ids"]:
+        raise ExplorerInputError(f"Relationship Review Evidence binding mismatch: {key}")
+    endpoints = {
+        role: _endpoint(explorer, definition["endpoint_bindings"][role])
+        for role in ("source", "target")
+    }
+    evidence = _candidate_evidence(explorer, definition["candidate_evidence_ids"])
+    claims = _claims(definition, candidate, endpoints, evidence)
+    return {
+        "candidate_fact": candidate,
+        "endpoint_bindings": endpoints,
+        "claims": claims,
+        "candidate_evidence": evidence,
+        "inputs": {
+            "definition_sha256": _canonical_sha256(definition),
+            "candidate_fact_sha256": _canonical_sha256(candidate),
+            "endpoint_bindings_sha256": _canonical_sha256(endpoints),
+            "claims_sha256": _canonical_sha256(claims),
+            "candidate_evidence_sha256": _canonical_sha256(evidence),
+        },
+    }
+
+
 def build_relationship_review_packets(
     explorer: dict[str, Any], definitions: list[dict[str, Any]]
 ) -> dict[str, dict[str, Any]]:
+    snapshot = _evaluated_source_snapshot(explorer)
+    reviewed_snapshot = {field: snapshot[field] for field in ("revision", "worktree_state")}
     packets: dict[str, dict[str, Any]] = {}
     for definition in definitions:
         key = stable_review_object_key(definition["object_key"])
         if key in packets:
             raise ExplorerInputError(f"Duplicate Relationship Review Definition: {key}")
-        source_snapshot = explorer.get("source_facts", {}).get("source_snapshot", {})
-        current_snapshot = {
-            "revision": source_snapshot.get("revision"),
-            "worktree_state": source_snapshot.get("worktree", {}).get("state"),
-        }
-        if current_snapshot != definition["reviewed_source_snapshot"]:
-            raise ExplorerInputError(
-                f"Relationship Review source snapshot mismatch: {key}"
-            )
-        record = _target_relationship(explorer, definition["object_key"])
-        candidate = _candidate_fact(record)
-        expected_semantics = definition["semantics"]
-        if (
-            candidate["semantic_family"] != expected_semantics["family"]
-            or candidate["source_node_id"]
-            != expected_semantics["direction"]["source_node_id"]
-            or candidate["target_node_id"]
-            != expected_semantics["direction"]["target_node_id"]
-        ):
-            raise ExplorerInputError(f"Relationship Review semantic binding mismatch: {key}")
-        if candidate["evidence_ids"] != definition["candidate_evidence_ids"]:
-            raise ExplorerInputError(f"Relationship Review Evidence binding mismatch: {key}")
-        endpoints = {
-            role: _endpoint(explorer, definition["endpoint_bindings"][role])
-            for role in ("source", "target")
-        }
-        evidence = _candidate_evidence(explorer, definition["candidate_evidence_ids"])
-        claims = _claims(definition, candidate, endpoints, evidence)
+        if reviewed_snapshot != definition["reviewed_source_snapshot"]:
+            raise ExplorerInputError(f"Relationship Review source snapshot mismatch: {key}")
         packet = {
             "schema": RELATIONSHIP_REVIEW_PACKET_SCHEMA,
             "object_key": deepcopy(definition["object_key"]),
             "reviewed_source_snapshot": deepcopy(definition["reviewed_source_snapshot"]),
             "allowed_results": list(ALLOWED_RESULTS),
-            "candidate_fact": candidate,
-            "endpoint_bindings": endpoints,
-            "claims": claims,
-            "candidate_evidence": evidence,
-            "inputs": {
-                "definition_sha256": _canonical_sha256(definition),
-                "candidate_fact_sha256": _canonical_sha256(candidate),
-                "endpoint_bindings_sha256": _canonical_sha256(endpoints),
-                "claims_sha256": _canonical_sha256(claims),
-                "candidate_evidence_sha256": _canonical_sha256(evidence),
-            },
+            **_relationship_review_material(explorer, definition),
         }
         packet["packet_sha256"] = _canonical_sha256(packet)
         packets[key] = packet
@@ -564,6 +566,8 @@ def verify_relationship_review_integrity(
     key = stable_review_object_key(definition["object_key"])
     if decision.get("object_key") != definition["object_key"]:
         raise ExplorerInputError(f"Relationship Review Decision object mismatch: {key}")
+    if decision.get("reviewed_source_snapshot") != definition["reviewed_source_snapshot"]:
+        raise ExplorerInputError(f"Relationship Review snapshot mismatch: {key}")
     if decision.get("result") not in ALLOWED_RESULTS:
         raise ExplorerInputError(f"Unsupported Relationship Review result: {key}")
     local = review_source.get("kind") == LOCAL_CONFIRMATION_SOURCE
@@ -596,7 +600,7 @@ def verify_relationship_review_integrity(
     if local:
         verify_local_decision(decision, review_source, trust_policy)
         return deepcopy(decision), deepcopy(review_source)
-    _matching_anchor(review_source, trust_policy)
+    anchor = _matching_anchor(review_source, trust_policy)
     comment = review_source.get("comment", {})
     if decision.get("decision_id") != f"github-comment:{comment.get('id')}":
         raise ExplorerInputError(f"Relationship Review source comment mismatch: {key}")
@@ -604,6 +608,10 @@ def verify_relationship_review_integrity(
         raise ExplorerInputError(f"Relationship Review source receipt mismatch: {key}")
     if comment.get("body") != render_relationship_review_decision_body(decision):
         raise ExplorerInputError(f"Relationship Review source body mismatch: {key}")
+    if (
+        anchor.decision_sha256 is not None or "batch_publication_sha256" in decision
+    ) and anchor.decision_sha256 != review_source_sha256(decision):
+        raise ExplorerInputError(f"Relationship Review Decision differs from the installed batch: {key}")
     return deepcopy(decision), deepcopy(review_source)
 
 
@@ -620,8 +628,6 @@ def verify_relationship_review_materials(
     )
     key = stable_review_object_key(definition["object_key"])
     packet = build_relationship_review_packets(explorer, [definition])[key]
-    if decision.get("reviewed_source_snapshot") != packet["reviewed_source_snapshot"]:
-        raise ExplorerInputError(f"Relationship Review snapshot mismatch: {key}")
     if decision.get("inputs") != packet["inputs"] or decision.get("claims") != packet["claims"]:
         raise ExplorerInputError(f"Relationship Review material binding mismatch: {key}")
     return verified
@@ -637,7 +643,7 @@ def _evaluated_source_snapshot(explorer: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _current_evidence_locations(packet: dict[str, Any]) -> list[dict[str, Any]]:
+def _current_evidence_locations(evidence_records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
         {
             "evidence_id": evidence["evidence_id"],
@@ -645,7 +651,7 @@ def _current_evidence_locations(packet: dict[str, Any]) -> list[dict[str, Any]]:
             "line_start": evidence["current_location"]["line_start"],
             "line_end": evidence["current_location"]["line_end"],
         }
-        for evidence in packet["candidate_evidence"]
+        for evidence in evidence_records
     ]
 
 
@@ -706,6 +712,21 @@ def _endpoint_rejection_assessment(
     return None
 
 
+def _matches_review_project(explorer: dict[str, Any], review_source: dict[str, Any]) -> bool:
+    # The historical GitHub archive and untagged Explorer data belong to Translate.
+    reviewed_project = (
+        review_source["project_id"]
+        if review_source.get("kind") == LOCAL_CONFIRMATION_SOURCE
+        else "translate"
+    )
+    project = explorer.get("project", {})
+    return (
+        explorer.get("project_id", "translate") == reviewed_project
+        and isinstance(project, dict)
+        and project.get("id", reviewed_project) == reviewed_project
+    )
+
+
 def assess_relationship_review_continuity(
     explorer: dict[str, Any],
     definition: dict[str, Any],
@@ -720,6 +741,7 @@ def assess_relationship_review_continuity(
     verify_relationship_review_integrity(
         definition, decision, review_source, trust_policy=trust_policy
     )
+    snapshot = _evaluated_source_snapshot(explorer)
     scan_error = explorer.get("_relationship_review_scan_error")
     if scan_error:
         if scan_error == "missing":
@@ -737,16 +759,28 @@ def assess_relationship_review_continuity(
         locations: list[dict[str, Any]] = []
     else:
         try:
-            verify_relationship_review_materials(
-                explorer,
-                definition,
-                decision,
-                review_source,
-                trust_policy=trust_policy,
-            )
-            packet = build_relationship_review_packets(explorer, [definition])[
-                stable_review_object_key(definition["object_key"])
-            ]
+            if not _matches_review_project(explorer, review_source):
+                raise ExplorerInputError("Relationship Review project mismatch")
+            revision = snapshot["revision"]
+            if (
+                snapshot["worktree_state"] != "clean"
+                or not isinstance(revision, str)
+                or re.fullmatch(r"[0-9a-f]{40}", revision) is None
+            ):
+                raise ExplorerInputError("Relationship Review requires a clean source snapshot")
+            # Legacy single-object comments do not bind the full Evidence digest.
+            if (
+                revision != decision["reviewed_source_snapshot"]["revision"]
+                and review_source.get("kind") != LOCAL_CONFIRMATION_SOURCE
+                and "batch_publication_sha256" not in decision
+            ):
+                raise ExplorerInputError("Relationship Review requires the original snapshot")
+            material = _relationship_review_material(explorer, definition)
+            if (
+                decision["inputs"] != material["inputs"]
+                or decision["claims"] != material["claims"]
+            ):
+                raise ExplorerInputError("Relationship Review material binding mismatch")
         except ExplorerInputError:
             status, continuity, reasons = (
                 "needs-review",
@@ -758,7 +792,7 @@ def assess_relationship_review_continuity(
             endpoint_assessment = _endpoint_rejection_assessment(explorer, definition)
             if endpoint_assessment is None:
                 status, continuity, reasons = "current", "exact-match", []
-                locations = _current_evidence_locations(packet)
+                locations = _current_evidence_locations(material["candidate_evidence"])
             else:
                 status, continuity, reasons = endpoint_assessment
                 locations = []
@@ -787,7 +821,7 @@ def assess_relationship_review_continuity(
         "continuity": continuity,
         "decision_id": decision["decision_id"],
         "reasons": reasons,
-        "evaluated_source_snapshot": _evaluated_source_snapshot(explorer),
+        "evaluated_source_snapshot": snapshot,
         "current_evidence_locations": locations,
     }
 

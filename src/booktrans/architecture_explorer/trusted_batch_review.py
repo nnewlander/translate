@@ -829,7 +829,8 @@ def _validate_installed_anchor_batch(installed):
             kind = object_key["kind"]
             id_field = "node_id" if kind == "candidate-node" else "object_id"
             if (
-                kind not in {"candidate-node", "candidate-collaboration", "candidate-decomposition"}
+                entry["anchor"] != _anchor_dict(anchor)
+                or kind not in {"candidate-node", "candidate-collaboration", "candidate-decomposition"}
                 or key != f"{kind}::{object_key[id_field]}"
                 or entry["decision_id"] != f"github-comment:{anchor.comment_id}"
                 or not _is_sha256(entry["decision_sha256"])
@@ -896,12 +897,13 @@ def load_installed_anchor_batch(path, batch, first_confirmation):
 
 
 def installed_anchor_trust_policy(installed):
-    """Load only anchors from the exact batch published in host storage."""
+    """Load anchors and Decision bindings from the exact installed host batch."""
     path = _authorized_installation_path(installed)
     if path.is_symlink() or _read_installation(path) != installed:
         raise ExplorerInputError("Formal host installation differs from the authorized batch")
     return ReviewTrustPolicy(tuple(
-        ReviewApprovalAnchor(**entry["anchor"]) for entry in installed["objects"].values()
+        ReviewApprovalAnchor(**entry["anchor"], decision_sha256=entry["decision_sha256"])
+        for entry in installed["objects"].values()
     ))
 
 

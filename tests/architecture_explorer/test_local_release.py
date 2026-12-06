@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+from pathlib import Path
 from shutil import copytree
 import subprocess
 import threading
@@ -16,7 +17,9 @@ from booktrans.architecture_explorer.node_review_definitions import project_node
 from booktrans.architecture_explorer.node_review_v2_continuity import (
     evaluate_node_review_v2_state, update_node_review_v2_state,
 )
-from booktrans.architecture_explorer.local_release import main, publish_local_reviews, rollback_local_release
+from booktrans.architecture_explorer.local_release import (
+    main, publish_local_reviews, publish_release_candidate, rollback_local_release,
+)
 from booktrans.architecture_explorer.owner_review import (
     owner_review_confirmation_path,
     prepare_owner_review_request,
@@ -123,6 +126,7 @@ def bind_v6_states(inputs, data, states, directory):
     ).splitlines()
     (directory / "provenance.json").write_text(json.dumps({
         "revision": revision, "tree": tree, "derived_inputs": derived, "review_state": selections,
+        "assessed_at": "2026-11-26T12:00:00Z",
         "standalone": {page.name: hashlib.sha256(page.read_bytes()).hexdigest()},
     }), encoding="utf-8")
     return {**inputs, "build_data": page}
@@ -135,6 +139,10 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     pointer, data = read_entries(inputs)
     assert result["status"] == "published"
     assert pointer["active"] == result["version"]
+    root = inputs["publish_target"] / "versions" / pointer["active"][:24]
+    candidate_styles = (inputs["repository"] / "architecture-explorer/web/styles.css").read_bytes()
+    for entry in ("standalone", "bundle/translate"):
+        assert (root / entry / "styles.css").read_bytes() == candidate_styles
     assert data["local_release"]["confirmation_id"] == record["confirmation_id"]
     for key in (NODE, RELATIONSHIP):
         item = result["objects"][key]
@@ -147,12 +155,128 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     assert publish(inputs, request)["status"] == "already-published"
     assert len(list((inputs["publish_target"] / "imports").glob("*/objects/*/decision.json"))) == 2
 
+    manifest_path = inputs["publish_target"] / "versions" / result["version"][:24] / "release.json"
+    original_manifest = manifest_path.read_bytes()
+    manifest = json.loads(original_manifest)
+    manifest["source"]["revision"] = "0" * 40
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ExplorerInputError, match="different version"):
+        publish(inputs, request)
+    manifest_path.write_bytes(original_manifest)
+
     original = inputs["review_data"]
     unsubmitted_data = original.with_name("unsubmitted.json")
     unsubmitted_data.write_bytes(original.read_bytes())
     unsubmitted = prepare_owner_review_request(**{**inputs, "review_data": unsubmitted_data})
     with pytest.raises(ExplorerInputError, match=f"effective release {result['version']}.*No local confirmation"):
         publish(inputs, unsubmitted)
+
+
+@pytest.mark.parametrize("interrupt_readback", [False, True])
+def test_publish_reassesses_a_release_without_importing_another_decision(release_inputs, tmp_path, interrupt_readback):
+    inputs = release_inputs
+    request, _ = submit(inputs, {NODE: APPROVED, RELATIONSHIP: APPROVED})
+    original = publish(inputs, request)
+    _, original_page = read_entries(inputs)
+    root = inputs["publish_target"]
+    imported = {p: p.read_bytes() for p in (root / "imports").rglob("*.json")}
+    checkout = inputs["repository"]
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "Advance release snapshot"], cwd=checkout, check=True)
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+    data = json.loads(inputs["build_data"].read_bytes())
+    facts = data["source_facts"]
+    facts["source_snapshot"]["revision"] = revision
+    del facts["deterministic_facts_sha256"]
+    facts["deterministic_facts_sha256"] = hashlib.sha256(canonical_bytes(facts)).hexdigest()
+    target = bind_v6_states(inputs, data, [], tmp_path / "release-rebuild")["build_data"]
+    build_digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    provenance = target.parents[1] / "provenance.json"
+    provenance_digest = hashlib.sha256(provenance.read_bytes()).hexdigest()
+    request_file = tmp_path / "original-request.json"
+    request_file.write_text(json.dumps(request), encoding="utf-8")
+    assert main(["publish", "--repository", str(checkout), "--request", str(request_file)]) == 1
+    with pytest.raises(SystemExit) as rejected:
+        main([
+            "publish", "--repository", str(checkout), "--request", str(request_file),
+            "--refresh-build", str(target), "--refresh-build-sha256", build_digest,
+            "--refresh-provenance-sha256", provenance_digest,
+        ])
+    assert rejected.value.code == 2
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    candidate = Path("output/selected-release")
+    prepared = publish(inputs, None, prepare_refresh=(target, candidate))
+    assert prepared["status"] == "prepared"
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    promote = ["publish", "--repository", str(checkout), "--candidate", str(candidate)]
+    assert main(promote) == 1
+    assert main(promote + ["--candidate-version", original["version"]]) == 1
+    authorize = promote + ["--candidate-version", prepared["version"]]
+    assert main(authorize) == 1
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    other = Path("output/other-release")
+    (checkout / other).mkdir()
+    with pytest.raises(ExplorerInputError, match="does not match the selected publication target"):
+        publish_release_candidate(checkout, candidate, prepared["version"], isolated_release=other)
+    styles = checkout / candidate / "standalone/styles.css"
+    approved_styles = styles.read_bytes()
+    styles.write_bytes(approved_styles + b"\n/* Changed after preparation */\n")
+    assert main(authorize) == 1
+    candidate_manifest = checkout / candidate / "release.json"
+    approved_manifest = candidate_manifest.read_bytes()
+    changed = json.loads(approved_manifest)
+    changed["files"]["standalone/styles.css"] = hashlib.sha256(styles.read_bytes()).hexdigest()
+    candidate_manifest.write_text(json.dumps(changed), encoding="utf-8")
+    assert main(authorize) == 1
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    candidate_manifest.write_bytes(approved_manifest)
+    styles.write_bytes(approved_styles)
+    # Activation must use the approved files even when a caller no longer has the render inputs.
+    target.unlink()
+    provenance.unlink()
+    (checkout / "architecture-explorer/web/styles.css").write_bytes(b"/* Checkout changed */\n")
+
+    if interrupt_readback:
+        def fail_readback(phase, _):
+            if phase == "after-switch":
+                raise InterruptedError("controlled candidate readback interruption")
+
+        with pytest.raises(
+            ExplorerInputError, match=f"readback failed .*{prepared['version']}.*controlled candidate",
+        ):
+            publish_release_candidate(
+                checkout, candidate, prepared["version"], submit=True, fault_injector=fail_readback,
+            )
+    else:
+        assert main(["submit", *authorize[1:], "--publish"]) == 0
+    pointer, page = read_entries(inputs)
+    assert prepared["version"] == pointer["active"] != original["version"]
+    published_path = root / "versions" / pointer["active"][:24]
+    assert (published_path / "standalone/styles.css").read_bytes() == approved_styles
+    assert (published_path / "bundle/translate/styles.css").read_bytes() == approved_styles
+    assert page["local_release"]["source"]["revision"] == revision
+    assert page["review_projection"] == original_page["review_projection"]
+    assert {p: p.read_bytes() for p in (root / "imports").rglob("*.json")} == imported
+    retry = publish_release_candidate(checkout, candidate, prepared["version"])
+    assert retry["status"] == "already-published"
+    confirmation_root = checkout / "output/architecture-explorer/local-confirmations/translate"
+    confirmation, = confirmation_root.glob("release-confirmation-*.json")
+    receipt = json.loads(confirmation.read_bytes())
+    assert retry["authorization_id"] == receipt["confirmation_id"]
+    assert receipt["version"] == prepared["version"]
+    assert receipt["publish_target"] == str(root)
+    assert "decisions" not in receipt
+    manifest_path = published_path / "release.json"
+    original_manifest = manifest_path.read_bytes()
+    manifest = json.loads(original_manifest)
+    manifest["source"]["revision"] = "0" * 40
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ExplorerInputError, match="different version"):
+        publish_release_candidate(checkout, candidate, prepared["version"])
+    manifest_path.write_bytes(original_manifest)
+    assert rollback_local_release(root)["version"] == original["version"]
+    assert read_entries(inputs)[1] == original_page
+    with pytest.raises(ExplorerInputError, match="basis is no longer active"):
+        publish_release_candidate(checkout, candidate, prepared["version"])
 
 
 @pytest.mark.parametrize(
@@ -236,10 +360,12 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
         if phase == interrupt:
             raise InterruptedError("controlled interruption")
 
-    with pytest.raises(ExplorerInputError, match="controlled interruption"):
+    with pytest.raises(ExplorerInputError, match="controlled interruption") as failure:
         publish(inputs, second, fault_injector=fault)
-    _, visible = read_entries(inputs)
+    active, visible = read_entries(inputs)
     assert visible["local_release"]["confirmation_id"] == (newer if interrupt == "after-switch" else older)["confirmation_id"]
+    if interrupt == "after-switch":
+        assert str(failure.value).startswith(f"readback failed (effective release {active['active']})")
     if interrupt == "after-object-staged":
         assert len(list((inputs["publish_target"] / "imports").glob("*/import-manifest.json"))) == 1
     if interrupt == "before-switch":
@@ -258,6 +384,9 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
         manifest_path.write_bytes(raw)
     result = publish(inputs, second)
     pointer, data = read_entries(inputs)
+    if interrupt == "after-switch":
+        assert result["status"] == "already-published"
+        assert result["version"] == active["active"]
     assert pointer["active"] == result["version"]
     assert data["local_release"]["confirmation_id"] == newer["confirmation_id"]
     assert result["objects"][NODE]["submitted"] == {"result": "DEFERRED"}
@@ -375,6 +504,30 @@ def historical_relationship(release_inputs, tmp_path, monkeypatch):
         RELATIONSHIP: {**APPROVED, "reason": "Evidence supports the handoff"},
     }, archive, monkeypatch)
     return explorer, batch, records[RELATIONSHIP], policy
+
+
+def test_installed_batch_carries_only_the_bound_relationship_decision(
+    release_inputs, historical_relationship, tmp_path,
+):
+    explorer, _, record, policy = historical_relationship
+    definition, = validate_relationship_review_definitions(release_inputs["relationship_definitions"])
+    explorer["source_facts"]["source_snapshot"]["revision"] = "3" * 40
+    state_path = tmp_path / "cross-snapshot-state.json"
+    updated = update_relationship_review_state(
+        explorer, definition, record.decision, record.source, state_path,
+        assessed_at="2026-11-26T12:00:00Z", trust_policy=policy,
+    )
+    assert updated["state"] == "current"
+
+    inputs = record.decision["inputs"]
+    changed = {**record.decision, "inputs": {**inputs, "candidate_evidence_sha256": "0" * 64}}
+    state = evaluate_relationship_review_state(record.decision, state_path)
+    with pytest.raises(ExplorerInputError, match="Decision differs from the installed batch"):
+        project_relationship_reviews(
+            explorer, [definition],
+            {RELATIONSHIP: {"decision": changed, "source": record.source, "state": state}},
+            trust_policy=policy,
+        )
 
 
 @pytest.mark.parametrize("problem", ["missing", "changed"])

@@ -1209,7 +1209,6 @@
   });
   let edgeFrame = 0;
   let edgeTimer = 0;
-  let pendingLocalGraphFocus;
 
   const visibleGraphEdges = () => {
     const view = currentView();
@@ -1510,16 +1509,20 @@
     else activateRelationship(edge.id);
   };
 
-  const drawRelationshipGraph = () => {
+  const cancelRelationshipRedraw = () => {
+    if (edgeFrame) cancelAnimationFrame(edgeFrame);
+    if (edgeTimer) clearTimeout(edgeTimer);
     edgeFrame = 0;
     edgeTimer = 0;
+  };
+
+  const drawRelationshipGraph = () => {
+    cancelRelationshipRedraw();
     const activeElement = document.activeElement;
-    const pending = pendingLocalGraphFocus;
-    pendingLocalGraphFocus = null;
     const focusAfterDraw = relationshipLabelLayer.contains(activeElement)
-      ? graphFocusSelector(activeElement)
-      : pending?.frame === currentFrame() && pending.fallback === activeElement ? pending.selector : null;
-    relationshipEdgeLayer.replaceChildren(); relationshipLabelLayer.replaceChildren();
+      ? graphFocusSelector(activeElement) : null;
+    relationshipEdgeLayer.replaceChildren();
+    relationshipLabelLayer.replaceChildren();
     delete graphSurface.dataset.layoutStatus;
     const visibleEdges = visibleGraphEdges();
     relationshipGraph.hidden = visibleEdges.length === 0;
@@ -1611,13 +1614,10 @@
   };
 
   const scheduleRelationshipGraph = () => {
-    if (edgeFrame) cancelAnimationFrame(edgeFrame);
-    if (edgeTimer) clearTimeout(edgeTimer);
+    if (currentFrame().kind === "global") return;
+    cancelRelationshipRedraw();
     edgeFrame = requestAnimationFrame(drawRelationshipGraph);
-    edgeTimer = window.setTimeout(() => {
-      if (!edgeFrame) return;
-      cancelAnimationFrame(edgeFrame); drawRelationshipGraph();
-    }, 40);
+    edgeTimer = window.setTimeout(drawRelationshipGraph, 40);
   };
 
   const renderNavigation = () => {
@@ -1803,8 +1803,13 @@
   };
   const render = () => {
     renderContextMenu();
-    if (globalView?.render(currentFrame())) return;
-    renderNavigation(); renderModules(); scheduleRelationshipGraph();
+    if (globalView?.render(currentFrame())) {
+      cancelRelationshipRedraw();
+      return;
+    }
+    renderNavigation();
+    renderModules();
+    drawRelationshipGraph();
   };
 
   const focusNodeIn = (frame, nodeId) => {
@@ -1837,25 +1842,19 @@
     dispatch(action);
     const frame = currentFrame();
     if (frame === previous) return;
-    pendingLocalGraphFocus = null;
     visitState.set(previous, saved);
     render();
     const visit = visitState.get(frame);
     const focusNode = focusNodeIn(frame, state.focusNodeId || visit?.nodeId);
-    const localGraphFocus = frame.kind === "global" ? null : visit?.graphFocus;
-    const focusRelationship = visit?.graphFocus && !localGraphFocus
-      && document.querySelector(visit.graphFocus);
-    const originalOpener = !localGraphFocus
-      && visit?.opener !== document.body && visit?.opener?.getClientRects().length
+    const focusRelationship = visit?.graphFocus && document.querySelector(visit.graphFocus);
+    const originalOpener = visit?.opener !== document.body && visit?.opener?.getClientRects().length
       ? visit.opener : null;
-    const target = focusNode || focusRelationship || originalOpener
-      || (frame.kind === "global" ? globalView.canvas : heroTitle);
+    const target = frame.kind !== "global" && visit?.graphFocus
+      ? focusRelationship || heroTitle
+      : focusNode || focusRelationship || originalOpener || (frame.kind === "global" ? globalView.canvas : heroTitle);
     target.focus({ preventScroll: Boolean(visit) });
     if (frame.kind !== "global" && (visit || !state.focusNodeId)) {
       window.scrollTo(visit?.x || 0, visit?.y || 0);
-    }
-    if (localGraphFocus) {
-      pendingLocalGraphFocus = { frame, fallback: target, selector: localGraphFocus };
     }
     if (state.focusNodeId) dispatch({ type: "FOCUS_RESTORED" });
   };

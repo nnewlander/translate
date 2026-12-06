@@ -552,8 +552,10 @@ def test_missing_decision_is_an_explicit_pending_relationship_projection() -> No
     }
 
 
+@pytest.mark.parametrize("cross_snapshot", [False, True], ids=["reviewed-snapshot", "new-revision"])
 def test_trusted_approved_relationship_projects_current_without_endpoint_approval(
     tmp_path: Path,
+    cross_snapshot: bool,
 ) -> None:
     explorer = _explorer()
     definitions = validate_relationship_review_definitions(_definition())
@@ -561,6 +563,10 @@ def test_trusted_approved_relationship_projects_current_without_endpoint_approva
     packet = build_relationship_review_packets(explorer, definitions)[key]
     decision, source, policy = _trusted_material(packet)
     state_path = tmp_path / "relationship-review-state.json"
+    if cross_snapshot:
+        explorer["source_facts"]["source_snapshot"]["revision"] = "3" * 40
+        with pytest.raises(ExplorerInputError, match="source snapshot mismatch"):
+            build_relationship_review_packets(explorer, definitions)
 
     update_relationship_review_state(
         explorer,
@@ -572,6 +578,12 @@ def test_trusted_approved_relationship_projects_current_without_endpoint_approva
         trust_policy=policy,
     )
     state = evaluate_relationship_review_state(decision, state_path)
+    expected = ("needs-review", "material-change") if cross_snapshot else ("current", "exact-match")
+    assert (state["status"], state["continuity"]) == expected
+    assert (
+        state["evaluated_source_snapshot"]["revision"]
+        == explorer["source_facts"]["source_snapshot"]["revision"]
+    )
     projected = project_relationship_reviews(
         explorer,
         definitions,
@@ -581,7 +593,7 @@ def test_trusted_approved_relationship_projects_current_without_endpoint_approva
     review = projected["review_projection"]["objects"][key]
 
     assert review["result"] == "APPROVED"
-    assert review["state"] == "current"
+    assert review["state"] == expected[0]
     assert review["approved_scope"] == [{
         "object_key": decision["object_key"],
         "reviewed_source_snapshot": decision["reviewed_source_snapshot"],
@@ -590,6 +602,40 @@ def test_trusted_approved_relationship_projects_current_without_endpoint_approva
         "decision_id": decision["decision_id"],
     }]
     assert "node_review_projection" not in explorer
+
+
+def test_single_object_github_review_cannot_carry_replaced_evidence_to_new_revision(
+    tmp_path: Path,
+) -> None:
+    explorer = _explorer()
+    definitions = validate_relationship_review_definitions(_definition())
+    key = "candidate-collaboration::relationship-under-review"
+    packet = build_relationship_review_packets(explorer, definitions)[key]
+    decision, source, policy = _trusted_material(packet)
+
+    evidence = explorer["source_facts"]["fixture"]["evidence"]
+    evidence["current_location"] = {"line_start": 30, "line_end": 31}
+    evidence["file_sha256"] = "2" * 64
+    replacement = build_relationship_review_packets(explorer, definitions)[key]
+    assert replacement["claims"] == packet["claims"]
+    assert replacement["inputs"]["candidate_fact_sha256"] == packet["inputs"]["candidate_fact_sha256"]
+    assert replacement["inputs"]["candidate_evidence_sha256"] != packet["inputs"]["candidate_evidence_sha256"]
+    decision["inputs"]["candidate_evidence_sha256"] = replacement["inputs"]["candidate_evidence_sha256"]
+    assert render_relationship_review_decision_body(decision) == source["comment"]["body"]
+    explorer["source_facts"]["source_snapshot"]["revision"] = "3" * 40
+
+    state_path = tmp_path / "relationship-review-state.json"
+    update_relationship_review_state(
+        explorer, definitions[0], decision, source, state_path,
+        assessed_at="2026-11-25T08:01:00Z", trust_policy=policy,
+    )
+    state = evaluate_relationship_review_state(decision, state_path)
+    projection = project_relationship_reviews(
+        explorer, definitions,
+        {key: {"decision": decision, "source": source, "state": state}},
+        trust_policy=policy,
+    )
+    assert state["status"] == projection["review_projection"]["objects"][key]["state"] == "needs-review"
 
 
 def test_continuity_ignores_endpoint_state_but_detects_responsibility_change(
@@ -819,10 +865,10 @@ def test_semantics_direction_identity_and_evidence_changes_require_review(
         "snippet"
     ] = "def handoff():\n    return replacement()"
 
-    changed["source-snapshot"] = deepcopy(explorer)
-    changed["source-snapshot"]["source_facts"]["source_snapshot"][
-        "revision"
-    ] = "3" * 40
+    changed["same-id-other-project"] = {
+        **deepcopy(explorer),
+        "project": {"id": "itsdangerous"},
+    }
 
     for label, changed_explorer in changed.items():
         state = update_relationship_review_state(
@@ -837,7 +883,7 @@ def test_semantics_direction_identity_and_evidence_changes_require_review(
         assert (state["state"], state["continuity"]) == (
             "needs-review",
             "material-change",
-        )
+        ), label
 
 
 def test_missing_ambiguous_or_forged_sources_fail_closed() -> None:

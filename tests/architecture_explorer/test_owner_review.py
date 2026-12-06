@@ -2,6 +2,8 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 import hashlib
 import json
+from pathlib import Path
+from shutil import copy2, copytree
 import subprocess
 import sys
 
@@ -20,9 +22,19 @@ def review_inputs(tmp_path):
     repository = tmp_path / "repository"
     repository.mkdir()
     subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+    subprocess.run(["git", "config", "--local", "user.name", "Review Fixture"], cwd=repository, check=True)
+    subprocess.run(["git", "config", "--local", "user.email", "review@example.test"], cwd=repository, check=True)
+    explorer_inputs = Path(__file__).resolve().parents[2] / "architecture-explorer"
+    for folder in ("web", "projects"):
+        copytree(explorer_inputs / folder, repository / "architecture-explorer" / folder)
+    review_audit = repository / "architecture-explorer/reviews/p0-relationship-continuity.json"
+    review_audit.parent.mkdir()
+    copy2(explorer_inputs / "reviews" / review_audit.name, review_audit)
+    styles = repository / "architecture-explorer/web/styles.css"
+    styles.write_bytes(styles.read_bytes() + b"\n/* Reviewed fixture renderer */\n")
+    subprocess.run(["git", "add", "architecture-explorer"], cwd=repository, check=True)
     subprocess.run(
-        ["git", "-c", "user.name=Review Fixture", "-c", "user.email=review@example.test",
-         "commit", "-q", "--allow-empty", "-m", "Pinned source"],
+        ["git", "commit", "-q", "--allow-empty", "-m", "Pinned source"],
         cwd=repository,
         check=True,
     )
