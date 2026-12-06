@@ -123,6 +123,7 @@ def bind_v6_states(inputs, data, states, directory):
     ).splitlines()
     (directory / "provenance.json").write_text(json.dumps({
         "revision": revision, "tree": tree, "derived_inputs": derived, "review_state": selections,
+        "assessed_at": "2026-11-26T12:00:00Z",
         "standalone": {page.name: hashlib.sha256(page.read_bytes()).hexdigest()},
     }), encoding="utf-8")
     return {**inputs, "build_data": page}
@@ -182,6 +183,8 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     assert publish(inputs, request, refresh_build=(target, build_digest))["status"] == "already-published"
     assert rollback_local_release(root)["version"] == original["version"]
     assert read_entries(inputs)[1] == original_page
+    with pytest.raises(ExplorerInputError, match="active, latest confirmed release"):
+        publish(inputs, request, refresh_build=(target, build_digest))
 
 
 @pytest.mark.parametrize(

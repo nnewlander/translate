@@ -30,6 +30,7 @@ from .owner_review import (
     v6_state_bindings,
 )
 from .relationship_review import (
+    assess_relationship_review_continuity,
     evaluate_relationship_review_state,
     project_relationship_reviews,
     stable_review_object_key,
@@ -45,6 +46,7 @@ from .view_projection import apply_view_projection
 
 
 _ASSETS = Path(__file__).resolve().parents[3] / "architecture-explorer/web"
+_P0_RELATIONSHIP_AUDIT = _ASSETS.parent / "reviews/p0-relationship-continuity.json"
 _REVIEW_PROJECTIONS = ("node_review_projection", "review_projection")
 _ENTRIES = {
     "standalone": "standalone/index.html",
@@ -230,6 +232,16 @@ def _pairs(
     for field in ("review_projection", "node_review_projection", "source_facts"):
         if standalone.get(field) != bundled.get(field):
             raise ExplorerInputError(f"Offline entry disagreement: {field}")
+    first_view = standalone["view_projection"]
+    second_view = bundled["view_projection"]
+    for key, relation in standalone.get("review_projection", {}).get("objects", {}).items():
+        if relation["state"] != "current":
+            continue
+        for scope in relation["approved_scope"]:
+            for evidence_id in scope["evidence_ids"]:
+                evidence = first_view["evidence_index"].get(evidence_id)
+                if evidence is None or second_view["evidence_index"].get(evidence_id) != evidence:
+                    raise ExplorerInputError(f"Offline entry Evidence disagrees for {key}: {evidence_id}")
     projected_origins = {
         key: item["source"]["confirmation_id"]
         for field in _REVIEW_PROJECTIONS
@@ -410,6 +422,18 @@ def _matches_decision(state: dict[str, Any] | None, decision: dict[str, Any]) ->
     return state is not None and all(state.get(field) == decision[field] for field in ("object_key", "decision_id"))
 
 
+def _p0_relationship_audit(root: Path, version: str) -> tuple[dict[str, Any], str] | None:
+    """Use the recorded proof only for the exact P0 release it examined."""
+    raw = _P0_RELATIONSHIP_AUDIT.read_bytes()
+    audit = json.loads(raw)
+    if audit["basis_release"] != version:
+        return None
+    manifest = _local_path(_version_directory(root, version), "release.json")
+    if sha256(manifest.read_bytes()).hexdigest() != audit["basis_manifest_sha256"]:
+        raise ExplorerInputError("P0 release manifest differs from the Relationship audit")
+    return audit["relationships"], sha256(raw).hexdigest()
+
+
 def _project(
     data: dict[str, Any],
     definitions: dict[str, Any],
@@ -418,8 +442,10 @@ def _project(
     prior_states: dict[str, Any],
     state_directory: Path,
     assessed_at: str,
-) -> tuple[dict[str, Any], dict[str, Any]]:
+    audit: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
     states = {}
+    corrected = []
     for project, update, evaluate, is_node in (
         (project_node_reviews, update_node_review_v2_state,
          evaluate_node_review_v2_state, True),
@@ -435,14 +461,27 @@ def _project(
             decision, source = material["decision"], material["source"]
             path = state_directory / f"{review_source_sha256(decision)[:24]}.json"
             prior = prior_states.get(key)
-            if _matches_decision(prior, decision):
+            evidence = audit.get(key)
+            if (
+                not is_node and evidence is not None
+                and evidence["disposition"] == "correct-snapshot-false-positive"
+                and _matches_decision(prior, decision)
+                and review_source_sha256(prior) == evidence["p0_state_sha256"]
+                and review_source_sha256(decision) == evidence["decision_sha256"]
+                and review_source_sha256(source) == evidence["source_sha256"]
+                and assess_relationship_review_continuity(
+                    data, group[key], decision, source, trust_policy=policy,
+                )["status"] == "current"
+            ):
+                corrected.append(key)
+            elif _matches_decision(prior, decision):
                 write_review_artifact(path, prior)
             states[key] = update(
                 data, group[key], decision, source, path, assessed_at=assessed_at, trust_policy=policy,
             )
             selected[key] = {**material, "state": evaluate(decision, path)}
         data = project(data, list(group.values()), selected, trust_policy=policy)
-    return data, states
+    return data, states, sorted(corrected)
 
 
 def publish_local_reviews(
@@ -540,8 +579,12 @@ def publish_local_reviews(
             # supplies selected Decisions after a rollback.
             basis = {key: current[key] for key in ("active", "latest")} if current else None
             refresh = {"refresh_build": build} if refresh_build is not None else {}
+            correction_audit = None
             if refresh_build is not None:
                 basis["refresh_build_sha256"] = review_source_sha256(build)
+                correction_audit = _p0_relationship_audit(root, current["active"])
+                if correction_audit is not None:
+                    basis["relationship_audit_sha256"] = correction_audit[1]
             version = _release_version(confirmation_id, basis)
             destination = _version_directory(root, version)
             destination.parent.mkdir(exist_ok=True)
@@ -565,9 +608,11 @@ def publish_local_reviews(
                 key: material["source"]["confirmation_id"] for key, material in materials.items()
                 if material["source"].get("kind") == "local-human-confirmation"
             }
+            assessed_at = provenance["assessed_at"] if refresh_build is not None else record["submitted_at"]
             with tempfile.TemporaryDirectory(prefix=".build-", dir=destination.parent) as tmp:
-                data, states = _project(
-                    data, definitions, materials, policy, prior_states, Path(tmp), record["submitted_at"],
+                data, states, corrected = _project(
+                    data, definitions, materials, policy, prior_states, Path(tmp), assessed_at,
+                    correction_audit[0] if correction_audit is not None else {},
                 )
                 if not destination.exists():
                     staging = Path(tmp) / "site"
@@ -593,12 +638,15 @@ def publish_local_reviews(
                         "states": states,
                         "decision_origins": origins,
                         "files": _files(staging),
+                        "corrected_relationships": corrected,
                         **refresh,
                     })
                     staging.rename(destination)
             manifest = _verify_version(root, version)
             if manifest.get("states", {}) != states or _decision_origins(manifest) != origins:
                 raise ExplorerInputError("Staged release differs from the verified Decisions or assessed State")
+            if manifest.get("corrected_relationships", []) != corrected:
+                raise ExplorerInputError("Staged release differs from the verified Relationship corrections")
             _pairs(destination, expected, record, origins, source)
 
             stage = "switch"

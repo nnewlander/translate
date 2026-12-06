@@ -1,0 +1,439 @@
+{
+  "basis_manifest_sha256": "e5cd8668495ad3a3659f3c978dbe242bc0cf415446353f0286b93ddcec9a0680",
+  "basis_release": "9285d03cf330ab45ed5ff760c8a4f52bd185b514b5962de22896453eb06dbac7",
+  "p0_build_provenance_sha256": "a2ebd1014770be9ae95717c952c1bcb1b183845c195418c4e012d6764d88a8cc",
+  "p0_preview_bundle_sha256": "f72acfd5895c160e0d7fae3294896eb5a28bd65e504791f0aad6c736433c77b7",
+  "p0_preview_sha256": "eff45b4a30229170b1ba4edc6cffb53327535fd3c2acaa5e78ade45dadfb8052",
+  "relationships": {
+    "candidate-collaboration::candidate-collaboration:batch-release-debt-reconciliation-to-batch-canonical-close-records": {
+      "archive": "t117",
+      "decision_id": "github-comment:7374633375",
+      "decision_sha256": "5b14759fe1fd474c16f1f74569e9803a82549590fed65ee56543e6ac093f2137",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
+        "evidence:sha256:79b0a87a6c779501df993b4f20d6b41c7b7eb14390840db83d3961dd519445f4",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "3b732ea17cf5e3d962d76a18283a349e7da35b55717146de6d263510cf5e77d3",
+      "packet_sha256": "7c694ba50a8835c15f658b76c639167b9d5c70deb6be4b51e8ac5c012d630158",
+      "reviewed_snapshot": "67831fb0c55349978d14fc1f935080c847a92818",
+      "source_sha256": "3f9236d8263ab4f23614f87f480b69178f340a5df68453f66173d90d7bc59bd8"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-human-escalation-reason-to-quality-human-required-triage": {
+      "archive": "75586244f92f65e3fa27a43fa07ab5631ef1276f644a12becb461a656b63d003",
+      "decision_id": "local-confirmation:1978a879927de617ce3bb000183b211a53643be9953637875569afa4c18974c0",
+      "decision_sha256": "75c66ce0aa248d9bb8bc7453cfe4dc543f02f43c7b14175fc306d3123091bdac",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:590f60c9708de8ddf1ffdac19fc362bd39840440b51cc1e705e09ae60f14d8da",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ],
+      "historical_replay": [
+        {
+          "archived_and_published": "current",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "c2862c31d65bd75ed947a2ca24dffd44f664781013a30729167f9ccde5e582ad",
+      "packet_sha256": "2ee40fcf4716bfd1de11083e2456ce9ff7221a03f2483f7dd55e6030f17e4c25",
+      "reviewed_snapshot": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+      "source_sha256": "c8fed8bf9232f964902f45dfc933759e2e897fd28e0cf5c1e03b8252a1d38c67"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-qa-record-to-semantic-review-contract-boundary": {
+      "archive": "t116",
+      "decision_id": "github-comment:7374594996",
+      "decision_sha256": "04c3489767b4e52460443aa01c5fec3283936cc4c7a95003300b0514b995c808",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:1330bb40914dc1def7813d5192e5543a35f76d203a505ea8193c09b403976925",
+        "evidence:sha256:21bdd7d118512a9003b58a70c49bed4c10f42a27df0ef5a88614b4f5e363b8e5",
+        "evidence:sha256:fb6927f10564c9c02c296502861b6e10148849dc6470f19a3653a05a4a7b6dfd"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "558a4453f25a2c71d35ae0f032376d3734dd430d706b6919ec1cfc3534545f1b",
+      "packet_sha256": "f16e95bbbd42c97cb115406145b35ceaaf2b7d45d98b04bd0e18c09367c94b6a",
+      "reviewed_snapshot": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+      "source_sha256": "d729992b07328bf407f45828cf84d5e6582188290ddd9147c262c8a7cebf7999"
+    },
+    "candidate-collaboration::candidate-collaboration:quality-reprocessing-record-to-quality-human-required-triage": {
+      "archive": "t116",
+      "decision_id": "github-comment:7374601281",
+      "decision_sha256": "c42f31aa625b38b17e05a172a69ac6be9601ad58f7a425d7af2cd410199455f8",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "68f83df599703759a86b53e6e6c367ceeabf79a4272e348a6ee6f3a3974d4f17",
+      "packet_sha256": "276be49b18949ca66da4d5a7cb52d8dbf7d2822355d7701833b955a6ee44ae34",
+      "reviewed_snapshot": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+      "source_sha256": "34b765fc597d8e051200f8be9c87e6fd4620ccc7a1f410b46c85755ff14c26fd"
+    },
+    "candidate-collaboration::candidate-collaboration:release-membership-derivation-to-batch-canonical-close-records": {
+      "archive": "t117",
+      "decision_id": "github-comment:7374640036",
+      "decision_sha256": "0aebaffba55a5c420fedebfdac32f52575a688ad535ea1807ff987d9bf5e0550",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "2c13afbaa970ec1088441b7b9078d4c2e47a6fa289009a7b85e7f760356f3d6d",
+      "packet_sha256": "46f1869185552bf5188cb3b36255377c7d8c4566c944f03ce1b0dbc25502d8a8",
+      "reviewed_snapshot": "67831fb0c55349978d14fc1f935080c847a92818",
+      "source_sha256": "17375dac99e6ff1d7d22351e1ee3221295621e25a6f0e48c8d0329ae657d7031"
+    },
+    "candidate-collaboration::candidate-collaboration:supervisor-to-worker-wrapper": {
+      "archive": "t84",
+      "decision_id": "github-comment:7192133892",
+      "decision_sha256": "ea1bf6540d19e26eed5a43594f32156c3e04c64285676cab3faab91de3d991d2",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:936eda38f0f420588192ddf9d50174979ae5106c36139459f1576bd31f78b429",
+        "evidence:sha256:dc80ec834e36e03a4b7cca8c95fa77a6ec0f3391480ca03e49fcf990c4b607e8"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "a9846ce796cb4b64bc703392f77f68a06533e0ba4dba9c5ed3765377c03b414e",
+      "packet_sha256": "9710545fdfdaacf24ad972498399d2ec45c455634aebffeed32a6515a1060247",
+      "reviewed_snapshot": "ee6b8241b3075e48fe9dc5e6254b7086f23f13ae",
+      "source_sha256": "66a9e0bcd40516b6b5400adb7012789614227629e83b5b75033b212aba12df73"
+    },
+    "candidate-collaboration::candidate-collaboration:tagged-candidate-output-to-protected-package-payload-check": {
+      "archive": "54edd04c991cb7166ae790759782c64ebd850c90c7a826c7bad92fe0f98864c4",
+      "decision_id": "local-confirmation:394db5e6a11c4f0fa4d923ef69ca0051fee1e6b0cade2d840828cda8b0ccc87e",
+      "decision_sha256": "3aa7925c7bbe19e0fab704a72b2f9bed5ffde9a12366728a3ea9c8ad0e33e03a",
+      "disposition": "verify-only",
+      "evidence_ids": [
+        "evidence:sha256:83bfe203b26a23ea4a7846fc045720db925ae8b61e2b167cba76f54281f65869",
+        "evidence:sha256:af84cdfec15d267657474c7ff5238c91f09b769c98743ce7abc621d24e6c6dc8",
+        "evidence:sha256:ba6350a6b553308b103500a6a529515747add619a37705ffe48fd3a94dd9c881",
+        "evidence:sha256:a1a52a782b7e2489c7d7d6bbcb80660b4c229503f2e837e3444e985a14977de9"
+      ],
+      "historical_replay": [
+        {
+          "archived_and_published": "current",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a"
+        },
+        {
+          "old": "needs-review",
+          "revision": "69b57404d43b1a11435943c16a775dc78bd42307",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "current",
+      "p0_state_sha256": "1d844f83f57670ab752b99e5f6d569d97bf39037989609067cbcf872ed821132",
+      "packet_sha256": "3bbcd5f94424bc1ae2c6ea095786bd55230a4da5a64924b311a0babd4ec1fe1e",
+      "reviewed_snapshot": "b9fe2a82460026ff242b564400003fa2c13c071a",
+      "source_sha256": "8fd3c42c00a0d084983d2f59dd10b92930b9cd1e90697c0ee72ac113c8aac277"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-assembly-to-effective-request": {
+      "archive": "t118",
+      "decision_id": "github-comment:7374681770",
+      "decision_sha256": "2804eb48ba049b6163a4dca2fb782af646765174334dcb589905fb8016684389",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:3c19df400635193cac42d45639627a09bb43df07e2a17dc85e8eaf96468067c1",
+        "evidence:sha256:90c03fd942cccbbae0ea44ff560e39784085fdaa97e2ea0a79d79bc48a3731e7",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:fb86257bc487acd64aec1990f5686151efbe740bcfa72c6bd57761d315d27590"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "f83d6536f94ca18fbd6b842463a332207e3e1c1590e5d467f7718fb9a8f94cda",
+      "packet_sha256": "0bcf0934dbcfb28ea875df426a9f64dec40cd41abd0d069f59ea80026814edd7",
+      "reviewed_snapshot": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+      "source_sha256": "cd0d4be99a794aae93415231fd9f9aa3ea8878bddd7bf57c00b5a2f69b891072"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-effective-request-to-routing": {
+      "archive": "t118",
+      "decision_id": "github-comment:7374687807",
+      "decision_sha256": "6957c24ebbd078a238948611ee157636ea1558e6a979720b12c7b36388c17edd",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:4e2f5b8f4df9cd957c300be39038a518ec9320963488d80642d55076656d2bfa",
+        "evidence:sha256:0a82f7c07a78a50cec175e06feadc7f2db561310c17736b5e4468ecd4b502a15",
+        "evidence:sha256:2bbed5580700f742f3334e8ad69970f5a74f0f568580ba2a046706ef96facc8c",
+        "evidence:sha256:75d95356d0ae83525bad30c798c1a91c092cc8f36fd87aa7f029f2b442008fae"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "05c534032e80dc0c39722677355f64f36c7c0e828b15697fc15a3b733eb574af",
+      "packet_sha256": "76dc1dd3871f9cbbe85653095f473d5fa5c33a50b4944f4415eb19a877140b57",
+      "reviewed_snapshot": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+      "source_sha256": "b39417ea14a64c281891001ea8942c1742d0f5774f4940cfa30dc01c01c6fa08"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-request-bound-raw-to-qa": {
+      "archive": "t118",
+      "decision_id": "github-comment:7374716679",
+      "decision_sha256": "828ff257a456de0afc11b5a455f3bace847ee3fe2eac65726bdbc76f49695981",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "59a5fe9d18666f5dfce2b828ef8d46ed0dd832e557534d506cdc7f2cd2082926",
+      "packet_sha256": "44beee59385ebfb0d93e5f8247e66d821a295d0bcd73191a8a8b717ece370dc7",
+      "reviewed_snapshot": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+      "source_sha256": "9ce3dfd81c504a6a6fbced0aaf87f0fc81b7db2fe68e6c1a659010831160cd6c"
+    },
+    "candidate-collaboration::candidate-collaboration:v6-t6-routing-to-request-bound-raw": {
+      "archive": "t118",
+      "decision_id": "github-comment:7374723004",
+      "decision_sha256": "d137c98897f9a5c440db022a74d7c55615419144d27417b415c9eae4790a14f9",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0",
+        "evidence:sha256:255eaae7512c66bdcdbf5b44e2e92dfb6f59825a23404eb145fcff24f5ca28d4",
+        "evidence:sha256:f801a3ed0400b9f69fe520b0f57f7d56872ec18d7d6b233a243dc6ad1f985ca5"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "2007d3e0609a0b3ba29b843bd061a91c30035f68c2a78576a4b4ea2c9a7748d2",
+      "packet_sha256": "d6ce98bb215e75ad4f756375fd2afdd28e200495c43f95931dda736dd8ab26d5",
+      "reviewed_snapshot": "06eacd621547663ffb2d946de8a1b84595e3e01b",
+      "source_sha256": "a7a7c21ddcaef059cfbaceaf329aaa314bab804f94d39181af18cf21d2bbba22"
+    },
+    "candidate-decomposition::candidate-decomposition:quality-human-required-triage-to-quality-review-context-gaps": {
+      "archive": "t116",
+      "decision_id": "github-comment:7374607300",
+      "decision_sha256": "e65401a77363c0835b1028aa2b73f92356556d43f5f53789f3b19943076cf349",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:626951eb521ef934ece344937f5250eda1d7070e7d33d15d40f4e117720a35e0"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "2036791c3621f72d6410c6b090594e4191ee70da1c63883456fe82440c1743e7",
+      "packet_sha256": "6f072f7c1aa51b2af82ed37defa73ea9f47fe305a03da208ab19e26eb4e12f31",
+      "reviewed_snapshot": "1cce68ddbd9f75cd0344a6547ccf792e93bf9758",
+      "source_sha256": "8b4669a66ace94c0b7c3e5074c63d6c6ae527d988e2a341fd703123578ab45e4"
+    },
+    "candidate-decomposition::candidate-decomposition:worker-launch-boundary-to-supervisor-process-launch-construction": {
+      "archive": "t84",
+      "decision_id": "github-comment:7192137877",
+      "decision_sha256": "2b3c81875b62d2265ebe57afd356ccb3c7fd5a9b19dbba949d6f76a090988de2",
+      "disposition": "correct-snapshot-false-positive",
+      "evidence_ids": [
+        "evidence:sha256:1eddc71f14cd226542bc4e6da258d6522db36cb9d5d2106052f10605022c851a"
+      ],
+      "historical_replay": [
+        {
+          "old": "needs-review",
+          "revision": "03189be2e24f4fdc00ad7485ccb1636ee74774f7",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        },
+        {
+          "old": "needs-review",
+          "revision": "b9fe2a82460026ff242b564400003fa2c13c071a",
+          "revision_control": "current"
+        }
+      ],
+      "original_state": "current",
+      "p0_state": "needs-review",
+      "p0_state_sha256": "aa415ebeae927b434007873d72ce487f0ae63943833526ce3c3d1acb4220d5ab",
+      "packet_sha256": "88b516236a653b15be13e579f3ef211e50344dde588aee20fe985fac71386d45",
+      "reviewed_snapshot": "ee6b8241b3075e48fe9dc5e6254b7086f23f13ae",
+      "source_sha256": "b6f4634b1efc9ff4d0187c17839ab0a75f7ad7baa59311fcb34b2e02d7124dae"
+    }
+  },
+  "v6_release": "75586244f92f65e3fa27a43fa07ab5631ef1276f644a12becb461a656b63d003"
+}
