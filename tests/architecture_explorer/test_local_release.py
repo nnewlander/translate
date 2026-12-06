@@ -172,7 +172,8 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
         publish(inputs, unsubmitted)
 
 
-def test_publish_reassesses_a_release_without_importing_another_decision(release_inputs, tmp_path):
+@pytest.mark.parametrize("interrupt_readback", [False, True])
+def test_publish_reassesses_a_release_without_importing_another_decision(release_inputs, tmp_path, interrupt_readback):
     inputs = release_inputs
     request, _ = submit(inputs, {NODE: APPROVED, RELATIONSHIP: APPROVED})
     original = publish(inputs, request)
@@ -209,6 +210,9 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     promote = ["publish", "--repository", str(checkout), "--candidate", str(candidate)]
     assert main(promote) == 1
     assert main(promote + ["--candidate-version", original["version"]]) == 1
+    authorize = promote + ["--candidate-version", prepared["version"]]
+    assert main(authorize) == 1
+    assert read_entries(inputs)[0]["active"] == original["version"]
     other = Path("output/other-release")
     (checkout / other).mkdir()
     with pytest.raises(ExplorerInputError, match="does not match the selected publication target"):
@@ -216,7 +220,6 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     styles = checkout / candidate / "standalone/styles.css"
     approved_styles = styles.read_bytes()
     styles.write_bytes(approved_styles + b"\n/* Changed after preparation */\n")
-    authorize = promote + ["--candidate-version", prepared["version"]]
     assert main(authorize) == 1
     candidate_manifest = checkout / candidate / "release.json"
     approved_manifest = candidate_manifest.read_bytes()
@@ -232,7 +235,19 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     provenance.unlink()
     (checkout / "architecture-explorer/web/styles.css").write_bytes(b"/* Checkout changed */\n")
 
-    assert main(authorize) == 0
+    if interrupt_readback:
+        def fail_readback(phase, _):
+            if phase == "after-switch":
+                raise InterruptedError("controlled candidate readback interruption")
+
+        with pytest.raises(
+            ExplorerInputError, match=f"readback failed .*{prepared['version']}.*controlled candidate",
+        ):
+            publish_release_candidate(
+                checkout, candidate, prepared["version"], submit=True, fault_injector=fail_readback,
+            )
+    else:
+        assert main(["submit", *authorize[1:], "--publish"]) == 0
     pointer, page = read_entries(inputs)
     assert prepared["version"] == pointer["active"] != original["version"]
     published_path = root / "versions" / pointer["active"][:24]
@@ -241,7 +256,15 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     assert page["local_release"]["source"]["revision"] == revision
     assert page["review_projection"] == original_page["review_projection"]
     assert {p: p.read_bytes() for p in (root / "imports").rglob("*.json")} == imported
-    assert publish_release_candidate(checkout, candidate, prepared["version"])["status"] == "already-published"
+    retry = publish_release_candidate(checkout, candidate, prepared["version"])
+    assert retry["status"] == "already-published"
+    confirmation_root = checkout / "output/architecture-explorer/local-confirmations/translate"
+    confirmation, = confirmation_root.glob("release-confirmation-*.json")
+    receipt = json.loads(confirmation.read_bytes())
+    assert retry["authorization_id"] == receipt["confirmation_id"]
+    assert receipt["version"] == prepared["version"]
+    assert receipt["publish_target"] == str(root)
+    assert "decisions" not in receipt
     manifest_path = published_path / "release.json"
     original_manifest = manifest_path.read_bytes()
     manifest = json.loads(original_manifest)
@@ -337,10 +360,12 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
         if phase == interrupt:
             raise InterruptedError("controlled interruption")
 
-    with pytest.raises(ExplorerInputError, match="controlled interruption"):
+    with pytest.raises(ExplorerInputError, match="controlled interruption") as failure:
         publish(inputs, second, fault_injector=fault)
-    _, visible = read_entries(inputs)
+    active, visible = read_entries(inputs)
     assert visible["local_release"]["confirmation_id"] == (newer if interrupt == "after-switch" else older)["confirmation_id"]
+    if interrupt == "after-switch":
+        assert str(failure.value).startswith(f"readback failed (effective release {active['active']})")
     if interrupt == "after-object-staged":
         assert len(list((inputs["publish_target"] / "imports").glob("*/import-manifest.json"))) == 1
     if interrupt == "before-switch":
@@ -359,6 +384,9 @@ def test_same_confirmation_recovers_and_rollback_keeps_decision_history(release_
         manifest_path.write_bytes(raw)
     result = publish(inputs, second)
     pointer, data = read_entries(inputs)
+    if interrupt == "after-switch":
+        assert result["status"] == "already-published"
+        assert result["version"] == active["active"]
     assert pointer["active"] == result["version"]
     assert data["local_release"]["confirmation_id"] == newer["confirmation_id"]
     assert result["objects"][NODE]["submitted"] == {"result": "DEFERRED"}

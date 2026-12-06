@@ -26,6 +26,7 @@ from .owner_review import (
     check_owner_review_request,
     owner_review_confirmation_path,
     owner_review_release_directory,
+    owner_release_confirmation,
     read_owner_review_confirmation,
     read_v6_state,
     submit_owner_review_confirmation,
@@ -273,10 +274,6 @@ def _release_version(confirmation_id: str, basis: dict[str, str] | None) -> str:
     return review_source_sha256({"confirmation_id": confirmation_id, "basis": basis})
 
 
-def _refresh_digest(source: dict[str, str], build: dict[str, str]) -> str:
-    return review_source_sha256({"source": source, "build": build})
-
-
 def _release_manifest(root: Path, version: str) -> dict[str, Any]:
     return _bound_release_manifest(_version_directory(root, version), version)
 
@@ -288,10 +285,6 @@ def _bound_release_manifest(directory: Path, version: str) -> dict[str, Any]:
         identity = review_source_sha256(manifest)
     else:
         identity = _release_version(confirmation_id, manifest["basis"]) if "basis" in manifest else confirmation_id
-        refresh_digest = (manifest.get("basis") or {}).get("refresh_build_sha256")
-        if refresh_digest is not None or "refresh_build" in manifest:
-            if refresh_digest != _refresh_digest(manifest["source"], manifest["refresh_build"]):
-                raise ExplorerInputError("Release manifest has a different refresh source or build")
     if identity != version or manifest["project_id"] != "translate":
         raise ExplorerInputError("Release manifest has a different version or project identity")
     return {**manifest, "version": version}
@@ -332,8 +325,7 @@ def _read_active(root: Path, version: str) -> dict[str, Any]:
 
 def _activate(
     root: Path, version: str, current: dict[str, Any] | None, submitted_at: str,
-    fault_injector: FaultInjector | None = None,
-) -> dict[str, Any]:
+) -> None:
     _install_entries(root)
     _verify_version(root, version)
     if _current(root) != current:
@@ -344,9 +336,17 @@ def _activate(
         "previous": current["active"] if current else None,
         "submitted_at": submitted_at,
     })
-    if fault_injector is not None:
-        fault_injector("after-switch", None)
-    return _read_active(root, version)
+
+
+def _publication_failure(root: Path | None, stage: str, error: Exception) -> ExplorerInputError:
+    effective = "unavailable"
+    if root is not None:
+        try:
+            pointer = _current(root)
+            effective = pointer["active"] if pointer else "none"
+        except (ExplorerInputError, OSError, ValueError, KeyError, TypeError):
+            effective = "unreadable"
+    return ExplorerInputError(f"{stage} failed (effective release {effective}): {error}")
 
 
 def _release_root(repository: Path, isolated_release: Path | None) -> Path:
@@ -360,9 +360,11 @@ def _release_root(repository: Path, isolated_release: Path | None) -> Path:
 
 
 def publish_release_candidate(
-    repository: Path, candidate: Path, version: str, *, isolated_release: Path | None = None,
+    repository: Path, candidate: Path, version: str, *,
+    submit: bool = False, isolated_release: Path | None = None,
+    fault_injector: FaultInjector | None = None,
 ) -> dict[str, Any]:
-    """Activate the exact prepared release explicitly selected by the Owner."""
+    """Activate the prepared release using its local Owner authorization."""
     root = _release_root(repository, isolated_release)
     candidate = validate_cli_output_path(repository, candidate, directory=True, inputs=(root,))
     proposed = _bound_release_manifest(candidate, version)
@@ -373,19 +375,30 @@ def publish_release_candidate(
         raise ExplorerInputError("Prepared release files differ from the selected version")
     with local_publication_lock(_local_path(root, ".publish.lock")):
         current = _current(root)
-        if current is not None and current["active"] == version:
-            return {"status": "already-published", **_read_active(root, version)}
-        if current is None or any(current[key] != proposed["basis"][key] for key in ("active", "latest")):
-            raise ExplorerInputError("Prepared release basis is no longer active")
-        _read_active(root, current["active"])
-        with tempfile.TemporaryDirectory(prefix=".build-", dir=root / "versions") as tmp:
-            staging = copytree(candidate, Path(tmp) / "site")
-            _bound_release_manifest(staging, version)
-            if _files(staging) != proposed["files"]:
-                raise ExplorerInputError("Prepared release files differ from the selected version")
-            _install_version(root, staging, version)
-        manifest = _activate(root, version, current, proposed["submitted_at"])
-        return {"status": "published", "import_status": "already-imported", **manifest}
+        already_published = current is not None and current["active"] == version
+        if already_published:
+            approval = owner_release_confirmation(repository, version, root)
+        else:
+            if current is None or any(current[key] != proposed["basis"][key] for key in ("active", "latest")):
+                raise ExplorerInputError("Prepared release basis is no longer active")
+            _read_active(root, current["active"])
+            approval = owner_release_confirmation(repository, version, root, submit=submit)
+            with tempfile.TemporaryDirectory(prefix=".build-", dir=root / "versions") as tmp:
+                staging = copytree(candidate, Path(tmp) / "site")
+                _bound_release_manifest(staging, version)
+                if _files(staging) != proposed["files"]:
+                    raise ExplorerInputError("Prepared release files differ from the selected version")
+                _install_version(root, staging, version)
+            _activate(root, version, current, proposed["submitted_at"])
+        try:
+            if not already_published and fault_injector is not None:
+                fault_injector("after-switch", None)
+            manifest = _read_active(root, version)
+        except Exception as error:
+            raise _publication_failure(root, "readback", error) from error
+        status = "already-published" if already_published else "published"
+        return {"status": status, "import_status": "already-imported",
+                "authorization_id": approval["confirmation_id"], **manifest}
 
 
 def _definitions(
@@ -753,18 +766,15 @@ def publish_local_reviews(
                     return {"status": "prepared", "candidate": str(candidate), "version": version, **manifest}
 
             stage = "switch"
-            manifest = _activate(root, version, current, record["submitted_at"], fault_injector)
+            _activate(root, version, current, record["submitted_at"])
+            stage = "readback"
+            if fault_injector is not None:
+                fault_injector("after-switch", None)
+            manifest = _read_active(root, version)
             readback = _pairs(_version_directory(root, version), expected, record, _decision_origins(manifest), source)
             return {"status": "published", "import_status": import_status, **manifest, "objects": readback}
     except Exception as error:
-        effective = "unavailable"
-        if root is not None:
-            try:
-                pointer = _current(root)
-                effective = pointer["active"] if pointer else "none"
-            except (ExplorerInputError, OSError, ValueError, KeyError, TypeError):
-                effective = "unreadable"
-        raise ExplorerInputError(f"{stage} failed (effective release {effective}): {error}") from error
+        raise _publication_failure(root, stage, error) from error
 
 
 def rollback_local_release(root: Path) -> dict[str, Any]:
@@ -786,18 +796,15 @@ def main(argv: list[str] | None = None) -> int:
     for command in ("publish", "submit"):
         options = commands.add_parser(command)
         options.add_argument("--repository", type=Path, required=True)
-        if command == "submit":
-            options.add_argument("--request", type=Path, required=True)
-        else:
-            selection = options.add_mutually_exclusive_group(required=True)
-            selection.add_argument("--request", type=Path)
-            selection.add_argument("--candidate", type=Path)
-            options.add_argument("--candidate-version")
+        selection = options.add_mutually_exclusive_group(required=True)
+        selection.add_argument("--request", type=Path)
+        selection.add_argument("--candidate", type=Path)
+        options.add_argument("--candidate-version")
         options.add_argument("--node-definitions", type=Path)
         options.add_argument("--relationship-definitions", type=Path)
         if command == "submit":
-            options.add_argument("--request-sha256", required=True)
-            options.add_argument("--decisions", type=Path, required=True)
+            options.add_argument("--request-sha256")
+            options.add_argument("--decisions", type=Path)
             options.add_argument("--publish", action="store_true", required=True)
     prepare = commands.add_parser("prepare-refresh")
     prepare.add_argument("--repository", type=Path, required=True)
@@ -815,17 +822,23 @@ def main(argv: list[str] | None = None) -> int:
                 repository=args.repository, request=None, node_definitions=None, relationship_definitions=None,
                 prepare_refresh=(args.build_data, args.output),
             )
-        elif args.command == "publish" and args.candidate is not None:
+        elif args.candidate is not None:
             if args.candidate_version is None or args.node_definitions or args.relationship_definitions:
-                raise ExplorerInputError("Select a prepared release with its authorized version")
-            report = publish_release_candidate(args.repository, args.candidate, args.candidate_version)
+                raise ExplorerInputError("Select a prepared release with its exact version")
+            if args.command == "submit" and (args.request_sha256 or args.decisions):
+                raise ExplorerInputError("Prepared release authorization takes no review decisions")
+            report = publish_release_candidate(
+                args.repository, args.candidate, args.candidate_version, submit=args.command == "submit",
+            )
         else:
-            if args.command == "publish" and args.candidate_version is not None:
+            if args.candidate_version is not None:
                 raise ExplorerInputError("A candidate version requires a prepared release")
             request = _json(args.request)
             nodes = _json(args.node_definitions) if args.node_definitions else None
             relationships = _json(args.relationship_definitions) if args.relationship_definitions else None
             if args.command == "submit":
+                if args.request_sha256 is None or args.decisions is None:
+                    raise ExplorerInputError("Review submission requires the displayed request digest and decisions")
                 if request["project_id"] != "translate" or args.request_sha256 != request["request_sha256"]:
                     raise ExplorerInputError("Request no longer matches the displayed Translate batch")
                 if "provenance_sha256" not in request["build_data"]:

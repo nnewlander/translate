@@ -285,10 +285,13 @@ def _publication_directory(repository: Path, project_id: str, target: Path) -> P
 def owner_review_confirmation_path(repository: Path, request: dict[str, Any]) -> Path:
     """Locate the one confirmation slot shared by every worktree of this project."""
     _check_request(request)
-    root = _project_repository(repository)
     material_id = _review_material_digest(request)
-    relative = Path("output/architecture-explorer/local-confirmations") / request["project_id"]
-    relative /= f"local-confirmation-{material_id}.json"
+    return _confirmation_path(repository, request["project_id"], f"local-confirmation-{material_id}.json")
+
+
+def _confirmation_path(repository: Path, project_id: str, name: str) -> Path:
+    root = _project_repository(repository)
+    relative = Path("output/architecture-explorer/local-confirmations") / project_id / name
     path = validate_cli_output_path(root, relative, directory=False)
     if path != root / relative:
         raise ExplorerInputError("Local confirmation slot must not be redirected")
@@ -325,24 +328,67 @@ def read_owner_review_confirmation(path: Path, expected_request: dict[str, Any])
     The digest detects inconsistent data. This is a local human-confirmation record,
     made under the same-account operating model, and provides no identity proof.
     """
-    try:
-        record = _json_object(path.read_bytes())
-    except FileNotFoundError as error:
-        raise ExplorerInputError("No local confirmation has been submitted for this batch") from error
-    except OSError as error:
-        raise ExplorerInputError("Cannot read the local confirmation record") from error
-    fields = {"schema", "source", "purpose", "submitted_at", "request", "decisions", "confirmation_id"}
-    if (path.name.lower().endswith(".pending") or set(record) != fields or record["schema"] != CONFIRMATION_SCHEMA
-            or record["source"] != "local-human-confirmation" or record["purpose"] != "import-and-publish"):
-        raise ExplorerInputError("Expected a submitted local confirmation record")
-    unsigned = {key: value for key, value in record.items() if key != "confirmation_id"}
-    if _digest(unsigned) != record["confirmation_id"]:
-        raise ExplorerInputError("Local confirmation record content changed")
+    record = _read_confirmation(
+        path, "import-and-publish", {"request", "decisions"},
+        "No local confirmation has been submitted for this batch",
+    )
     _check_request(expected_request)
     _check_request(record["request"])
     if _review_material_digest(record["request"]) != _review_material_digest(expected_request):
         raise ExplorerInputError("Local confirmation differs from the expected project, material or publication target")
     _validate_local_decisions(expected_request, record["decisions"])
+    return record
+
+
+def _read_confirmation(path: Path, purpose: str, fields: set[str], missing: str) -> dict[str, Any]:
+    try:
+        record = _json_object(path.read_bytes())
+    except FileNotFoundError as error:
+        raise ExplorerInputError(missing) from error
+    except OSError as error:
+        raise ExplorerInputError("Cannot read the local confirmation record") from error
+    envelope = {"schema", "source", "purpose", "submitted_at", "confirmation_id"}
+    if (path.name.lower().endswith(".pending") or set(record) != envelope | fields
+            or record["schema"] != CONFIRMATION_SCHEMA
+            or record["source"] != "local-human-confirmation" or record["purpose"] != purpose):
+        raise ExplorerInputError("Expected a submitted local confirmation record")
+    unsigned = {key: value for key, value in record.items() if key != "confirmation_id"}
+    if _digest(unsigned) != record["confirmation_id"]:
+        raise ExplorerInputError("Local confirmation record content changed")
+    return record
+
+
+def _new_confirmation(purpose: str, **material: Any) -> dict[str, Any]:
+    record = {
+        "schema": CONFIRMATION_SCHEMA,
+        "source": "local-human-confirmation",
+        "purpose": purpose,
+        "submitted_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+        **material,
+    }
+    record["confirmation_id"] = _digest(record)
+    return record
+
+
+def owner_release_confirmation(
+    repository: Path, version: str, target: Path, *, submit: bool = False,
+) -> dict[str, Any]:
+    """Record or read the Owner's local authorization for this exact release."""
+    binding = {"version": version, "publish_target": str(target)}
+    name = f"release-confirmation-{_digest(binding)}.json"
+    if target == owner_review_release_directory(repository, "translate"):
+        path = _confirmation_path(repository, "translate", name)
+    else:
+        path = local_review_path(target, name)
+    if submit and not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_review_artifact(path, _new_confirmation("publish-prepared-release", **binding))
+    record = _read_confirmation(
+        path, "publish-prepared-release", set(binding),
+        "No Owner publication authorization has been submitted for this candidate and target",
+    )
+    if any(record[field] != value for field, value in binding.items()):
+        raise ExplorerInputError("Owner publication authorization differs from the candidate or target")
     return record
 
 
@@ -364,15 +410,7 @@ def submit_owner_review_confirmation(
     if path.exists():
         return existing()
     check_owner_review_request(repository, request)
-    record = {
-        "schema": CONFIRMATION_SCHEMA,
-        "source": "local-human-confirmation",
-        "purpose": "import-and-publish",
-        "submitted_at": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
-        "request": request,
-        "decisions": decisions,
-    }
-    record["confirmation_id"] = _digest(record)
+    record = _new_confirmation("import-and-publish", request=request, decisions=decisions)
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         write_review_artifact(path, record)

@@ -42,7 +42,13 @@ Owner 日常在 Codex 对话审核。先预检并展示项目、固定批次、�
 & $python -m booktrans.architecture_explorer.local_release prepare-refresh --repository $repository --build-data $buildData --output $candidate
 ```
 
-提交验收时一并给出清单中的正式目标和 `version`。取得 Owner 对这个目标及版本的发布授权后，将验收时记录的版本交给同一个 `publish` 入口。程序校验清单、前序发布和全部站点文件，直接安装这份完整候选。
+提交验收时一并给出清单中的正式目标和 `version`。取得 Owner 对这个目标及版本的一次明确发布授权后，通过已有 `submit` 入口记录本地确认并立即发布。候选版本标识产物，本地确认记录授权范围。程序校验清单、前序发布和全部站点文件，直接安装这份完整候选。
+
+```powershell
+& $python -m booktrans.architecture_explorer.local_release submit --repository $repository --candidate $candidate --candidate-version $authorizedVersion --publish
+```
+
+恢复同一授权的发布时，`publish` 读取既有确认。若切换后读回失败，错误信息会给出读回阶段和实际有效版本。使用同一候选和版本重试。
 
 ```powershell
 & $python -m booktrans.architecture_explorer.local_release publish --repository $repository --candidate $candidate --candidate-version $authorizedVersion
