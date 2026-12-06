@@ -155,6 +155,35 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
         publish(inputs, unsubmitted)
 
 
+def test_publish_reassesses_a_release_without_importing_another_decision(release_inputs, tmp_path):
+    inputs = release_inputs
+    request, _ = submit(inputs, {NODE: APPROVED, RELATIONSHIP: APPROVED})
+    original = publish(inputs, request)
+    _, original_page = read_entries(inputs)
+    root = inputs["publish_target"]
+    imported = {p: p.read_bytes() for p in (root / "imports").rglob("*.json")}
+    checkout = inputs["repository"]
+    subprocess.run(["git", "commit", "--allow-empty", "-m", "Advance release snapshot"], cwd=checkout, check=True)
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+    data = json.loads(inputs["build_data"].read_bytes())
+    facts = data["source_facts"]
+    facts["source_snapshot"]["revision"] = revision
+    del facts["deterministic_facts_sha256"]
+    facts["deterministic_facts_sha256"] = hashlib.sha256(canonical_bytes(facts)).hexdigest()
+    target = bind_v6_states(inputs, data, [], tmp_path / "release-rebuild")["build_data"]
+    build_digest = hashlib.sha256(target.read_bytes()).hexdigest()
+
+    rebuilt = publish(inputs, request, refresh_build=(target, build_digest))
+    pointer, page = read_entries(inputs)
+    assert rebuilt["version"] == pointer["active"] != original["version"]
+    assert page["local_release"]["source"]["revision"] == revision
+    assert page["review_projection"] == original_page["review_projection"]
+    assert {p: p.read_bytes() for p in (root / "imports").rglob("*.json")} == imported
+    assert publish(inputs, request, refresh_build=(target, build_digest))["status"] == "already-published"
+    assert rollback_local_release(root)["version"] == original["version"]
+    assert read_entries(inputs)[1] == original_page
+
+
 @pytest.mark.parametrize(
     ("approved", "omitted", "index", "object_id"),
     [
