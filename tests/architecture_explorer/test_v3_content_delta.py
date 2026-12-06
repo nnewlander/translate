@@ -113,18 +113,23 @@ def test_explicit_v3_target_matches_the_strict_repository_contract_stage() -> No
     from booktrans.architecture_explorer.generator import ExplorerInputError
     from tests.architecture_explorer.test_acceptance_contract import (
         V4_CANDIDATE_HEAD,
+        V5_CONTRACT_REF,
         _assert_contract_status_matrix,
+        _current_contract,
         _expected_repository_activation_baseline,
     )
 
+    _, metadata = _current_contract()
+    v5_active = metadata["contract_ref"] == V5_CONTRACT_REF
     activation_baseline = _expected_repository_activation_baseline()
     stage = _assert_contract_status_matrix(
         REPOSITORY / "docs",
         activation_baseline=activation_baseline,
+        v5_baseline=_expected_repository_activation_baseline(5) if v5_active else None,
     )
 
     revision = None
-    if stage == "v4-activated":
+    if stage in {"v4-activated", "v5-activated"}:
         with pytest.raises(ExplorerInputError, match="target contract is not eligible"):
             select_acceptance_contract(REPOSITORY, target_contract="architecture-explorer/v3")
         revision = V4_CANDIDATE_HEAD
@@ -141,7 +146,7 @@ def test_explicit_v3_target_matches_the_strict_repository_contract_stage() -> No
         assert selection.target_status == "proposed"
         assert "effective_baseline" not in selection.target_metadata
     else:
-        assert stage in {"activated", "v4-activated"}
+        assert stage in {"activated", "v4-activated", "v5-activated"}
         assert selection.current_contract == "architecture-explorer/v3"
         assert selection.target_status == "current"
         assert selection.target_metadata["effective_baseline"] == activation_baseline
