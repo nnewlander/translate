@@ -1510,6 +1510,12 @@
     else activateRelationship(edge.id);
   };
 
+  const clearRelationshipGraph = () => {
+    relationshipEdgeLayer.replaceChildren();
+    relationshipLabelLayer.replaceChildren();
+    delete graphSurface.dataset.layoutStatus;
+  };
+
   const drawRelationshipGraph = () => {
     edgeFrame = 0;
     edgeTimer = 0;
@@ -1519,8 +1525,7 @@
     const focusAfterDraw = relationshipLabelLayer.contains(activeElement)
       ? graphFocusSelector(activeElement)
       : pending?.frame === currentFrame() && pending.fallback === activeElement ? pending.selector : null;
-    relationshipEdgeLayer.replaceChildren(); relationshipLabelLayer.replaceChildren();
-    delete graphSurface.dataset.layoutStatus;
+    clearRelationshipGraph();
     const visibleEdges = visibleGraphEdges();
     relationshipGraph.hidden = visibleEdges.length === 0;
     if (!visibleEdges.length) {
@@ -1839,6 +1844,8 @@
     if (frame === previous) return;
     pendingLocalGraphFocus = null;
     visitState.set(previous, saved);
+    // The previous View's hit targets must leave before the new cards are rendered.
+    clearRelationshipGraph();
     render();
     const visit = visitState.get(frame);
     const focusNode = focusNodeIn(frame, state.focusNodeId || visit?.nodeId);
