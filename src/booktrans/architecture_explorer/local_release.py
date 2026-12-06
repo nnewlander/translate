@@ -235,6 +235,10 @@ def _pairs(
     first_view = standalone["view_projection"]
     second_view = bundled["view_projection"]
     for key, relation in standalone.get("review_projection", {}).get("objects", {}).items():
+        object_id = relation["object_key"]["object_id"]
+        if (first_view["relationship_index"][object_id]["review"]
+                != second_view["relationship_index"][object_id]["review"]):
+            raise ExplorerInputError(f"Offline entry rendered review disagrees for {key}")
         if relation["state"] != "current":
             continue
         for scope in relation["approved_scope"]:
@@ -269,6 +273,10 @@ def _release_version(confirmation_id: str, basis: dict[str, str] | None) -> str:
     return review_source_sha256({"confirmation_id": confirmation_id, "basis": basis})
 
 
+def _refresh_digest(source: dict[str, str], build: dict[str, str]) -> str:
+    return review_source_sha256({"source": source, "build": build})
+
+
 def _release_manifest(root: Path, version: str) -> dict[str, Any]:
     directory = _version_directory(root, version)
     manifest = _json(_local_path(directory, "release.json"))
@@ -276,6 +284,10 @@ def _release_manifest(root: Path, version: str) -> dict[str, Any]:
     identity = _release_version(confirmation_id, manifest["basis"]) if "basis" in manifest else confirmation_id
     if identity != version or manifest["project_id"] != "translate":
         raise ExplorerInputError("Release manifest has a different version or project identity")
+    refresh_digest = (manifest.get("basis") or {}).get("refresh_build_sha256")
+    if refresh_digest is not None or "refresh_build" in manifest:
+        if refresh_digest != _refresh_digest(manifest["source"], manifest["refresh_build"]):
+            raise ExplorerInputError("Release manifest has a different refresh source or build")
     return {**manifest, "version": version}
 
 
@@ -491,7 +503,7 @@ def publish_local_reviews(
     node_definitions: dict[str, Any] | None,
     relationship_definitions: dict[str, Any] | None,
     fault_injector: FaultInjector | None = None,
-    refresh_build: tuple[Path, str] | None = None,
+    refresh_build: tuple[Path, str, str] | None = None,
     isolated_release: Path | None = None,
 ) -> dict[str, Any]:
     """Publish a confirmed batch or rebuild its effective reviews on a selected snapshot."""
@@ -545,8 +557,12 @@ def publish_local_reviews(
                 version = active["version"]
                 manifest = _read_active(root, version)
                 read_local_reviews(_archive_path(root, "imports", confirmation_id), record)
+                if refresh_build is None and "refresh_build" in manifest:
+                    source = manifest["source"]
+                if manifest["source"] != source:
+                    raise ExplorerInputError("Published source differs from the confirmed release source")
                 readback = _pairs(_version_directory(root, version), expected, record,
-                                  _decision_origins(manifest), manifest["source"])
+                                  _decision_origins(manifest), source)
                 return {"status": "already-published", **manifest, "objects": readback}
 
             stage = "build-input"
@@ -581,7 +597,7 @@ def publish_local_reviews(
             refresh = {"refresh_build": build} if refresh_build is not None else {}
             correction_audit = None
             if refresh_build is not None:
-                basis["refresh_build_sha256"] = review_source_sha256(build)
+                basis["refresh_build_sha256"] = _refresh_digest(source, build)
                 correction_audit = _p0_relationship_audit(root, current["active"])
                 if correction_audit is not None:
                     basis["relationship_audit_sha256"] = correction_audit[1]
@@ -716,6 +732,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             options.add_argument("--refresh-build", type=Path)
             options.add_argument("--refresh-build-sha256")
+            options.add_argument("--refresh-provenance-sha256")
     rollback = commands.add_parser("rollback")
     rollback.add_argument("--repository", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -745,10 +762,11 @@ def main(argv: list[str] | None = None) -> int:
                 submit_owner_review_confirmation(args.repository, request, decisions)
             refresh_build = None
             if args.command == "publish":
-                if bool(args.refresh_build) != bool(args.refresh_build_sha256):
-                    raise ExplorerInputError("Provide both the refresh build and its SHA-256")
-                if args.refresh_build is not None:
-                    refresh_build = args.refresh_build, args.refresh_build_sha256
+                refresh_inputs = args.refresh_build, args.refresh_build_sha256, args.refresh_provenance_sha256
+                if any(refresh_inputs):
+                    if not all(refresh_inputs):
+                        raise ExplorerInputError("Provide the refresh build, its SHA-256, and its provenance SHA-256")
+                    refresh_build = refresh_inputs
             report = publish_local_reviews(
                 repository=args.repository, request=request,
                 node_definitions=nodes, relationship_definitions=relationships,

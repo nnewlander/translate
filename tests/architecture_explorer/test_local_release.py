@@ -148,6 +148,15 @@ def test_published_approvals_are_read_through_both_fixed_entries(release_inputs)
     assert publish(inputs, request)["status"] == "already-published"
     assert len(list((inputs["publish_target"] / "imports").glob("*/objects/*/decision.json"))) == 2
 
+    manifest_path = inputs["publish_target"] / "versions" / result["version"][:24] / "release.json"
+    original_manifest = manifest_path.read_bytes()
+    manifest = json.loads(original_manifest)
+    manifest["source"]["revision"] = "0" * 40
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ExplorerInputError, match="Published source differs from the confirmed release source"):
+        publish(inputs, request)
+    manifest_path.write_bytes(original_manifest)
+
     original = inputs["review_data"]
     unsubmitted_data = original.with_name("unsubmitted.json")
     unsubmitted_data.write_bytes(original.read_bytes())
@@ -173,18 +182,36 @@ def test_publish_reassesses_a_release_without_importing_another_decision(release
     facts["deterministic_facts_sha256"] = hashlib.sha256(canonical_bytes(facts)).hexdigest()
     target = bind_v6_states(inputs, data, [], tmp_path / "release-rebuild")["build_data"]
     build_digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    provenance = target.parents[1] / "provenance.json"
+    original_provenance = provenance.read_bytes()
+    refresh_build = (target, build_digest, hashlib.sha256(original_provenance).hexdigest())
+    changed = json.loads(original_provenance)
+    changed["assessed_at"] = "2026-11-27T12:00:00Z"
+    provenance.write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(ExplorerInputError, match="provenance changed"):
+        publish(inputs, request, refresh_build=refresh_build)
+    assert read_entries(inputs)[0]["active"] == original["version"]
+    provenance.write_bytes(original_provenance)
 
-    rebuilt = publish(inputs, request, refresh_build=(target, build_digest))
+    rebuilt = publish(inputs, request, refresh_build=refresh_build)
     pointer, page = read_entries(inputs)
     assert rebuilt["version"] == pointer["active"] != original["version"]
     assert page["local_release"]["source"]["revision"] == revision
     assert page["review_projection"] == original_page["review_projection"]
     assert {p: p.read_bytes() for p in (root / "imports").rglob("*.json")} == imported
-    assert publish(inputs, request, refresh_build=(target, build_digest))["status"] == "already-published"
+    assert publish(inputs, request, refresh_build=refresh_build)["status"] == "already-published"
+    manifest_path = root / "versions" / rebuilt["version"][:24] / "release.json"
+    original_manifest = manifest_path.read_bytes()
+    manifest = json.loads(original_manifest)
+    manifest["source"]["revision"] = "0" * 40
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ExplorerInputError, match="Release manifest has a different refresh source or build"):
+        publish(inputs, request, refresh_build=refresh_build)
+    manifest_path.write_bytes(original_manifest)
     assert rollback_local_release(root)["version"] == original["version"]
     assert read_entries(inputs)[1] == original_page
     with pytest.raises(ExplorerInputError, match="active, latest confirmed release"):
-        publish(inputs, request, refresh_build=(target, build_digest))
+        publish(inputs, request, refresh_build=refresh_build)
 
 
 @pytest.mark.parametrize(
