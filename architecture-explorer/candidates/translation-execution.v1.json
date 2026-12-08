@@ -9,11 +9,15 @@
       "node_type": "responsibility",
       "name": "语义路由与候选获取",
       "professional_description": "候选职责：Worker/pipeline 编排请求处理、选择 Provider 路由，并完成受翻译结果合同约束的 RAW 投影。",
-      "plain_explanation": "像翻译窗口里的调度员：Worker/pipeline 决定工单走哪个模型柜台、交接请求并统一收回 RAW 回执；具体模型怎么调用由 Provider 柜台处理。源码引用支持这项候选解释，但不证明某次请求实际走过该路线。",
+      "plain_explanation": "先为工单选择路线。通用单元处理拿到既有 RAW 可跳过新翻译，否则按路线分派，再把 RAW 留给后续检查。生产路径复用前需核对有效请求与回执的绑定。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:d55785f6425c76a38557500a8aa1a213b233cfcfbe166e90ea493cec7ef8bad9",
-        "evidence:sha256:cf8b1f80bc34f3f0b0b6948f8f21e9a2a616e36256dee5f68910ea5363cf4358"
+        "evidence:sha256:cf8b1f80bc34f3f0b0b6948f8f21e9a2a616e36256dee5f68910ea5363cf4358",
+        "evidence:sha256:1330bb40914dc1def7813d5192e5543a35f76d203a505ea8193c09b403976925",
+        "evidence:sha256:2bbed5580700f742f3334e8ad69970f5a74f0f568580ba2a046706ef96facc8c",
+        "evidence:sha256:4e2f5b8f4df9cd957c300be39038a518ec9320963488d80642d55076656d2bfa",
+        "evidence:sha256:f91c6dc85bf960471d91f564a4882bfd008ce8cfb6b6a9c0d7f587ccc7925902"
       ]
     },
     {
@@ -21,28 +25,16 @@
       "node_type": "component",
       "name": "Qwen 提供方适配",
       "professional_description": "候选组件：Provider 模型适配层以共享请求与候选合同衔接 Qwen MT 和 Qwen Max。",
-      "plain_explanation": "像两个模型服务柜台都使用同一套收件单和回执格式：它们负责模型适配，不负责 Worker 的流程编排。这里只能确认静态依赖，组件边界仍未审核。",
+      "plain_explanation": "工作台通过两个接口收发请求。环境工厂默认装入 Qwen MT 单段和 Qwen Max 结构化实现。运行时可传入其他实现。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:4c6239f3072f949608ab351042d81b259a40c381bfbc958085846107f1ccbd70",
-        "evidence:sha256:07e4f3494c3839e64f0654410bd555cc329c6792a9111e00b2723a74e20ef129"
+        "evidence:sha256:07e4f3494c3839e64f0654410bd555cc329c6792a9111e00b2723a74e20ef129",
+        "evidence:sha256:75d95356d0ae83525bad30c798c1a91c092cc8f36fd87aa7f029f2b442008fae",
+        "evidence:sha256:f9e82e1319536376ff94ba3e751355519df8038bf8f5704116a272817b4ca73d",
+        "evidence:sha256:eea9ce0866ba8e783deb872e9c62e9139dc9b41ec215d6515efc9db04c2f2bea"
       ]
     }
   ],
-  "collaborations": [
-    {
-      "id": "candidate-collaboration:translation-routing-to-provider",
-      "source_node_id": "translation-routing-and-acquisition",
-      "target_node_id": "translation-provider-adapters",
-      "name": "路由决定衔接提供方适配",
-      "professional_description": "候选协作：Worker/pipeline 的路由决定把统一请求交给 Qwen MT 或 Qwen Max 的 Provider 适配层。",
-      "plain_explanation": "像分诊台把工单交给合适的模型柜台，再按统一格式收回结果；静态 import 只支持这项协作候选，不证明运行时调用已经发生。",
-      "review_status": "candidate",
-      "evidence_ids": [
-        "evidence:sha256:d55785f6425c76a38557500a8aa1a213b233cfcfbe166e90ea493cec7ef8bad9",
-        "evidence:sha256:7309f08c1b7add222fedd09d8d693cf01b1ee5d91e9e750a91bc4718dd52e3d2",
-        "evidence:sha256:f50a8261e2eaf46c0e23e4f77e961ecc0d7221c645ec523e8fd6632dd8ad19dd"
-      ]
-    }
-  ]
+  "collaborations": []
 }

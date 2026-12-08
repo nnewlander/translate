@@ -7,7 +7,7 @@
       "node_type": "responsibility",
       "name": "回找 DOCX 原文位置",
       "professional_description": "按部件和段落／文本序号解析 SourceLocator。转换器在单次构建中复用已解析 XML 部件及 RootLocatorIndex。",
-      "plain_explanation": "用 IR 里的地址在原 DOCX 里找到段落和文字。实际地址是否可以解析取决于源快照，支持范围外的路径会失败。",
+      "plain_explanation": "用地址回找原 DOCX 的段落和文本节点，同一轮视图构建复用已解析的部件和索引。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b31fcccc56f731444d27555823d70e6b56cac15438f8eb534ee7492725049a92",
@@ -36,7 +36,7 @@
       "target_node_id": "v4-t07-resolve-docx-locators",
       "name": "视图包含原文回找",
       "professional_description": "构造视图时按 BlockIR 和 SpanIR 的定位信息读取原 DOCX。",
-      "plain_explanation": "父职责指向定位解析。",
+      "plain_explanation": "视图构造内部要从原件回找段落与文本，取用 IR 上的定位。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",
@@ -50,7 +50,7 @@
       "target_node_id": "v4-t07-translation-segments",
       "name": "视图包含片段投影",
       "professional_description": "视图构造对可翻译块返回带段落身份与结构信息的 TranslationView。",
-      "plain_explanation": "父职责指向翻译片段与锚点投影。",
+      "plain_explanation": "视图构造包含把可翻译块做成带身份、片段和结构信息的视图。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192"
@@ -63,7 +63,7 @@
       "target_node_id": "v4-t07-resolve-docx-locators",
       "name": "IR 地址交给解析",
       "professional_description": "TranslationViewBuilder.build 将 IR 的段落、span 与 source_run_locators 传给 _resolve。",
-      "plain_explanation": "IR 提供地址，解析在原 DOCX 中找回对应 XML 内容。",
+      "plain_explanation": "IR 上的段落地址、文本段地址和续接的 run 地址交给定位器，用它们返回原件。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b3b097bb30d4f16b1b91a3935f18a209efaa49f8244861ecd4eb5aa368ea38aa",
@@ -80,7 +80,7 @@
       "target_node_id": "v4-t07-translation-segments",
       "name": "原文位置支撑片段",
       "professional_description": "build 使用 _resolve 的段落结果检查结构，并读取每个定位到的文本节点以分组并创建片段和锚点。",
-      "plain_explanation": "解析提供实际 XML 段落和文本，视图由它们及 IR 分类形成。",
+      "plain_explanation": "回找到的原文节点给视图提供文本与所在结构，供分组、片段和格式锚点构造。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:da57fd65dbea8d1300e028919b3ff6e1e298c2763dc7a7cb00fb83555ef79192",

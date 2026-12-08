@@ -7,7 +7,7 @@
       "node_type": "responsibility",
       "name": "识别 DOCX 内容部件",
       "professional_description": "按只读 DOCX 包中的 Word XML 提取正文、脚注、尾注、批注和页眉页脚等受支持的 story，记录无法解析的部件。",
-      "plain_explanation": "系统先找出哪些 XML 部件可能包含书稿内容，并把无法解析的部件记入诊断。实际书稿的覆盖完整性仍未知。",
+      "plain_explanation": "正文、脚注、尾注、批注、页眉、页脚进入支持的内容部件清单。解析失败会留下诊断。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:98730706893dbe28d51b89a51d5e682aeeaa7af9a323f14124b9f165899c12ea",
@@ -20,7 +20,7 @@
       "node_type": "responsibility",
       "name": "构造带定位的文档 IR",
       "professional_description": "将 story 下的段落和文本映射为 BlockIR、SpanIR 及部件内 SourceLocator。块 unit_uid 绑定文档摘要、部件、段落 XML 路径和原文摘要。",
-      "plain_explanation": "每段文字都带着它在原 DOCX 部件中的地址，供下游重新找到原文。地址依赖这一源文档快照。",
+      "plain_explanation": "给每个块、文本段贴上原文地址。块 UID 同时绑定文档摘要、部件、段落路径和源文本摘要。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b3b097bb30d4f16b1b91a3935f18a209efaa49f8244861ecd4eb5aa368ea38aa",
@@ -36,7 +36,7 @@
       "target_node_id": "v4-t07-docx-story-parts",
       "name": "提取包含部件识别",
       "professional_description": "DocumentExtractor.extract 枚举可解析部件并按 story 处理。",
-      "plain_explanation": "这条分解边从提取总职责指向部件识别。",
+      "plain_explanation": "内容提取包含识别和遍历支持的 story 部件。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:98730706893dbe28d51b89a51d5e682aeeaa7af9a323f14124b9f165899c12ea",
@@ -50,7 +50,7 @@
       "target_node_id": "v4-t07-located-document-ir",
       "name": "提取包含 IR 定位",
       "professional_description": "DocumentExtractor.extract 将各部件的 block 装入 DocumentStoryIR，再汇入 DocumentIR。",
-      "plain_explanation": "这条分解边从提取总职责指向段落与文本定位。",
+      "plain_explanation": "内容提取包含给段落生成源地址与身份，再归入 story 和文档 IR。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:98730706893dbe28d51b89a51d5e682aeeaa7af9a323f14124b9f165899c12ea",
@@ -64,7 +64,7 @@
       "target_node_id": "v4-t07-located-document-ir",
       "name": "内容部件进入定位",
       "professional_description": "extract 把选中部件的 XML 根、部件名和 story 传给 _blocks_for_part。",
-      "plain_explanation": "箭头从部件识别指向构造定位。每个部件的解析结果为段落地址提供上下文。",
+      "plain_explanation": "选中的部件把 XML 根、部件名和 story 交给块构造函数，随后得到源地址。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:98730706893dbe28d51b89a51d5e682aeeaa7af9a323f14124b9f165899c12ea",

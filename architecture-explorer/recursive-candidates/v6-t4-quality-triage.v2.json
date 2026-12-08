@@ -79,7 +79,8 @@
       "evidence_ids": [
         "evidence:sha256:77170d270cda66ecc2210e2d1c16c06b529eff050d3531e2d1c225637b1d52c0",
         "evidence:sha256:aa70f8e13feda6e1f66b1c114a414539e8276a23a47c4288fda44b5dcb45cae1",
-        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c"
+        "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
       ]
     },
     {
@@ -105,7 +106,8 @@
         "evidence:sha256:1bfcdbc5df4122352b3aedbc33ac36eab54b6cd656d8f54e2be1f37ab22f5fa5",
         "evidence:sha256:90f47d71a273e09cceeafe30548d51936ebf01297a3df35bb370db91ebcc96ab",
         "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",
-        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f"
+        "evidence:sha256:240ed99461d8fff134ac8e139c0e6d581503f5891f0c56483017b7eb01dc0d0f",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
       ]
     },
     {
@@ -173,7 +175,7 @@
       "target_node_id": "quality-reprocessing-record",
       "name": "补齐上下文后复查",
       "professional_description": "生产 Worker 在复处理分支重建审核组和语义上下文，保存审核载荷并将当次上下文交给 _process_with_bounded_reviewer_contract_retry，由该结果形成复处理记录（production_checkpoint.py 第 7441–7494 行）。",
-      "plain_explanation": "把当前单元对应的齐全材料带入允许的复查。",
+      "plain_explanation": "重建审核材料并把同一上下文交给有界复查。只有通过相关检查、走到记录步骤，才按工单保存复查结果。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:f90a7e06eda966e54fe0f6c59a1f83c80c27307742d5c0a4a5e3f7d93e91cf4c",

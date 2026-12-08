@@ -7,7 +7,7 @@
       "node_type": "responsibility",
       "name": "形成逻辑工作单元",
       "professional_description": "范围脚本从已有 TranslationView 的 display_id 匹配 BlockIR，按物理顺序取成员，再让已确定的复合组替换其物理成员。",
-      "plain_explanation": "一个普通块对应一单，已确定的复合组按整组记一单。实际选了哪些内容由冻结产物决定。",
+      "plain_explanation": "范围脚本按视图的 display_id 找对应 IR 块，按物理顺序整理后交给逻辑选择器。已定义的复合组替代其物理成员。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:7bb35c4d00aa78aa8e9039e1a8fbc70a28b4b270b44a10105568b42fa03f35a8",
@@ -20,7 +20,7 @@
       "node_type": "responsibility",
       "name": "读取冻结 Checkpoint 切片",
       "professional_description": "按 Checkpoint 编号取冻结 selection 中对应的顺序切片，通常为 25 个逻辑 ID。只有末片允许比 25 少，生产入口校验与 manifest 目标一致。",
-      "plain_explanation": "按已定顺序取本次工单。批次的实际成员及使用的 reconciled selector 仍需核查当时的产物。",
+      "plain_explanation": "像翻固定页码的名单。按 Checkpoint 编号取冻结选单的一段，通常 25 单，最后一段才可能更短。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",
@@ -37,7 +37,7 @@
       "target_node_id": "v4-t07-logical-work-order-projection",
       "name": "选择包含逻辑单元投影",
       "professional_description": "全书 scope 构造将排序后的物理成员映射到普通或复合逻辑身份。",
-      "plain_explanation": "父职责指向生成逻辑工单。",
+      "plain_explanation": "选择工作单元包含把排序后的物理成员映射成普通或复合工单。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:7bb35c4d00aa78aa8e9039e1a8fbc70a28b4b270b44a10105568b42fa03f35a8",
@@ -51,7 +51,7 @@
       "target_node_id": "v4-t07-frozen-checkpoint-slice",
       "name": "选择包含冻结范围切片",
       "professional_description": "worker 根据不可变 selection 读取 Checkpoint 的固定逻辑 ID 子序列。",
-      "plain_explanation": "父职责指向消费冻结范围。",
+      "plain_explanation": "范围管理包含读取冻结选单的一段。生成全书范围与 Worker 按编号取切片是两个阶段。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b362815697032dcb4d29bc9c7ce8b3781503dac2e3b49c5fa7435fa32e456fa7",

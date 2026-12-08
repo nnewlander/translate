@@ -46,7 +46,9 @@
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:68e3b87c5840c3d9a195191a26596f0d3ef1d4ed55df9ef983d5f703deef5504",
-        "evidence:sha256:f9e82e1319536376ff94ba3e751355519df8038bf8f5704116a272817b4ca73d"
+        "evidence:sha256:f9e82e1319536376ff94ba3e751355519df8038bf8f5704116a272817b4ca73d",
+        "evidence:sha256:601034257756a5dacad2d2ef240ec8f81ea69df19e6b5aa48fe351a6cdab90c5",
+        "evidence:sha256:ea3534de04d762c72d980c779591be38d208763150bf79424fd0b2d9bc1f2e30"
       ]
     },
     {

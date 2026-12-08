@@ -56,7 +56,7 @@
       "target_node_id": "checkpoint-final-qa-evidence",
       "name": "证据持久化包含最终 QA 工件",
       "professional_description": "Worker 最终化写入语义审核、最终 QA 与 Checkpoint 证据。",
-      "plain_explanation": "失败或阻塞分支可能在该阶段之前返回。",
+      "plain_explanation": "Checkpoint 留存的证据包括最终 QA 报告，封存摘要会回读并核对它。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:61b8e74e17f2ffde296b7c6ef48648f92c7f45a7dd694da0dcde6d3048ceaf6a",
