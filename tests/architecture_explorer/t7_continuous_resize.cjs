@@ -500,6 +500,8 @@ async function main() {
     const assertSourceTrailResizeSequence = async () => {
       const observations = [];
       const initialOrder = await evaluate("JSON.stringify(Array.from(document.querySelectorAll('#module-grid .module-card'), node => node.dataset.moduleId))");
+      const expectedRelationships = await evaluate("window.ARCHITECTURE_EXPLORER_DATA.view_projection.view_index['translation-execution'].relationship_ids");
+
       for (const [width, height] of sequence) {
         const observation = await resize(width, height);
         assert(observation.viewport[0] === width && observation.viewport[1] === height, `Source Trail actual viewport was ${observation.viewport.join("x")}, expected ${width}x${height}`);
@@ -510,7 +512,10 @@ async function main() {
         assert(observation.dialog.overflow <= 1 && observation.dialog.detailOverflow <= 1, `Source Trail dialog overflowed at ${width}x${height}: ${JSON.stringify(observation.dialog)}`);
         assert(observation.dialog.sourceTrailLevel === "definition" && observation.dialog.breadcrumb.includes("process_unit"), `Source Trail content changed at ${width}x${height}`);
         assert(observation.navigation.includes("translation-execution") || observation.navigation.includes("翻译执行与模型接入"), `Source Trail navigation changed at ${width}x${height}`);
-        assert(observation.edges.length === 1, `Source Trail T7 graph lost its edge at ${width}x${height}`);
+        assert(
+          JSON.stringify(observation.edges.map((edge) => edge.id).sort()) === JSON.stringify([...expectedRelationships].sort()),
+          "Source Trail graph relationships changed while resizing",
+        );
         assert(observation.edges.every((edge) => edge.sourceAttached && edge.targetAttached && edge.labelClearsCards && edge.marker === "url(#candidate-arrowhead)"), `Source Trail T7 graph regressed at ${width}x${height}: ${JSON.stringify(observation.edges)}`);
         observations.push({
           requested: [width, height],

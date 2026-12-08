@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -48,4 +49,19 @@ def create_source_repository(root: Path) -> Path:
     return repository
 
 
-__all__ = ["commit", "create_source_repository", "git", "git_output"]
+def historical_candidate_bytes(path: Path) -> bytes:
+    # Replay the Git snapshot preceding the local knowledge-data integration.
+    baseline = "9daeebd56d770d422d65a7586c6a2bc0f7137839"
+    return subprocess.check_output(
+        ["git", "show", f"{baseline}:{path.relative_to(PROJECT).as_posix()}"], cwd=PROJECT
+    )
+
+
+def historical_candidate(path: Path) -> dict:
+    return json.loads(historical_candidate_bytes(path))
+
+
+__all__ = [
+    "commit", "create_source_repository", "git", "git_output",
+    "historical_candidate", "historical_candidate_bytes",
+]
