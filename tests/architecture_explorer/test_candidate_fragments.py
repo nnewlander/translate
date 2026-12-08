@@ -912,6 +912,21 @@ def test_reviewed_build_cli_accepts_independent_candidate_fragments(tmp_path: Pa
         ]
     ) == 0
 
+    historical_inputs = tmp_path / "t6-candidates"
+    historical_inputs.mkdir()
+    fragments = [PRODUCTION_FRAGMENT]
+    for path in (
+        DOCUMENT_FRAGMENT,
+        SCOPE_FRAGMENT,
+        TRANSLATION_FRAGMENT,
+        QUALITY_FRAGMENT,
+        PRODUCTION_EVIDENCE_FRAGMENT,
+        CANDIDATE_RELEASE_FRAGMENT,
+    ):
+        historical = historical_inputs / path.name
+        historical.write_text(json.dumps(_historical_fragment(path)), encoding="utf-8")
+        fragments.append(historical)
+
     build_args = [
         "build",
         "--repository", str(repository),
@@ -922,13 +937,7 @@ def test_reviewed_build_cli_accepts_independent_candidate_fragments(tmp_path: Pa
         "--review-source", str(REVIEW_SOURCE),
         "--review-state", "output/review-state.json",
         "--navigation", str(NAVIGATION),
-        "--candidate-fragment", str(PRODUCTION_FRAGMENT),
-        "--candidate-fragment", str(DOCUMENT_FRAGMENT),
-        "--candidate-fragment", str(SCOPE_FRAGMENT),
-        "--candidate-fragment", str(TRANSLATION_FRAGMENT),
-        "--candidate-fragment", str(QUALITY_FRAGMENT),
-        "--candidate-fragment", str(PRODUCTION_EVIDENCE_FRAGMENT),
-        "--candidate-fragment", str(CANDIDATE_RELEASE_FRAGMENT),
+        *[part for path in fragments for part in ("--candidate-fragment", str(path))],
         "--web-assets", str(REPOSITORY / "architecture-explorer/web"),
         "--output-directory", "output/site",
     ]
