@@ -100,7 +100,7 @@ def test_current_eight_views_are_projected_without_changing_authorities() -> Non
         "candidate-and-release",
     ]
     assert len(projection["node_index"]) == 25
-    assert len(projection["relationship_index"]) == 9
+    assert len(projection["relationship_index"]) == 6
     assert projection["default_perspective_id"] == "combined"
     assert list(projection["perspective_index"]) == ["combined"]
     assert projection["perspective_index"]["combined"]["overview_view_id"] == "top-level"

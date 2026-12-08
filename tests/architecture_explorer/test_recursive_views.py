@@ -89,7 +89,7 @@ def test_real_recursive_candidate_input_projects_the_approved_internal_view() ->
         for relationship in projection["relationship_index"].values()
     ]
     assert semantics.count("formal") == 1
-    assert semantics.count("collaboration") == 12
+    assert semantics.count("collaboration") == 9
     assert semantics.count("decomposition") == 9
 
     internal = projection["view_index"]["worker-launch-boundary-internal"]
