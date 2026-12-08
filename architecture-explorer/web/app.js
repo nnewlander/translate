@@ -1525,7 +1525,7 @@
     relationshipLabelLayer.replaceChildren();
     delete graphSurface.dataset.layoutStatus;
     const visibleEdges = visibleGraphEdges();
-    relationshipGraph.hidden = visibleEdges.length === 0;
+    relationshipGraph.toggleAttribute("hidden", visibleEdges.length === 0);
     if (!visibleEdges.length) {
       if (focusAfterDraw) heroTitle.focus({ preventScroll: true });
       return;
