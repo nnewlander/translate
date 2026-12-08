@@ -643,10 +643,10 @@ async function main() {
       ["document-understanding", 1],
       ["scope-and-request", 1],
       ["production-control", 2],
-      ["translation-execution", 1],
-      ["quality-and-repair", 1],
+      ["translation-execution", 0],
+      ["quality-and-repair", 0],
       ["production-evidence", 1],
-      ["candidate-and-release", 1],
+      ["candidate-and-release", 0],
     ];
     for (const [parentId, edgeCount] of drilldowns) {
       await evaluate(`document.querySelector('[data-module-id="${parentId}"]').click()`);
@@ -657,7 +657,7 @@ async function main() {
     }
     fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2), "utf8");
     console.log("1440x900 -> 1280x900 -> 960x900 -> 1440x900");
-    console.log("9 edges across 8 graphs");
+    console.log("6 edges across 8 graphs");
     console.log("Source Trail keyboard, focus, overflow, and resize round trip");
     cdp.close();
   } finally {

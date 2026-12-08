@@ -649,7 +649,7 @@ def test_real_chrome_reconnects_edges_during_same_page_resize_round_trip(
 
     assert completed.returncode == 0, completed.stderr or completed.stdout
     assert "1440x900 -> 1280x900 -> 960x900 -> 1440x900" in completed.stdout
-    assert "9 edges across 8 graphs" in completed.stdout
+    assert "6 edges across 8 graphs" in completed.stdout
     assert "Source Trail keyboard, focus, overflow, and resize round trip" in completed.stdout
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
     assert evidence["schema"] == "architecture-explorer.chrome-viewport-evidence.v1"

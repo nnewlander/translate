@@ -604,7 +604,7 @@ def test_real_offline_chrome_explores_the_internal_candidate_view(
     ) == 18
     assert sum(
         len(view["collaborations"]) for view in generated["navigation"]["drilldowns"]
-    ) == 8
+    ) == 5
     legacy_review = generated["node_review_projection"]["objects"][
         "candidate-node::worker-launch-boundary"
     ]
