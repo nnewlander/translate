@@ -69,11 +69,11 @@ EXPECTED_CANDIDATE_GRAPH_IDS = {
     ),
     "translation-execution": (
         ("translation-routing-and-acquisition", "translation-provider-adapters"),
-        ("candidate-collaboration:translation-routing-to-provider",),
+        (),
     ),
     "quality-and-repair": (
         ("quality-deterministic-qa", "quality-semantic-review-and-repair"),
-        ("candidate-collaboration:quality-qa-to-semantic-repair",),
+        (),
     ),
     "production-evidence": (
         ("checkpoint-evidence-persistence", "checkpoint-manifest-seal"),
@@ -85,7 +85,7 @@ EXPECTED_CANDIDATE_GRAPH_IDS = {
             "package-preservation-verifier",
             "release-membership-derivation",
         ),
-        ("candidate-collaboration:projection-to-package-verification",),
+        (),
     ),
 }
 
@@ -303,7 +303,7 @@ def test_all_candidate_graphs_preserve_the_published_node_and_collaboration_ids(
         )
 
     assert sum(len(item["children"]) for item in drilldowns.values()) == 18
-    assert sum(len(item["collaborations"]) for item in drilldowns.values()) == 8
+    assert sum(len(item["collaborations"]) for item in drilldowns.values()) == 5
 
 
 def test_real_browser_renders_the_normalized_current_view(

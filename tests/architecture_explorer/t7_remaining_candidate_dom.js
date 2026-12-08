@@ -12,11 +12,11 @@
     },
     "translation-execution": {
       nodes: ["translation-routing-and-acquisition", "translation-provider-adapters"],
-      collaboration: ["candidate-collaboration:translation-routing-to-provider", "translation-routing-and-acquisition", "translation-provider-adapters", "路由决定衔接提供方适配"],
+      collaboration: null,
     },
     "quality-and-repair": {
       nodes: ["quality-deterministic-qa", "quality-semantic-review-and-repair"],
-      collaboration: ["candidate-collaboration:quality-qa-to-semantic-repair", "quality-deterministic-qa", "quality-semantic-review-and-repair", "确定性检查衔接语义审核与修复门禁"],
+      collaboration: null,
     },
     "production-evidence": {
       nodes: ["checkpoint-evidence-persistence", "checkpoint-manifest-seal"],
@@ -24,7 +24,7 @@
     },
     "candidate-and-release": {
       nodes: ["candidate-document-projection", "package-preservation-verifier", "release-membership-derivation"],
-      collaboration: ["candidate-collaboration:projection-to-package-verification", "candidate-document-projection", "package-preservation-verifier", "候选投影进入包保真校验"],
+      collaboration: null,
     },
   };
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
@@ -111,19 +111,26 @@
     assert(cards.every((node) => node.textContent.includes("状态：未审核")), `${parentId} compact nodes hide candidate trust`);
     assertCompactCandidateLayout(expected.nodes.length);
 
-    const [collaborationId, sourceId, targetId, collaborationName] = expected.collaboration;
-    const group = document.querySelector(`#relationship-edge-layer [data-collaboration-id="${collaborationId}"]`);
-    assert(group, `${collaborationId} is not drawn by the shared renderer`);
-    assert(group.dataset.sourceNodeId === sourceId, `${collaborationId} source changed`);
-    assert(group.dataset.targetNodeId === targetId, `${collaborationId} target changed`);
+    const [collaborationId, sourceId, targetId, collaborationName] =
+      expected.collaboration ?? [null, expected.nodes[0], expected.nodes[1], null];
     const currentEdge = () => document.querySelector(`[data-collaboration-id="${collaborationId}"] .graph-edge.candidate`);
     const currentLabel = () => document.querySelector(`.graph-edge-label[data-collaboration-id="${collaborationId}"]`);
-    assert(currentEdge().getAttribute("marker-end") === "url(#candidate-arrowhead)", `${collaborationId} lacks the non-current-trust arrowhead`);
-    assert(getComputedStyle(currentEdge()).strokeDasharray !== "none", `${collaborationId} is not dashed`);
-    assert(currentLabel()?.textContent === collaborationName, `${collaborationId} does not use its existing Chinese name`);
-    assert(!currentLabel().textContent.includes("候选·未审核"), `${collaborationId} uses trust state as its main label`);
+    if (collaborationId) {
+      const group = document.querySelector(`#relationship-edge-layer [data-collaboration-id="${collaborationId}"]`);
+      assert(group, `${collaborationId} is not drawn by the shared renderer`);
+      assert(group.dataset.sourceNodeId === sourceId, `${collaborationId} source changed`);
+      assert(group.dataset.targetNodeId === targetId, `${collaborationId} target changed`);
+      assert(currentEdge().getAttribute("marker-end") === "url(#candidate-arrowhead)", `${collaborationId} lacks the non-current-trust arrowhead`);
+      assert(getComputedStyle(currentEdge()).strokeDasharray !== "none", `${collaborationId} is not dashed`);
+      assert(currentLabel()?.textContent === collaborationName, `${collaborationId} does not use its existing Chinese name`);
+      assert(!currentLabel().textContent.includes("候选·未审核"), `${collaborationId} uses trust state as its main label`);
+    } else {
+      assert(!document.querySelector("#relationship-edge-layer [data-collaboration-id]"), parentId + " draws a retired collaboration");
+      assert(!document.querySelector("#candidate-collaboration-list .candidate-collaboration"), parentId + " lists a retired collaboration");
+    }
 
     const assertGeometry = () => {
+      if (!collaborationId) return;
       const points = coordinates(currentEdge());
       assert(onBoundary(points.start, cardBoundsInSurface(card(sourceId))), `${collaborationId} source endpoint left its card boundary`);
       assert(onBoundary(points.end, cardBoundsInSurface(card(targetId))), `${collaborationId} target endpoint left its card boundary`);
@@ -165,18 +172,22 @@
     assert(card(targetId).classList.contains("expanded"), `${sourceId} collapse also collapsed ${targetId}`);
     assertGeometry();
 
-    currentLabel().click();
-    const detail = document.querySelector("#detail-content");
-    assert(detail.dataset.collaborationId === collaborationId, `${collaborationId} label opened a different record`);
-    assert(detail.textContent.includes(collaborationName), `${collaborationId} detail omits its existing name`);
-    assert(detail.textContent.includes("协作状态：未审核"), `${collaborationId} detail omits unreviewed trust`);
-    assert(detail.textContent.includes(collaborationId), `${collaborationId} detail omits its stable ID`);
-    document.querySelector("#relationship-detail").close();
+    if (collaborationId) {
+      currentLabel().click();
+      const detail = document.querySelector("#detail-content");
+      assert(detail.dataset.collaborationId === collaborationId, `${collaborationId} label opened a different record`);
+      assert(detail.textContent.includes(collaborationName), `${collaborationId} detail omits its existing name`);
+      assert(detail.textContent.includes("协作状态：未审核"), `${collaborationId} detail omits unreviewed trust`);
+      assert(detail.textContent.includes(collaborationId), `${collaborationId} detail omits its stable ID`);
+      document.querySelector("#relationship-detail").close();
+    }
 
     openMenu(card(targetId));
     document.querySelector("#context-evidence").click();
     assert(document.querySelector("#detail-content").textContent.includes("源码归属：未核验"), `${targetId} detail promoted source assignment`);
-    assert(document.querySelector("#detail-content").textContent.includes(`打开：${collaborationName}`), `${targetId} detail lacks the existing collaboration entry`);
+    if (collaborationId) {
+      assert(document.querySelector("#detail-content").textContent.includes(`打开：${collaborationName}`), `${targetId} detail lacks the existing collaboration entry`);
+    }
     document.querySelector("#relationship-detail").close();
 
     assert(document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, `${parentId} overflows at ${window.innerWidth}px`);
