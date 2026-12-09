@@ -8,7 +8,9 @@
     document.querySelector('[data-module-id="document-understanding"]').click();
     await nextPaint();
     assert(document.querySelectorAll("#module-grid .module-card").length === 2, "candidate nodes disappeared with the collaboration record");
-    assert(document.querySelector("#relationship-graph").hidden, "an inferred candidate graph was drawn without a collaboration record");
+    const graph = document.querySelector("#relationship-graph");
+    assert(graph.hasAttribute("hidden"), "the empty relationship SVG lacks its hidden attribute");
+    assert(getComputedStyle(graph).display === "none", "the empty relationship SVG still occupies space");
     assert(document.querySelectorAll(".graph-edge.candidate").length === 0, "an inferred candidate edge was drawn without a collaboration record");
     assert(document.querySelectorAll(".graph-edge-label.candidate").length === 0, "an inferred candidate label was drawn without a collaboration record");
     assert(document.querySelector("#candidate-collaborations").hidden, "the empty candidate collaboration fallback remains visible");

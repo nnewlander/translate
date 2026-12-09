@@ -20,6 +20,7 @@ from booktrans.architecture_explorer.source_scanner import (
 from booktrans.architecture_explorer.view_definitions import apply_view_definitions
 from booktrans.architecture_explorer.view_projection import apply_view_projection
 
+from tests.architecture_explorer.t5_lite_fixture import historical_candidate
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 DOCS = REPOSITORY / "docs"
@@ -484,7 +485,7 @@ def published_explorer() -> dict:
         navigable,
         [
             *[
-                json.loads(path.read_text(encoding="utf-8"))
+                historical_candidate(path)
                 for path in CANDIDATE_FRAGMENTS
             ],
             _json(

@@ -33,12 +33,13 @@
       "node_type": "responsibility",
       "name": "后继批次与 TOC 阶段选择",
       "professional_description": "从待做范围扣除发布集合。默认选择排除 toc_late_stage，显式 TOC 阶段选择尚未发布的该阶段工单。",
-      "plain_explanation": "选择后继工单存在阶段条件。封存完成并不自动进入 TOC 或整书交付。",
+      "plain_explanation": "开启下一批时先划掉名单上已有的工单。普通选择先处理正文等常规工单。只有显式选择目录阶段的入口才挑尚未计入名单的目录工单。生产收口适配器调用推进策略时使用普通默认值。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:95e18266598a88a7ca873d731cab6906fbdf709adb45fbaf6a27927b642f8a8b",
         "evidence:sha256:22efad72d98b9470d726c6d5b2c360815aaded276b132e206c5d597fa979e288",
-        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+        "evidence:sha256:bdc1f47cef5dbb605f04b0f6aba641991cd0922ccf3aa46c41a08d01d88c2629"
       ]
     }
   ],
@@ -65,12 +66,14 @@
       "target_node_id": "release-rollover-phase-selection",
       "name": "发布集合约束后继阶段选择",
       "professional_description": "批次推进将发布集合传给后继工单选择。默认排除延后的目录工单，显式阶段入口才使用 TOC 选择。",
-      "plain_explanation": "箭头从集合提供方指向选择方。",
+      "plain_explanation": "推进策略先计算一份成员名单，再将同一份名单传给普通选择器或显式 TOC 选择器。名单上的工单不再进入后继选择。",
       "review_status": "candidate",
       "evidence_ids": [
+        "evidence:sha256:b6eb979a7d7e77c4b397a73b831aee773e5b30e27e45079705e5a9c6d0c46c4b",
         "evidence:sha256:95e18266598a88a7ca873d731cab6906fbdf709adb45fbaf6a27927b642f8a8b",
         "evidence:sha256:22efad72d98b9470d726c6d5b2c360815aaded276b132e206c5d597fa979e288",
-        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337"
+        "evidence:sha256:ae9c238d225573e16fc71538d5bfe15f7f309a2df649232d2443692b91201337",
+        "evidence:sha256:bdc1f47cef5dbb605f04b0f6aba641991cd0922ccf3aa46c41a08d01d88c2629"
       ]
     },
     {
@@ -79,8 +82,8 @@
       "source_node_id": "batch-release-debt-reconciliation",
       "target_node_id": "release-membership-derivation",
       "name": "批次门禁证据补充发布成员派生",
-      "professional_description": "通用门禁读取器校验门禁与清单及解析终态。成员派生经人工批准读取入口合并这些结果。",
-      "plain_explanation": "箭头跟随可消费的门禁证据。适用条件由门禁模式和绑定决定。",
+      "professional_description": "成员派生读取可核验的批次门禁产物。普通路径按工单消费和批次、源、请求及当前候选绑定的已解决记录。FINALIZE_ONLY 则要求零债务、无未解项及匹配的权威状态摘要，并使用冻结 selection 的已知工单。",
+      "plain_explanation": "补办的合格回执也能更新名单。普通门禁逐单核对回执，即使整批仍阻塞，也可能接受其中已解析的个别工单。零债务特例用经核对的冻结名单。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
@@ -96,13 +99,17 @@
       "target_node_id": "batch-release-debt-reconciliation",
       "name": "完成批次的封存清单进入发布边界",
       "professional_description": "发布边界先检查批次清单 COMPLETE、数量与 Checkpoint 顺序，再审计封存输入与债务。",
-      "plain_explanation": "脚本读取最高版本文件或根清单。终结收口另行解析继承链与封存工件。",
+      "plain_explanation": "债务脚本选择最高编号的清单，若没有版本件才用根清单。清单完成、进度数量和 Checkpoint 次序都对得上后，才继续核对封存输入及债务。终结收口另行解析权威清单链，并核对实际封存工件。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b7053fb691a1010a0586fd14f4b8c4112f15344eb74c62e0a73844523dee3b8c",
         "evidence:sha256:858144e9eb76bc3664fec9510a7582cad32816d5100498221e17d66e1cbfdb43",
         "evidence:sha256:8f9f3b8a1b4cb636da36e8a23a92b8b14214efdf79eca9c343085bfc4dc93240",
-        "evidence:sha256:26d5289af4ebcbbd9b0e1124667ba36799993d8f09e33b04be077ab9e1456d98"
+        "evidence:sha256:bdc1f47cef5dbb605f04b0f6aba641991cd0922ccf3aa46c41a08d01d88c2629",
+        "evidence:sha256:26d5289af4ebcbbd9b0e1124667ba36799993d8f09e33b04be077ab9e1456d98",
+        "evidence:sha256:2260efd9aebcb2a26553c1ac799090ac9da9077496ac7cafad1fc829b09a1f57",
+        "evidence:sha256:ec424672d5b25466f31021521c2082b4425711361dc58eed63ed7d14d2d8c110",
+        "evidence:sha256:fce1c3c1d264517ad6f5a12b0d76a823eead3d6331994b0ca8219e77d68da2ac"
       ]
     }
   ]

@@ -69,11 +69,11 @@ EXPECTED_CANDIDATE_GRAPH_IDS = {
     ),
     "translation-execution": (
         ("translation-routing-and-acquisition", "translation-provider-adapters"),
-        ("candidate-collaboration:translation-routing-to-provider",),
+        (),
     ),
     "quality-and-repair": (
         ("quality-deterministic-qa", "quality-semantic-review-and-repair"),
-        ("candidate-collaboration:quality-qa-to-semantic-repair",),
+        (),
     ),
     "production-evidence": (
         ("checkpoint-evidence-persistence", "checkpoint-manifest-seal"),
@@ -85,7 +85,7 @@ EXPECTED_CANDIDATE_GRAPH_IDS = {
             "package-preservation-verifier",
             "release-membership-derivation",
         ),
-        ("candidate-collaboration:projection-to-package-verification",),
+        (),
     ),
 }
 
@@ -303,7 +303,7 @@ def test_all_candidate_graphs_preserve_the_published_node_and_collaboration_ids(
         )
 
     assert sum(len(item["children"]) for item in drilldowns.values()) == 18
-    assert sum(len(item["collaborations"]) for item in drilldowns.values()) == 8
+    assert sum(len(item["collaborations"]) for item in drilldowns.values()) == 5
 
 
 def test_real_browser_renders_the_normalized_current_view(
@@ -649,7 +649,7 @@ def test_real_chrome_reconnects_edges_during_same_page_resize_round_trip(
 
     assert completed.returncode == 0, completed.stderr or completed.stdout
     assert "1440x900 -> 1280x900 -> 960x900 -> 1440x900" in completed.stdout
-    assert "9 edges across 8 graphs" in completed.stdout
+    assert "6 edges across 8 graphs" in completed.stdout
     assert "Source Trail keyboard, focus, overflow, and resize round trip" in completed.stdout
     evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
     assert evidence["schema"] == "architecture-explorer.chrome-viewport-evidence.v1"

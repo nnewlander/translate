@@ -9,21 +9,26 @@
       "node_type": "responsibility",
       "name": "Checkpoint 证据持久化",
       "professional_description": "候选职责：把 Checkpoint 过程中形成的记录与候选血缘工件写入不可随意覆盖的证据边界。",
-      "plain_explanation": "像把每道工序的单据放进只能新增或核对、不能随手改写的档案袋。源码静态 import 能证明 Worker 接入了一次写入工件接口，但不能证明某次运行已经写出或封存了证据。",
+      "plain_explanation": "Worker 把各阶段的可追溯记录留在 Checkpoint 下，供后续核对。",
       "review_status": "candidate",
       "evidence_ids": [
-        "evidence:sha256:b3e51b489d71aea1a3dff03d90a6b02612b3bfdd5c7c8be69a708dbc582430bf"
+        "evidence:sha256:b3e51b489d71aea1a3dff03d90a6b02612b3bfdd5c7c8be69a708dbc582430bf",
+        "evidence:sha256:5fbce46dce9f25843d980f8bff60cca56a51999c12b68234d571168f1cfc766d",
+        "evidence:sha256:b4c7cdb759f69e3c814f698330aed0720c094af57d871b55c0a3c56714b760b0"
       ]
     },
     {
       "id": "checkpoint-manifest-seal",
       "node_type": "component",
       "name": "Checkpoint 清单封存组件",
-      "professional_description": "候选组件：解析权威批次清单、形成已封存 Checkpoint 的后继投影，并在证据就绪后发布清单后继版本。",
-      "plain_explanation": "像档案管理员先核对当前目录，再把已完成 Checkpoint 登记到新的目录版本中。静态 import 只说明这些封存接口被生产 Worker 引用，不代表每个 Checkpoint 都已通过或发布。",
+      "professional_description": "解析权威批次清单、形成已封存 Checkpoint 的后继投影，并在证据就绪后发布清单后继版本。",
+      "plain_explanation": "Checkpoint 封存像结一页账：准备工件，按证据算下一份清单，再经当前权威路径登记。",
       "review_status": "candidate",
       "evidence_ids": [
-        "evidence:sha256:4b7703e57020be4fd0cf332ed2159bcdbb3a2929b3bb8cab113ef5467a9f45c0"
+        "evidence:sha256:4b7703e57020be4fd0cf332ed2159bcdbb3a2929b3bb8cab113ef5467a9f45c0",
+        "evidence:sha256:d2ef425a058e90cb501ceb89f7a3dc4f7770ce1d9a34e1cf86726b2ad9696122",
+        "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda",
+        "evidence:sha256:fce1c3c1d264517ad6f5a12b0d76a823eead3d6331994b0ca8219e77d68da2ac"
       ]
     }
   ],
@@ -33,12 +38,15 @@
       "source_node_id": "checkpoint-evidence-persistence",
       "target_node_id": "checkpoint-manifest-seal",
       "name": "证据工件支撑清单封存",
-      "professional_description": "候选协作：Checkpoint 工件持久化边界与批次清单封存接口共同形成可恢复的封存候选路径。",
-      "plain_explanation": "像先把单据装订完整，再让档案管理员登记这一册已经封存。两个明确 import 支持这项未审核解释，但不证明真实运行顺序，也不新增正式架构关系。",
+      "professional_description": "封存从已写下的证据推导登记内容。 这里只表达两块模块的概览衔接。具体门槛在代次就绪、清单投影与发布的细关系中。",
+      "plain_explanation": "封存从已写下的证据推导登记内容。",
       "review_status": "candidate",
       "evidence_ids": [
         "evidence:sha256:b3e51b489d71aea1a3dff03d90a6b02612b3bfdd5c7c8be69a708dbc582430bf",
-        "evidence:sha256:4b7703e57020be4fd0cf332ed2159bcdbb3a2929b3bb8cab113ef5467a9f45c0"
+        "evidence:sha256:4b7703e57020be4fd0cf332ed2159bcdbb3a2929b3bb8cab113ef5467a9f45c0",
+        "evidence:sha256:14202e1b6a52c1432d376afe1d67272e56a7243d71e748009b90753e609d3986",
+        "evidence:sha256:4e2d93be851ba8bd91b64c67ea6d9d8259f6cb5d23f7a7bf0a94d157a3b67cda",
+        "evidence:sha256:fce1c3c1d264517ad6f5a12b0d76a823eead3d6331994b0ca8219e77d68da2ac"
       ]
     }
   ]

@@ -21,6 +21,7 @@ from tests.architecture_explorer.test_t7_top_level_graph import (
 )
 from tests.architecture_explorer.test_view_projection import _current_explorer
 
+from tests.architecture_explorer.t5_lite_fixture import historical_candidate
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 
@@ -29,17 +30,20 @@ def _json(relative_path: str) -> dict:
     return json.loads((REPOSITORY / relative_path).read_text(encoding="utf-8"))
 
 
-def _ticket_61_projection() -> dict:
+def _ticket_61_projection(*, historical: bool = False) -> dict:
+    def read_fragment(path: str) -> dict:
+        return historical_candidate(REPOSITORY / path) if historical else _json(path)
+
     explorer = apply_candidate_fragments(
         _current_explorer(),
         [
-            _json("architecture-explorer/recursive-candidates/worker-launch-boundary.v2.json"),
-            _json(
+            read_fragment("architecture-explorer/recursive-candidates/worker-launch-boundary.v2.json"),
+            read_fragment(
                 "architecture-explorer/recursive-candidates/"
                 "translation-routing-and-acquisition.v2.json"
             ),
-            _json("architecture-explorer/recursive-candidates/qwen-provider-adapters.v2.json"),
-            _json(
+            read_fragment("architecture-explorer/recursive-candidates/qwen-provider-adapters.v2.json"),
+            read_fragment(
                 "architecture-explorer/recursive-candidates/"
                 "quality-semantic-review-and-repair.v2.json"
             ),
@@ -53,7 +57,7 @@ def _ticket_61_projection() -> dict:
 
 
 def test_ticket_61_real_data_projects_only_the_approved_internal_objects() -> None:
-    projected = _ticket_61_projection()
+    projected = _ticket_61_projection(historical=True)
     projection = projected["view_projection"]
 
     assert len(projection["node_index"]) == 34
@@ -61,7 +65,7 @@ def test_ticket_61_real_data_projects_only_the_approved_internal_objects() -> No
     assert sum(
         reference["semantic"] == "collaboration"
         for reference in projection["relationship_index"].values()
-    ) == 12
+    ) == 9
     assert sum(
         reference["semantic"] == "decomposition"
         for reference in projection["relationship_index"].values()

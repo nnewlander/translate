@@ -20,6 +20,7 @@ from tests.architecture_explorer.test_t7_top_level_graph import (
 )
 from tests.architecture_explorer.test_view_projection import _current_explorer
 
+from tests.architecture_explorer.t5_lite_fixture import historical_candidate
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 FRAGMENT = REPOSITORY / "architecture-explorer/recursive-candidates/qwen-provider-adapters.v2.json"
@@ -168,7 +169,7 @@ def test_real_chrome_navigates_qwen_provider_internal_view_without_geometry_coll
 
 def test_ticket_content_delta_contribution_records_exact_canonical_additions() -> None:
     contribution = _json(DELTA_CONTRIBUTION)
-    fragment = _json(FRAGMENT)
+    fragment = historical_candidate(FRAGMENT)
     definitions = _combined_view_definitions()
     explorer = apply_candidate_fragments(
         _current_explorer(), _combined_fragments(fragment)

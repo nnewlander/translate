@@ -18,6 +18,7 @@ from booktrans.architecture_explorer.source_scanner import (
     scan_python_source_facts,
 )
 
+from tests.architecture_explorer.t5_lite_fixture import historical_candidate, historical_candidate_bytes
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 FRAGMENT_NAMES = (
@@ -73,7 +74,7 @@ def _published_explorer_cached() -> dict:
     explorer = apply_candidate_fragments(
         navigable,
         [
-            _json(f"architecture-explorer/candidates/{name}.v1.json")
+            historical_candidate(REPOSITORY / f"architecture-explorer/candidates/{name}.v1.json")
             for name in FRAGMENT_NAMES
         ],
     )
@@ -98,9 +99,11 @@ def _published_explorer_cached() -> dict:
             "candidate_fragments": [
                 {
                     "path": f"{name}.v1.json",
-                    "sha256": _file_sha256(
-                        f"architecture-explorer/candidates/{name}.v1.json"
-                    ),
+                    "sha256": _file_sha256("architecture-explorer/candidates/production-control.v1.json")
+                    if name == "production-control"
+                    else hashlib.sha256(historical_candidate_bytes(
+                        REPOSITORY / f"architecture-explorer/candidates/{name}.v1.json"
+                    )).hexdigest(),
                 }
                 for name in FRAGMENT_NAMES
             ],

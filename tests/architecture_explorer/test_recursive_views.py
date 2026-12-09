@@ -89,7 +89,7 @@ def test_real_recursive_candidate_input_projects_the_approved_internal_view() ->
         for relationship in projection["relationship_index"].values()
     ]
     assert semantics.count("formal") == 1
-    assert semantics.count("collaboration") == 12
+    assert semantics.count("collaboration") == 9
     assert semantics.count("decomposition") == 9
 
     internal = projection["view_index"]["worker-launch-boundary-internal"]
@@ -604,7 +604,7 @@ def test_real_offline_chrome_explores_the_internal_candidate_view(
     ) == 18
     assert sum(
         len(view["collaborations"]) for view in generated["navigation"]["drilldowns"]
-    ) == 8
+    ) == 5
     legacy_review = generated["node_review_projection"]["objects"][
         "candidate-node::worker-launch-boundary"
     ]

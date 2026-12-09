@@ -20,6 +20,7 @@ from tests.architecture_explorer.test_t7_top_level_graph import (
 )
 from tests.architecture_explorer.test_view_projection import _current_explorer
 
+from tests.architecture_explorer.t5_lite_fixture import historical_candidate
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 FRAGMENT_PATH = (
@@ -61,7 +62,7 @@ def _combined_fragments(fragment: dict) -> list[dict]:
 
 
 def test_ticket_63_projects_three_distinct_candidate_responsibilities_with_evidence() -> None:
-    explorer = apply_candidate_fragments(_current_explorer(), [_json(FRAGMENT_PATH)])
+    explorer = apply_candidate_fragments(_current_explorer(), [historical_candidate(FRAGMENT_PATH)])
     fragment = explorer["recursive_candidate_fragments"][0]
     nodes = {node["id"]: node for node in fragment["nodes"]}
     relationships = {item["id"]: item for item in fragment["relationships"]}
@@ -216,7 +217,7 @@ def test_ticket_63_candidate_decomposition_remains_acyclic() -> None:
 
 
 def test_ticket_63_canonical_hash_contribution_matches_authoritative_objects() -> None:
-    fragment = _json(FRAGMENT_PATH)
+    fragment = historical_candidate(FRAGMENT_PATH)
     definitions = _ticket_view_definitions()
     explorer = apply_candidate_fragments(
         _current_explorer(), _combined_fragments(fragment)

@@ -19,7 +19,7 @@ from booktrans.architecture_explorer.source_scanner import (
     attach_python_source_facts,
     scan_python_source_facts,
 )
-from t5_lite_fixture import commit, create_source_repository
+from t5_lite_fixture import commit, create_source_repository, historical_candidate
 
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -288,7 +288,7 @@ def test_translation_and_quality_fragments_add_unreviewed_candidate_drilldowns()
 
     result = apply_candidate_fragments(
         explorer,
-        [_json(TRANSLATION_FRAGMENT), _json(QUALITY_FRAGMENT)],
+        [historical_candidate(TRANSLATION_FRAGMENT), historical_candidate(QUALITY_FRAGMENT)],
     )
 
     drilldowns = {
@@ -320,7 +320,7 @@ def test_translation_and_quality_candidates_keep_their_expected_source_semantics
     explorer = _explorer_with_source_facts()
     result = apply_candidate_fragments(
         explorer,
-        [_json(TRANSLATION_FRAGMENT), _json(QUALITY_FRAGMENT)],
+        [historical_candidate(TRANSLATION_FRAGMENT), historical_candidate(QUALITY_FRAGMENT)],
     )
     drilldowns = {
         item["parent_module_id"]: item
@@ -348,7 +348,7 @@ def test_translation_and_quality_candidates_keep_their_expected_source_semantics
 
 def test_semantic_evidence_check_rejects_a_real_but_unrelated_evidence_id() -> None:
     explorer = _explorer_with_source_facts()
-    fragment = _json(QUALITY_FRAGMENT)
+    fragment = historical_candidate(QUALITY_FRAGMENT)
     fragment["nodes"][0]["evidence_ids"][0] = _direct_import_evidence_id(
         explorer,
         path="src/booktrans/providers/qwen_mt.py",
@@ -374,7 +374,7 @@ def test_semantic_evidence_check_rejects_a_real_but_unrelated_evidence_id() -> N
 def test_translation_candidates_explain_the_worker_provider_boundary() -> None:
     result = apply_candidate_fragments(
         _explorer_with_source_facts(),
-        [_json(TRANSLATION_FRAGMENT)],
+        [historical_candidate(TRANSLATION_FRAGMENT)],
     )
     drilldown = next(
         item
@@ -654,7 +654,7 @@ def test_shipped_fragments_add_limited_evidence_backed_candidates_for_two_module
 
     result = apply_candidate_fragments(
         explorer,
-        [_json(PRODUCTION_FRAGMENT), _json(DOCUMENT_FRAGMENT), _json(SCOPE_FRAGMENT)],
+        [historical_candidate(PRODUCTION_FRAGMENT), historical_candidate(DOCUMENT_FRAGMENT), historical_candidate(SCOPE_FRAGMENT)],
     )
 
     assert result["architecture"] == before_architecture
@@ -700,13 +700,13 @@ def test_t6_5_fragments_complete_seven_candidate_drilldowns_without_changing_tru
     result = apply_candidate_fragments(
         explorer,
         [
-            _json(PRODUCTION_FRAGMENT),
-            _json(DOCUMENT_FRAGMENT),
-            _json(SCOPE_FRAGMENT),
-            _json(TRANSLATION_FRAGMENT),
-            _json(QUALITY_FRAGMENT),
-            _json(PRODUCTION_EVIDENCE_FRAGMENT),
-            _json(CANDIDATE_RELEASE_FRAGMENT),
+            historical_candidate(PRODUCTION_FRAGMENT),
+            historical_candidate(DOCUMENT_FRAGMENT),
+            historical_candidate(SCOPE_FRAGMENT),
+            historical_candidate(TRANSLATION_FRAGMENT),
+            historical_candidate(QUALITY_FRAGMENT),
+            historical_candidate(PRODUCTION_EVIDENCE_FRAGMENT),
+            historical_candidate(CANDIDATE_RELEASE_FRAGMENT),
         ],
     )
 
@@ -768,7 +768,7 @@ def test_t6_5_fragments_complete_seven_candidate_drilldowns_without_changing_tru
 def test_t6_5_candidates_keep_their_expected_source_semantics_and_endpoints() -> None:
     result = apply_candidate_fragments(
         _explorer_with_source_facts(),
-        [_json(PRODUCTION_EVIDENCE_FRAGMENT), _json(CANDIDATE_RELEASE_FRAGMENT)],
+        [historical_candidate(PRODUCTION_EVIDENCE_FRAGMENT), historical_candidate(CANDIDATE_RELEASE_FRAGMENT)],
     )
     drilldowns = {
         item["parent_module_id"]: item for item in result["navigation"]["drilldowns"]
@@ -798,7 +798,7 @@ def test_t6_5_candidates_keep_their_expected_source_semantics_and_endpoints() ->
 
 def test_t6_5_semantic_evidence_rejects_a_real_but_unrelated_evidence_id() -> None:
     explorer = _explorer_with_source_facts()
-    fragment = _json(CANDIDATE_RELEASE_FRAGMENT)
+    fragment = historical_candidate(CANDIDATE_RELEASE_FRAGMENT)
     fragment["nodes"][0]["evidence_ids"][0] = _direct_import_evidence_id(
         explorer,
         path="src/booktrans/providers/qwen_mt.py",
@@ -823,7 +823,7 @@ def test_t6_5_semantic_evidence_rejects_a_real_but_unrelated_evidence_id() -> No
 
 def test_candidate_fragments_reject_duplicate_parent_definitions() -> None:
     explorer = _explorer_with_source_facts()
-    fragment = _json(DOCUMENT_FRAGMENT)
+    fragment = historical_candidate(DOCUMENT_FRAGMENT)
 
     with pytest.raises(ExplorerInputError, match="parent module must be unique"):
         apply_candidate_fragments(explorer, [fragment, deepcopy(fragment)])
@@ -831,7 +831,7 @@ def test_candidate_fragments_reject_duplicate_parent_definitions() -> None:
 
 def test_candidate_fragment_rejects_dangling_source_evidence() -> None:
     explorer = _explorer_with_source_facts()
-    fragment = _json(DOCUMENT_FRAGMENT)
+    fragment = historical_candidate(DOCUMENT_FRAGMENT)
     fragment["nodes"][0]["evidence_ids"][0] = "evidence:sha256:" + "0" * 64
 
     with pytest.raises(ExplorerInputError, match="unknown source evidence"):
@@ -840,7 +840,7 @@ def test_candidate_fragment_rejects_dangling_source_evidence() -> None:
 
 def test_candidate_fragment_rejects_unresolved_powershell_evidence() -> None:
     explorer = _explorer_with_source_facts()
-    fragment = _json(DOCUMENT_FRAGMENT)
+    fragment = historical_candidate(DOCUMENT_FRAGMENT)
     supervisor = explorer["source_facts"]["powershell_scripts"][0]
     unresolved = next(
         item
@@ -856,8 +856,8 @@ def test_candidate_fragment_rejects_unresolved_powershell_evidence() -> None:
 
 def test_candidate_fragments_reject_global_node_id_collisions() -> None:
     explorer = _explorer_with_source_facts()
-    document = _json(DOCUMENT_FRAGMENT)
-    scope = _json(SCOPE_FRAGMENT)
+    document = historical_candidate(DOCUMENT_FRAGMENT)
+    scope = historical_candidate(SCOPE_FRAGMENT)
     duplicate_id = document["nodes"][0]["id"]
     scope["nodes"][0]["id"] = duplicate_id
     scope["collaborations"][0]["source_node_id"] = duplicate_id
@@ -903,6 +903,21 @@ def test_reviewed_build_cli_accepts_independent_candidate_fragments(tmp_path: Pa
         ]
     ) == 0
 
+    historical_inputs = tmp_path / "t6-candidates"
+    historical_inputs.mkdir()
+    fragments = [PRODUCTION_FRAGMENT]
+    for path in (
+        DOCUMENT_FRAGMENT,
+        SCOPE_FRAGMENT,
+        TRANSLATION_FRAGMENT,
+        QUALITY_FRAGMENT,
+        PRODUCTION_EVIDENCE_FRAGMENT,
+        CANDIDATE_RELEASE_FRAGMENT,
+    ):
+        historical = historical_inputs / path.name
+        historical.write_text(json.dumps(historical_candidate(path)), encoding="utf-8")
+        fragments.append(historical)
+
     build_args = [
         "build",
         "--repository", str(repository),
@@ -913,13 +928,7 @@ def test_reviewed_build_cli_accepts_independent_candidate_fragments(tmp_path: Pa
         "--review-source", str(REVIEW_SOURCE),
         "--review-state", "output/review-state.json",
         "--navigation", str(NAVIGATION),
-        "--candidate-fragment", str(PRODUCTION_FRAGMENT),
-        "--candidate-fragment", str(DOCUMENT_FRAGMENT),
-        "--candidate-fragment", str(SCOPE_FRAGMENT),
-        "--candidate-fragment", str(TRANSLATION_FRAGMENT),
-        "--candidate-fragment", str(QUALITY_FRAGMENT),
-        "--candidate-fragment", str(PRODUCTION_EVIDENCE_FRAGMENT),
-        "--candidate-fragment", str(CANDIDATE_RELEASE_FRAGMENT),
+        *[part for path in fragments for part in ("--candidate-fragment", str(path))],
         "--web-assets", str(REPOSITORY / "architecture-explorer/web"),
         "--output-directory", "output/site",
     ]
@@ -1010,13 +1019,13 @@ def test_real_browser_shows_candidate_nodes_collaborations_evidence_and_typograp
     data = apply_candidate_fragments(
         _explorer_with_source_facts(),
         [
-            _json(PRODUCTION_FRAGMENT),
-            _json(DOCUMENT_FRAGMENT),
-            _json(SCOPE_FRAGMENT),
-            _json(TRANSLATION_FRAGMENT),
-            _json(QUALITY_FRAGMENT),
-            _json(PRODUCTION_EVIDENCE_FRAGMENT),
-            _json(CANDIDATE_RELEASE_FRAGMENT),
+            historical_candidate(PRODUCTION_FRAGMENT),
+            historical_candidate(DOCUMENT_FRAGMENT),
+            historical_candidate(SCOPE_FRAGMENT),
+            historical_candidate(TRANSLATION_FRAGMENT),
+            historical_candidate(QUALITY_FRAGMENT),
+            historical_candidate(PRODUCTION_EVIDENCE_FRAGMENT),
+            historical_candidate(CANDIDATE_RELEASE_FRAGMENT),
         ],
     )
     site = tmp_path / "site"

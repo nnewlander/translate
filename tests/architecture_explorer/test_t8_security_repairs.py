@@ -44,7 +44,7 @@ from test_t8_node_review import (
     _target,
     REPOSITORY,
 )
-from t5_lite_fixture import commit, create_source_repository
+from t5_lite_fixture import commit, create_source_repository, historical_candidate_bytes
 
 
 review_cli_module = importlib.import_module("booktrans.architecture_explorer.review_cli")
@@ -387,8 +387,15 @@ def test_github_import_flows_through_offline_build_to_generated_site(
         "--review-state", str(review_state),
         "--navigation", str(REPOSITORY / "architecture-explorer/navigation.v1.json"),
     ]
+    historical_inputs = tmp_path / "t6-candidates"
+    historical_inputs.mkdir()
     for fragment in fragments:
-        build_args.extend(("--candidate-fragment", str(fragment)))
+        if fragment.name == "production-control.v1.json":
+            historical = fragment  # Preserve the legacy binding to checkout bytes.
+        else:
+            historical = historical_inputs / fragment.name
+            historical.write_bytes(historical_candidate_bytes(fragment))
+        build_args.extend(("--candidate-fragment", str(historical)))
     build_args.extend(
         (
             "--legacy-node-review-v1",
